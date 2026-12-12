@@ -116,53 +116,45 @@
     };
 
     proto.playFloatingText = function (text, color, target) {
+        if (!text || !String(text).trim()) return;
         target = target === 'player' || target === 'ai2' ? target : 'ai';
-        const layouts = [
-            { x: 0, y: 0 },
-            { x: -48, y: -28 },
-            { x: 48, y: -28 },
-            { x: -68, y: -58 },
-            { x: 68, y: -58 },
-            { x: 0, y: -86 }
-        ];
-        const active = (this._floatingTextLanes[target] || []).filter(entry => entry.el.isConnected);
-        this._floatingTextLanes[target] = active;
-        if (active.length >= layouts.length) {
-            const oldest = active.shift();
-            if (oldest && oldest.el) oldest.el.remove();
+        const hpSection = document.getElementById(target + '-hp-section');
+        if (!hpSection) return;
+        // 飘字随血条移动，重新进入战斗时不复用旧节点。
+        const active = this._floatingTextLanes[target];
+        let stack = active[0]?.parentElement;
+        if (stack?.parentElement !== hpSection) {
+            active.length = 0;
+            stack = document.createElement('div');
+            stack.className = 'floating-stack';
+            hpSection.appendChild(stack);
         }
-        const used = new Set(active.map(entry => entry.lane));
-        const lane = layouts.findIndex((_, index) => !used.has(index));
-        const layout = layouts[Math.max(0, lane)];
+        stack.classList.toggle('split', target !== 'player' && !!this.state?.ai2);
 
         const el = document.createElement('div');
         el.className = 'floating-text';
         el.dataset.target = target;
-        el.dataset.lane = String(lane);
-        const segs = parseSegments(text, color);
+        const segs = parseSegments(text, color || '#f4edff');
         for (const seg of segs) {
-            if (seg.break) continue;
+            if (seg.break) {
+                el.appendChild(document.createElement('br'));
+                continue;
+            }
             const span = document.createElement('span');
-            span.className = 'ft-seg'; span.textContent = seg.text;
-            span.style.color = seg.color; span.style.textShadow = '0 1px 3px rgba(0,0,0,0.3)';
+            span.className = 'ft-seg';
+            if (/^(?:🗡️|❤️)\d/.test(seg.text)) span.classList.add('ft-value');
+            span.textContent = seg.text;
+            span.style.setProperty('--ft-color', seg.color);
             el.appendChild(span);
         }
-        const hpId = target === 'player' ? 'player-hp-section' : target === 'ai2' ? 'ai2-hp-section' : 'ai-hp-section';
-        const hpSection = document.getElementById(hpId);
-        if (!hpSection) return;
-        const rect = hpSection.getBoundingClientRect();
-        const laneY = rect.top < 150 ? Math.abs(layout.y) : layout.y;
-        const centerX = rect.left + rect.width / 2 + layout.x;
-        const top = Math.max(12, Math.min(window.innerHeight - 72, rect.top + rect.height / 2 - 14 + laneY));
-        el.style.left = Math.max(72, Math.min(window.innerWidth - 72, centerX)) + 'px';
-        el.style.top = top + 'px';
-        el.style.setProperty('--float-drift-x', `${layout.x === 0 ? 0 : layout.x > 0 ? 12 : -12}px`);
-        document.body.appendChild(el);
-        active.push({ el, lane });
+        if (active.length >= 6) active.shift().remove();
+        stack.appendChild(el);
+        active.push(el);
         schedule(() => {
             el.remove();
-            this._floatingTextLanes[target] = (this._floatingTextLanes[target] || [])
-                .filter(entry => entry.el !== el && entry.el.isConnected);
+            const index = active.indexOf(el);
+            if (index !== -1) active.splice(index, 1);
+            if (!stack.childElementCount) stack.remove();
         }, 1850);
     };
 
@@ -197,6 +189,26 @@
         return null;
     };
 
+    proto._paintD12 = function (box, value, { rolling = false, outcome } = {}) {
+        const die = document.createElement('div');
+        die.className = 'd12-die ' + (rolling ? 'd12-die-rolling' : 'd12-result-static');
+        if (!rolling && (outcome === 'success' || outcome === 'fail')) {
+            die.classList.add('d12-die-' + outcome);
+        }
+        die.setAttribute('aria-label', rolling ? '12面骰投掷中' : '12面骰结果 ' + value);
+        const label = document.createElement('span');
+        label.className = 'd12-die-label';
+        label.textContent = 'D12';
+        const face = document.createElement('strong');
+        face.className = 'd12-die-face';
+        face.textContent = rolling ? '?' : String(value);
+        die.append(label, face);
+        box.replaceChildren(die);
+        box.classList.remove('reveal-multi');
+        box.dataset.cardKey = (rolling ? 'd12-animating:' : 'd12-landed:') + value;
+        return die;
+    };
+
     /** Spin a D12 in its presentation surface, then land on `value`. */
     proto._playD12Animation = function (value, options = {}) {
         const finalValue = Math.max(1, Math.min(12, Number(value) || 1));
@@ -204,14 +216,7 @@
         if (!box) return Promise.resolve();
 
         const outcome = options.outcome || this._inferD12Outcome(options.desc, finalValue);
-        box.innerHTML = '';
-        box.dataset.cardKey = 'd12-animating:' + finalValue;
-
-        const die = document.createElement('div');
-        die.className = 'd12-die d12-die-rolling';
-        die.setAttribute('aria-label', '12面骰投掷中');
-        die.innerHTML = '<span class="d12-die-label">D12</span><strong class="d12-die-face">?</strong>';
-        box.appendChild(die);
+        const die = this._paintD12(box, finalValue, { rolling: true });
         const face = die.querySelector('.d12-die-face');
 
         return new Promise(resolve => {

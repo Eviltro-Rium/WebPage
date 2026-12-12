@@ -24,7 +24,7 @@
     ? Card.item(color, k, extras)
     : Object.assign({
       value: -1, color, drawTwo: k === 'drawTwo', drawThree: k === 'drawThree',
-      potion: k === 'potion', magic: k === 'magic', greenMagic: k === 'greenMagic',
+      foresee: k === 'foresee', potion: k === 'potion', magic: k === 'magic', greenMagic: k === 'greenMagic',
       magicColor: k === 'greenMagic' ? 'green' : (k === 'magic' ? 'purple' : null),
       purify: k === 'purify', superPurify: k === 'superPurify',
       swapHand: k === 'swap', shuffleToDeck: k === 'shuffle',
@@ -100,6 +100,7 @@
     for (let i = 0; i < 2; i++) d.push(item('BLACK', 'black'));
     for (let i = 0; i < 2; i++) d.push(item('BLACK', 'drawThree'));
     for (const color of [...COLORS, 'WHITE']) d.push(item(color, 'potion'), item(color, 'drawTwo'));
+    for (let i = 0; i < 2; i++) d.push(item('WHITE', 'foresee'));
     // 除交换牌外，道具牌数量与对战牌组相同。
     for (let i = 0; i < 2; i++) d.push(item('BLACK', 'shuffle'), item('WHITE', 'superPurify'));
     for (let i = 0; i < 4; i++) d.push(item('WHITE', 'purify'));
@@ -183,6 +184,7 @@
           uid: c.uid,
           color: c.color,
           value: c.value,
+          foresee: c.foresee,
           potion: c.potion,
           magic: c.magic,
           greenMagic: c.greenMagic,

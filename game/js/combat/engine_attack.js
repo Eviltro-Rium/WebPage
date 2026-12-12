@@ -363,12 +363,16 @@
           seen.set(key, after);
           for (const def of registry.all) {
             if (before[def.id] === after[def.id]) continue;
-            const covered = (extra.target || extra.who) === key &&
-              (['buff', 'buffSettle', 'burnSettle', 'bleedSettle', 'poisonSettle', 'bombExplode'].includes(type)) &&
-              (extra.kind === def.id || extra.kind === 'chaos_reset' && def.id.startsWith('chaos_'));
-            if (covered) continue;
+            // 回滚攻击快照时，未生效的布尔状态可能从 false 变为 0。
             const previous = Number(before[def.id]) || 0, current = registry.amount(entity, def.id);
             const delta = current - previous;
+            if (!delta) continue;
+            // 整组净化已经有一条汇总提示，只跳过同一目标实际清除的项目。
+            const covered = (extra.target || extra.who) === key &&
+              (['buff', 'buffSettle', 'burnSettle', 'bleedSettle', 'poisonSettle', 'bombExplode'].includes(type)) &&
+              (extra.kind === def.id || extra.kind === 'chaos_reset' && def.id.startsWith('chaos_') ||
+                delta < 0 && Array.isArray(extra.removed) && extra.removed.includes(def.id));
+            if (covered) continue;
             const desc = (delta > 0 ? '+' : '-') + (Math.abs(delta) > 1 ? Math.abs(delta) : '') + '[' + def.label + ']';
             originalEmit.call(this, 'buff', desc, null, {who:key, target:key, kind:def.id,
               stacksBefore:previous, stacks:current, source:'defense', statusAfter:properties(entity)});

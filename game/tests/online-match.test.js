@@ -1007,3 +1007,33 @@ test('online attack handoff converts only the outgoing attacker’s hypnosis and
     assert.equal(defender.sleep, true);
   }
 });
+
+test('foresee is private to its acting seat and resumes the bridge for either player', () => {
+  const Card = context.FurryGame.Card;
+  for (const actor of ['host', 'guest']) {
+    const match = new context.OnlineMatchHost('Leon', 'Ryan', actor);
+    match.setStarted(true);
+    const e = match.engine;
+    const foresee = Card.item('RED', 'foresee');
+    const handKey = actor === 'host' ? 'player' : 'ai';
+    e.h[handKey] = [foresee, Card.number('RED', 1)];
+    e.s.discardTop = Card.number('RED', 2);
+    const top = [0, 1, 2, 3, 4].map(v => Card.number('GREEN', v));
+    e.deck = top.slice();
+    let result = match.dispatch(actor, 'playCard', { cardId: cardIdentity(foresee), index: 0 });
+    assert.equal(result.ok, true);
+    assert.equal(result.state.pendingDialog, 'foresee');
+    assert.equal(match.project(actor).pendingForesee.length, 5);
+    assert.equal(match.project(actor === 'host' ? 'guest' : 'host').pendingForesee, null);
+    const before = e.deck.map(c => c.uid).join(',');
+    assert.equal(match.dispatch(actor, 'resolveForesee', { indices: [0, 0] }).ok, false);
+    assert.equal(e.deck.map(c => c.uid).join(','), before);
+    result = match.dispatch(actor, 'resolveForesee', { indices: [0, 2] });
+    assert.equal(result.ok, true);
+    assert.equal(result.state.pendingDialog, null);
+    assert.equal(e.deck.map(c => c.uid).join(','), [top[0], top[1], top[3]].map(c => c.uid).join(','));
+    assert.equal(e.discardBottom[0].uid, top[2].uid);
+    assert.equal(e.discardBottom[1].uid, top[4].uid);
+    assert.equal(result.state.phase, 'PLAYER_PLAY');
+  }
+});

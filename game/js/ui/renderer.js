@@ -14,6 +14,10 @@
 _showZoneDesc(id, desc) {
     const el = document.getElementById(id);
     if (!el) return;
+    if (id === 'reveal-desc' && !document.getElementById('reveal-cards')?.querySelector('.revealed-card')) {
+        this._hideZoneDesc(id);
+        return;
+    }
     const segs = parseSegments(desc, '');
     el.innerHTML = '';
     el.classList.remove('is-expanded');
@@ -102,23 +106,27 @@ _drawDeckIcon(count) {
     c.dataset.deckCount = String(normalizedCount);
     const g = c.getContext('2d');
     g.clearRect(0, 0, 40, 52);
-    const layers = Math.min(3, Math.ceil(normalizedCount / 20));
+    const layers = Math.min(3, Math.max(1, Math.ceil(normalizedCount / 20)));
     for (let i = layers - 1; i >= 0; i--) {
-        const ox = i * 2, oy = i * 2;
-        g.fillStyle = i === 0 ? '#4a5568' : '#2d3748';
-        g.strokeStyle = '#718096'; g.lineWidth = 0.8;
-        g.beginPath();
-        g.roundRect(ox + 2, oy + 2, 32, 44, 3);
-        g.fill(); g.stroke();
+        const ox = i * 2 + 2, oy = i * 2 + 2;
+        g.fillStyle = '#110d20';
+        g.fillRect(ox, oy, 32, 44);
+        g.fillStyle = i === 0 ? '#392c50' : '#241b37';
+        g.fillRect(ox + 1, oy + 1, 30, 42);
+        g.fillStyle = i === 0 ? '#8d75aa' : '#59496f';
+        g.fillRect(ox + 1, oy + 1, 30, 1);
+        g.fillRect(ox + 1, oy + 1, 1, 42);
     }
     if (normalizedCount > 0) {
-        g.fillStyle = '#a0aec0'; g.font = 'bold 11px sans-serif';
+        g.fillStyle = '#f9efff';
+        g.font = '11px "Trial Pixel", monospace';
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText(normalizedCount, 18, 24);
+        g.fillText(normalizedCount, 18, 25);
     } else {
-        g.fillStyle = '#4a5568'; g.font = '9px sans-serif';
+        g.fillStyle = '#8d75aa';
+        g.font = '10px "Trial Pixel", sans-serif';
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        g.fillText('空', 18, 24);
+        g.fillText('空', 18, 25);
     }
 },
 
@@ -172,7 +180,7 @@ _paintJudgmentCards(cards) {
         canvas.classList.add('revealed-card');
         box.appendChild(canvas);
     }
-    if(!list.length)box.innerHTML='<span class="reveal-empty">等待判定</span>';
+
     box.dataset.cardKey=JSON.stringify({cards:list,dice:null});
 },
 

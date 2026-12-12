@@ -25,8 +25,15 @@
   initial-value: #17684b;
 }
 
+@property --home-panel-border {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(116, 157, 139, .32);
+}
+
 /* 个人网站收藏册样式，由 site-collection 显式启用，不影响游戏。 */
 body.site-collection {
+  --home-panel-border: rgba(116, 157, 139, .32);
   --home-ground: #f5f9f6;
   --home-paper: #ffffff;
   --home-panel: rgba(245, 249, 246, .50);
@@ -46,9 +53,10 @@ body.site-collection {
   --font-display: var(--font-body);
   --font-playful: "ZCOOL KuaiLe", "Yuanti SC", "PingFang SC", sans-serif;
   color: var(--home-ink);
-  background: var(--home-field);
+  background: var(--home-sky-fallback);
 }
 html[data-theme="dark"] body.site-collection {
+  --home-panel-border: rgba(183, 230, 199, .18);
   --home-ground: #172c29;
   --home-paper: #203a34;
   --home-panel: rgba(23, 44, 41, .55);
@@ -59,7 +67,6 @@ html[data-theme="dark"] body.site-collection {
   --home-soft: #c0d7c9;
   --home-accent: #b7e6c7;
   --home-on-accent: #163b2c;
-  background: var(--home-field);
 }
 body.site-collection::before, body.site-collection::after { display: none; }
 body.site-collection a { color: inherit; }
@@ -268,6 +275,8 @@ body.site-collection #hill-bg-canvas {
   background: transparent;
   transition: opacity .85s ease;
 }
+html.home-scene-loading body.site-collection #hill-bg-canvas,
+html.home-scene-finishing body.site-collection #hill-bg-canvas { will-change: opacity; }
 html.home-scene-ready body.site-collection #hill-bg-canvas { opacity: 1; }
 html.theme-animating body.site-collection #hill-bg-canvas { transition: none; }
 body.site-collection .home-scene-status {
@@ -281,7 +290,14 @@ body.site-collection .home-scene-status::before {
 }
 body.site-collection .home-scene-status span {
   position: fixed; right: 20px; bottom: 20px; padding: 10px 16px;
-  background: var(--home-panel-paper); font-size: 14px;
+  background: var(--home-panel-paper); border: 1px solid var(--home-panel-border);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, .08); font-size: 14px;
+}
+html[data-theme="dark"]:not(.theme-animating) body.site-collection.hill-background-fallback {
+  --home-sky-fallback:
+    radial-gradient(circle at 72% 18%, rgba(164, 196, 255, .20), transparent 34%),
+    radial-gradient(circle at 24% 82%, rgba(34, 88, 68, .36), transparent 45%),
+    linear-gradient(180deg, #050914, #0d1d34 48%, #16332a 80%, #10241d);
 }
 html.home-scene-finishing body.site-collection .home-scene-status { display: block; animation: home-loading-exit .6s ease forwards; }
 html.home-scene-finishing body.site-collection .home-scene-status::before { width: 100%; animation: none; transform: none; }
@@ -296,7 +312,7 @@ html.home-scene-finishing body.site-collection .home-scene-status::before { widt
 body.site-collection .hero,
 body.site-collection .section,
 body.site-collection .site-header,
-body.site-collection .site-footer { border-radius: var(--home-card-radius); }
+body.site-collection .site-footer { border: 1px solid var(--home-panel-border); border-radius: var(--home-card-radius); }
 body.site-collection .hero,
 body.site-collection .section { margin-bottom: 16px; }
 body.site-collection .home-work,
@@ -336,6 +352,7 @@ html.shared-background-view .home-scene-status { display: none !important; }
 @media (prefers-reduced-motion: no-preference) {
   html.theme-animating body.site-collection {
     transition:
+      --home-panel-border 1.5s cubic-bezier(.37, 0, .63, 1),
       --home-field 1.5s cubic-bezier(.37, 0, .63, 1),
       --home-ink 1.5s cubic-bezier(.37, 0, .63, 1),
       --home-paper 1.5s cubic-bezier(.37, 0, .63, 1),

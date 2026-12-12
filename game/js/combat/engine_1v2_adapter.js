@@ -148,6 +148,7 @@
     if(m==='selectCharacters1v2')return this.start1v2(p.player,p.ai,p.ai2);
     if(m==='chooseMozeSeven')return this.resolveMozeSevenChoice(p.choice);
 
+    if(this.s && this.s.pendingDialog==='foresee') return origDispatch.call(this,m,p);
     if(!this.s||!this.s.is1v2)return origDispatch.call(this,m,p);
     if(m==='chooseColor'){
       if(this.s.pendingBlackPlay){
@@ -158,7 +159,7 @@
       card.chosenColor=p.color;this.s.needColorChoice=false;this.s.pendingDialog=null;
       return this.s.phase==='PLAYER_DEFEND'?this.defend1v2():this.play1v2()
     }
-    if(m==='doChanSevenKeep'||m==='doChanSevenDiscard'||m==='doSaikiThreeKeep'||m==='doSaikiThreeDiscard'||m==='doChanFourSwap'||m==='doChanFourDiscard'||m==='doFiveHeal'||m==='doFiveDamage'||m==='doSaikiSixConfirm'||m==='chanFiveReorder')return origDispatch.call(this,m,p);
+    if(m==='resolveForesee'||m==='doChanSevenKeep'||m==='doChanSevenDiscard'||m==='doSaikiThreeKeep'||m==='doSaikiThreeDiscard'||m==='doChanFourSwap'||m==='doChanFourDiscard'||m==='doFiveHeal'||m==='doFiveDamage'||m==='doSaikiSixConfirm'||m==='chanFiveReorder')return origDispatch.call(this,m,p);
     if(m==='doPlay'){
       let c=this.h.player[this.s.selectedCard];
       if(!c||!this.legal(c))return this.state();

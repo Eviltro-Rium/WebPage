@@ -22,23 +22,23 @@
             const charAvatar = { Ryan: 'avatars/Ryan.webp', Leon: 'avatars/Leon.webp', Chan: 'avatars/Chan.webp', Saiki: 'avatars/Saiki.webp', Blaze: 'avatars/Blaze.webp', Serenity: 'avatars/Serenity.webp', Moze: 'avatars/Moze.webp', Knight: 'avatars/Knight.webp', Otto: 'avatars/Otto.webp', Vixraps: 'avatars/Vixraps.webp', Fenric: 'avatars/Fenric.webp', RedFlag: 'avatars/RedFlag.webp' };
 
             let html = `<div class="home-shell${this._modeChosen ? ' home-shell-select' : ''}">`;
-            html += `<header class="home-hero"><div class="game-title">Furry Trial</div>`;
-            html += `<p class="home-tagline">${this._modeChosen ? (this._isAdventure ? '选择你的冒险主角' : '分配角色并开始对战') : '回合制卡牌对战 · 冒险启程'}</p></header>`;
+            html += `<header class="home-hero"><h1 class="game-title">Furry <span>Trial</span></h1>`;
+            const mode = this._isAdventure ? '地牢冒险' : this._isLord ? '领主模式' : this._is1v2 ? '1v2 双雄' : '1v1 单挑';
+            html += `<p class="home-tagline">${this._modeChosen ? mode + ' · 选择角色' : '回合制卡牌冒险'}</p></header>`;
 
             if (!this._modeChosen) {
                 html += `<div class="home-panel home-panel-menu">`;
                 html += `<button class="home-cta home-cta-adventure${this._isAdventure?' active':''}" id="adventure-start-btn" type="button">`;
-                html += `<span class="home-cta-glow" aria-hidden="true"></span><span class="home-cta-icon" aria-hidden="true">⚔</span>`;
-                html += `<span class="home-cta-copy"><span class="home-cta-label">开始冒险</span><span class="home-cta-hint">Roguelike 地牢探索</span></span></button>`;
-                html += `<button class="home-online-btn" id="online-start-btn" type="button"><span class="home-online-dot" aria-hidden="true"></span><span><strong>在线对决</strong><small>WebRTC P2P · 小规模测试</small></span><span class="home-online-arrow" aria-hidden="true">→</span></button>`;
-                html += `<div class="home-section-label">单机对战模式</div>`;
+                html += `<span class="home-cta-icon"><img src="${gameAssetUrl('icons/ui_icons/battle.webp')}" alt=""></span>`;
+                html += `<span class="home-cta-copy"><span class="home-cta-label">开始冒险</span><span class="home-cta-hint">探索地牢，收集战利品</span></span></button>`;
+                html += `<button class="home-online-btn" id="online-start-btn" type="button"><span class="home-cta-icon"><img src="${gameAssetUrl('icons/items_icons/crystal_ball.webp')}" alt=""></span><span><strong>在线对决</strong><small>创建或加入好友房间 · 测试中</small></span></button>`;
+                html += `<div class="home-section-label">单机对战</div>`;
                 html += `<div class="home-mode-grid"><button class="home-mode-btn" id="mode-1v1" type="button"><span class="home-mode-name">1v1</span><span class="home-mode-desc">单挑</span></button>`;
                 html += `<button class="home-mode-btn" id="mode-1v2" type="button"><span class="home-mode-name">1v2</span><span class="home-mode-desc">双雄</span></button>`;
                 html += `<button class="home-mode-btn" id="mode-lord" type="button"><span class="home-mode-name">领主</span><span class="home-mode-desc">模式</span></button></div>`;
-                html += `<div class="home-section-label">资料库</div>`;
                 html += `<div class="home-secondary-row">`;
-                html += `<button class="home-secondary-btn rules-entry-btn" id="rules-entry-btn" type="button"><span class="home-secondary-icon" aria-hidden="true">📖</span><span>规则介绍</span></button>`;
-                html += `<button class="home-secondary-btn codex-entry-btn" id="codex-entry-btn" type="button"><span class="home-secondary-icon" aria-hidden="true">📚</span><span>图鉴</span></button>`;
+                html += `<button class="home-secondary-btn rules-entry-btn" id="rules-entry-btn" type="button"><span class="home-secondary-icon" aria-hidden="true"><img src="${gameAssetUrl('icons/items_icons/magic_book.webp')}" alt=""></span><span>规则介绍</span></button>`;
+                html += `<button class="home-secondary-btn codex-entry-btn" id="codex-entry-btn" type="button"><span class="home-secondary-icon" aria-hidden="true"><img src="${gameAssetUrl('icons/items_icons/card_master.webp')}" alt=""></span><span>图鉴</span></button>`;
                 html += `</div></div></div>`;
                 const dom=window.FurryGame&&window.FurryGame.RenderDOM;
                 if(dom)dom.replacePreservingImages(this.selectScreen,html);else this.selectScreen.innerHTML=html;
@@ -75,7 +75,7 @@
             for (const ch of chars) {
                 const avatar = charAvatar[ch.name];
                 const iconHtml = avatar ? `<img class="char-avatar" src="${gameAssetUrl(avatar)}" alt="${ch.name}">` : `<div class="char-icon" style="background:${charColors[ch.name] || '#888'}">${ch.name[0]}</div>`;
-                html += `<div class="char-card" data-name="${ch.name}">${iconHtml}<div class="char-name">${ch.name}</div><div class="char-type">${ch.type}</div><div class="char-hp">HP: ${ch.hp}</div><div class="char-passive">${ch.passive}</div><div class="char-role-label"></div></div>`;
+                html += `<button type="button" class="char-card" data-name="${ch.name}">${iconHtml}<span class="char-name">${ch.name}</span><span class="char-type">${ch.type}</span><span class="char-hp">HP ${ch.hp}</span><span class="char-passive">${ch.passive}</span><span class="char-role-label"></span></button>`;
             }
             html += `</div></div>`;
             html += `<button class="start-btn home-start-btn" id="start-btn" type="button" disabled><span class="home-start-shine" aria-hidden="true"></span>开始游戏</button>`;
@@ -90,11 +90,14 @@
 
             const updateAssignBtns = () => {
                 const ap = document.getElementById('assign-player');
-                if (ap) ap.classList.toggle('active', this._assignMode === 1);
                 const b1 = document.getElementById('assign-bot1');
-                if (b1) b1.classList.toggle('active', this._assignMode === 2);
                 const b2 = document.getElementById('assign-bot2');
-                if (b2) b2.classList.toggle('active', this._assignMode === 3);
+                [ap, b1, b2].forEach((btn, index) => {
+                    if (!btn) return;
+                    const active = this._assignMode === index + 1;
+                    btn.classList.toggle('active', active);
+                    btn.setAttribute('aria-pressed', String(active));
+                });
                 const labels = { 1: '玩家', 2: 'Bot1', 3: 'Bot2' };
                 const status = document.getElementById('assign-status');
                 if (status && !this._isAdventure) status.textContent = '点击角色分配给 ' + labels[this._assignMode];
@@ -116,6 +119,7 @@
                     if (isBot) parts.push('Bot1');
                     if (isBot2) parts.push('Bot2');
                     label.textContent = parts.join(' & ');
+                    el.setAttribute('aria-pressed', String(parts.length > 0));
                 });
             };
 
@@ -130,6 +134,8 @@
                 }
             };
 
+            updateAssignBtns();
+            updateCardStyles();
             const apBtn = document.getElementById('assign-player');
             if (apBtn) apBtn.addEventListener('click', () => { this._assignMode = 1; updateAssignBtns(); });
             const b1Btn = document.getElementById('assign-bot1');

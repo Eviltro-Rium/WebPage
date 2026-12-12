@@ -13,6 +13,7 @@
         color: '',
         drawTwo: false,
         drawThree: false,
+        foresee: false,
         potion: false,
         magic: false,
         greenMagic: false,
@@ -43,7 +44,8 @@
             color: normalizedColor,
             drawTwo: false,
             drawThree: false,
-            potion: false,
+            foresee: false,
+        potion: false,
             magic: false,
             greenMagic: false,
             magicColor: null,
@@ -76,6 +78,7 @@
             color: normalizedColor,
             drawTwo: key === 'drawTwo',
             drawThree: key === 'drawThree',
+            foresee: key === 'foresee',
             potion: key === 'potion',
             magic: key === 'magic',
             greenMagic: key === 'greenMagic',
@@ -109,6 +112,7 @@
         copy.color = String(copy.color || '').toUpperCase();
         copy.drawTwo = !!copy.drawTwo;
         copy.drawThree = !!copy.drawThree;
+        copy.foresee = !!copy.foresee;
         copy.potion = !!copy.potion;
         copy.magic = !!copy.magic;
         copy.greenMagic = !!copy.greenMagic;
@@ -145,7 +149,7 @@
         if (card.isNumberCard && top.isNumberCard) return card.value === top.value;
         // 道具的占位点数不是牌面符号。
         return !!(card.isItemCard && top.isItemCard &&
-            ((card.drawTwo && top.drawTwo) || (card.potion && top.potion)));
+            ((card.drawTwo && top.drawTwo) || (card.potion && top.potion) || (card.foresee && top.foresee)));
     };
 
     const Card = Object.freeze({

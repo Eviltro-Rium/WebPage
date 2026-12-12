@@ -7,7 +7,8 @@
     <title>Furry Trial · Rium</title>
     <link rel="icon" href="../favicon-ryan.webp" type="image/webp">
     <link rel="apple-touch-icon" href="../favicon-ryan.webp">
-    <link rel="stylesheet" href="css/game.css?v=20261117-battle-hp-text">
+    <link rel="stylesheet" href="css/game.css?v=20261212-pixel-feedback">
+    <link rel="stylesheet" href="css/pixel-ui.css?v=20261212-pixel-feedback">
 </head>
 <body>
     <a class="game-home-link" href="../index.html?v=20261027-recovered" aria-label="返回 Rium 主页">← 返回主页</a>
@@ -67,11 +68,11 @@
     <script src="js/ai/vixraps_ai.js?v=20261115-character-rules"></script>
     <script src="js/ai/fenric_ai.js?v=20261117-fenric"></script>
     <script src="js/ai/red_flag_ai.js?v=20261122-redflag"></script>
-    <script src="js/combat/protocol.js?v=20261122-colored-items"></script>
+    <script src="js/combat/protocol.js?v=20261128-foresee"></script>
     <script src="js/combat/runtime.js?v=20261101-overall-repair"></script>
     <script src="js/combat/events.js?v=20261101-overall-repair"></script>
     <script src="js/combat/state.js?v=20261123-redflag-choices"></script>
-    <script src="js/combat/deck.js?v=20261122-colored-items"></script>
+    <script src="js/combat/deck.js?v=20261201-white-foresee"></script>
     <script src="js/combat/piles.js?v=20261101-overall-repair"></script>
     <script src="js/combat/invariants.js?v=20261122-redflag"></script>
     <script src="js/combat/status_registry.js?v=20261101-overall-repair"></script>
@@ -82,22 +83,22 @@
     <script src="js/combat/deck_port.js?v=20261101-overall-repair"></script>
     <script src="js/combat/turn_machine.js?v=20261117-dryad-magic-transfer"></script>
     <script src="js/combat/dice.js?v=20261101-overall-repair"></script>
-    <script src="js/combat/card_effects.js?v=20261101-overall-repair"></script>
+    <script src="js/combat/card_effects.js?v=20261128-foresee"></script>
     <script src="js/combat/opponent_hand_policy.js?v=20261122-redflag"></script>
     <script src="js/combat/attack_buffs.js?v=20261101-overall-repair"></script>
-    <script src="js/combat/engine.js?v=20261123-redflag-choices"></script>
+    <script src="js/combat/engine.js?v=20261128-foresee-ack"></script>
     <script src="js/combat/engine_1v2.js?v=20261123-redflag-choices"></script>
-    <script src="js/combat/engine_1v2_adapter.js?v=20261117-chameleon-target"></script>
+    <script src="js/combat/engine_1v2_adapter.js?v=20261128-foresee"></script>
     <script src="js/combat/engine_turns.js?v=20261123-redflag-choices"></script>
-    <script src="js/combat/engine_attack.js?v=20261123-redflag-choices"></script>
+    <script src="js/combat/engine_attack.js?v=20261212-pixel-feedback"></script>
     <script src="js/combat/engine_ai.js?v=20261101-overall-repair"></script>
     <script src="js/combat/engine_snapshot.js?v=20261101-overall-repair"></script>
     <script src="js/combat/engine_lord.js?v=20261123-redflag-choices"></script>
     <script src="js/combat/bridge.js?v=20261101-overall-repair"></script>
     <script src="js/combat/session.js?v=20261101-overall-repair"></script>
-    <script src="js/ui/skills.js?v=20261123-redflag-choices"></script>
-    <script src="js/ui/dialogs.js?v=20261117-opponent-sheet"></script>
-    <script src="js/ui/rules.js?v=20261122-colored-items"></script>
+    <script src="js/ui/skills.js?v=20261128-foresee"></script>
+    <script src="js/ui/dialogs.js?v=20261128-foresee"></script>
+    <script src="js/ui/rules.js?v=20261201-white-foresee"></script>
     <script src="adventure/js/content/registry.js?v=20261101-overall-repair"></script>
     <script src="adventure/js/content/monster.js?v=20261101-overall-repair"></script>
     <script src="adventure/js/monsters/castle.js?v=20261117-chameleon-zero"></script>
@@ -113,23 +114,23 @@
     <script src="adventure/js/content/monster_registry.js?v=20261122-npc-hand-damage"></script>
     <script src="adventure/js/engine/loot.js?v=20261101-overall-repair"></script>
     <script src="js/ui/adventure_codex.js?v=20261122-redflag"></script>
-    <script src="js/ui/card_style.js?v=20261122-item-icons"></script>
-    <script src="js/ui/ui_core.js?v=20261122-redflag"></script>
+    <script src="js/ui/card_style.js?v=20261211-card-smooth-oval"></script>
+    <script src="js/ui/ui_core.js?v=20261128-foresee"></script>
       <script src="js/ui/render/runtime.js?v=20261115-instant-consumables"></script>
-<script src="js/ui/render/particles.js?v=20261101-overall-repair"></script>
-    <script src="js/ui/render/home_screen.js?v=20261122-redflag"></script>
-    <script src="js/ui/render/combat_screen.js?v=20261117-ui-palette"></script>
+<script src="js/ui/render/particles.js?v=20261211-pixel-polish"></script>
+    <script src="js/ui/render/home_screen.js?v=20261212-pixel-trail"></script>
+    <script src="js/ui/render/combat_screen.js?v=20261128-judgment-only"></script>
     <script src="js/ui/render/status_render.js?v=20261101-overall-repair"></script>
     <script src="js/ui/hand_discard_picker.js?v=20261101-overall-repair"></script>
     <script src="js/ui/render/hand_render.js?v=20261116-npc-stage"></script>
     <script src="js/ui/render/adventure_bar.js?v=20261115-opponent-dialog"></script>
-    <script src="js/ui/render/zone_render.js?v=20261101-magician-ui"></script>
-    <script src="js/ui/feedback.js?v=20261101-overall-repair"></script>
-    <script src="js/ui/renderer.js?v=20261116-npc-stage"></script>
-    <script src="js/ui/events.js?v=20261115-instant-consumables"></script>
-    <script src="js/ui/controls.js?v=20261123-redflag-choices"></script>
-    <script src="js/ui/mode_1v2.js?v=20261117-ui-palette"></script>
-    <script src="js/ui/mode_lord.js?v=20261117-ui-palette"></script>
+    <script src="js/ui/render/zone_render.js?v=20261211-d12-settlement"></script>
+    <script src="js/ui/feedback.js?v=20261212-pixel-feedback"></script>
+    <script src="js/ui/renderer.js?v=20261211-pixel-polish"></script>
+    <script src="js/ui/events.js?v=20261211-d12-settlement"></script>
+    <script src="js/ui/controls.js?v=20261128-foresee"></script>
+    <script src="js/ui/mode_1v2.js?v=20261128-judgment-only"></script>
+    <script src="js/ui/mode_lord.js?v=20261128-judgment-only"></script>
     <script>
         const ui = new GameUI();
         ui.init();

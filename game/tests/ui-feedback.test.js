@@ -47,6 +47,31 @@ function feedbackHarness() {
   return { ui, floating, hits };
 }
 
+test('连续飘字按目标分列，过期回调不会删除新飘字', () => {
+  const { JSDOM } = require('jsdom');
+  const dom = new JSDOM('<div id="ai-hp-section"></div><div id="ai2-hp-section"></div>', { runScripts: 'outside-only' });
+  try {
+    const w = dom.window, pending = [];
+    w.setTimeout = fn => pending.push(fn);
+    for (const file of ['ui_core.js', 'feedback.js']) w.eval(fs.readFileSync(path.join(uiDir, file), 'utf8'));
+    const ui = Object.create(w.GameUI.prototype);
+    ui.state = { ai: {}, ai2: {} };
+    ui._floatingTextLanes = { ai: [], ai2: [] };
+    ui.playFloatingText('', '', 'ai');
+    assert.equal(w.document.querySelector('.floating-stack'), null);
+    for (let i = 1; i <= 7; i++) ui.playFloatingText('🗡️' + i, '#ff4444', 'ai');
+    ui.playFloatingText('[苏醒]❤️10', '#86efac', 'ai2');
+    const first = w.document.querySelector('#ai-hp-section .floating-stack.split');
+    assert.equal(first.childElementCount, 6);
+    assert.equal(first.firstElementChild.textContent, '🗡️2');
+    assert.equal(w.document.querySelector('#ai2-hp-section .ft-value').textContent, '❤️10');
+    pending.shift()();
+    assert.equal(first.childElementCount, 6);
+    pending.forEach(fn => fn());
+    assert.equal(w.document.querySelector('.floating-stack'), null);
+  } finally { dom.window.close(); }
+});
+
 test('plain monster damage uses a hit event and displays concise damage text', async () => {
   const { ui, floating, hits } = feedbackHarness();
 

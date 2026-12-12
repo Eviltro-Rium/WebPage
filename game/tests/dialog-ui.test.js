@@ -325,3 +325,22 @@ test('challenge PurifyCrystal opens a choice for self and the current opponent, 
   }finally{dom.window.close();}
  }
 });
+
+test('foresee bottom sheet submits chosen positions and permits retry', async () => {
+ const {dom,w,dialogs}=setup();
+ try {
+  w.renderCard = () => w.document.createElement('div');
+  w.CARD_W = 60; w.CARD_H = 90;
+  let sent;
+  dialogs._apiAction = async (action, payload) => { sent = {action, payload}; return true; };
+  dialogs.showForeseeDialog([{value:1},{value:2},{value:3}]);
+  const buttons = w.document.querySelectorAll('#foresee-choice-dialog .foresee-card-row button');
+  buttons[0].click(); buttons[2].click();
+  assert.equal(buttons[0].getAttribute('aria-pressed'), 'true');
+  w.document.querySelector('#foresee-choice-dialog .start-btn').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(sent.action, 'resolveForesee');
+  assert.deepEqual(Array.from(sent.payload.indices), [0,2]);
+  assert.equal(w.document.querySelector('#foresee-choice-dialog'), null);
+ } finally { dom.window.close(); }
+});

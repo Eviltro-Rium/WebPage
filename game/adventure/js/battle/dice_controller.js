@@ -142,12 +142,10 @@
     if (decision.magician && Number.isInteger(decision.magician.adjust) && decision.magician.adjust !== 0) {
       const next = Math.max(1, Math.min(12, face + decision.magician.adjust));
       if (next !== face) {
-        if (!decision.magician.hpPaid) {
-          if (!this.s.player || this.s.player.hp <= 3) throw new Error('生命值不足3点，无法使用魔术师');
-          this.hurt(this.s.player, 3);
-          this.emit('desc', '魔术师：消耗3点生命');
-          decision.magician.hpPaid = true;
-        }
+        // 每次续算都先恢复动作起点。重建扣血和事件，保持累计费用和后续事件 ID 一致。
+        if (!this.s.player || this.s.player.hp <= 3) throw new Error('生命值不足3点，无法使用魔术师');
+        this.hurt(this.s.player, 3);
+        this.emit('desc', '魔术师：消耗3点生命');
         face = applyFace(this, diceEvent, desc, extra, value, next, '魔术师');
       }
     }

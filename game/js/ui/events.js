@@ -178,7 +178,7 @@ _aiDefenseAnimationKey(card, who) {
 _resetRevealBeforeDefenseJudgment() {
     const box = document.getElementById('reveal-cards');
     if (box) {
-        box.innerHTML = '<span class="reveal-empty">等待防御技能判定</span>';
+        box.innerHTML = '';
         box.dataset.cardKey = 'pending-defense-judgment';
         box.classList.remove('reveal-multi');
     }
@@ -242,7 +242,9 @@ _showTrophySettlement(evt, landed = false) {
     const face = Number(evt.roll ?? evt.value);
     if (landed && Number.isFinite(face)) {
         die.setAttribute('aria-label', '战利品骰面 ' + face);
-        die.innerHTML = '<div class="d12-result d12-result-static"><span class="d12-label">D12</span><strong>' + face + '</strong></div>';
+        const outcome = !evt.awaitControl && Array.isArray(evt.drops)
+            ? (evt.drops.length ? 'success' : 'fail') : null;
+        this._paintD12(die, face, { outcome });
     }
     sheet.append(heading, die, status);
     const rules = document.createElement('div');
@@ -295,7 +297,7 @@ _showTrophySettlement(evt, landed = false) {
     return overlay;
 },
 
-_waitForTrophyConfirmation() {
+_waitForTrophyConfirmation(...events) {
     const overlay = document.getElementById('adv-settle-overlay');
     const button = overlay && overlay.querySelector('.trophy-settle-confirm');
     if (!button) return Promise.resolve(false);
@@ -309,7 +311,12 @@ _waitForTrophyConfirmation() {
         };
         this._trophyConfirmation = finish;
         button.disabled = false;
-        button.onclick = () => finish(true);
+        button.onclick = () => {
+            // Record the click before playing the exit, so refreshing during
+            // the transition cannot repeat a confirmed roll.
+            this.session?.confirmTrophyPresentation?.(events.filter(Boolean).map(evt => evt.id));
+            finish(true);
+        };
     });
 },
 
@@ -334,10 +341,11 @@ async _finishTrophySettlement(evt) {
     this._clearTrophySettlement();
     const reveal = document.getElementById('reveal-cards');
     if (reveal) {
-        reveal.innerHTML = '<span class="reveal-empty">等待判定</span>';
+        reveal.innerHTML = '';
         reveal.dataset.cardKey = '';
     }
     this._judgmentCards = [];
+    this._hideZoneDesc('reveal-desc');
     if (document.scrollingElement && Number.isFinite(this._trophyScrollTop)) {
         document.scrollingElement.scrollTop = this._trophyScrollTop;
     }
@@ -558,7 +566,6 @@ async _playEvents(events, fast = false) {
             this._showCardSkillDesc('atk-desc', evt.card, 'player', false);
             await wait(600);
         } else if (evt.type === 'itemEffect') {
-            this._showZoneDesc('reveal-desc', evt.desc || '道具效果立即结算');
             if (evt.effect === 'swap') {
                 await this._playHandSwapAnimation(evt);
                 // Keep hand dimmed (hand-swap-active) until after re-render, to prevent
@@ -600,17 +607,14 @@ async _playEvents(events, fast = false) {
             this._showCardSkillDesc('def-desc', evt.card, who, true);
             await wait(350);
         } else if (evt.type === 'cardTransfer' && evt.card) {
-            this._showZoneDesc('reveal-desc', evt.desc || '暂借对手手牌');
             drawRemaining.player = Math.max(0, drawRemaining.player - 1);
             await this._playBorrowedCardAnimation(evt, drawRemaining.player);
         } else if (evt.type === 'trophyUpgrade' && evt.card) {
             this._renderPlayerHand();
             const target = document.querySelector('#player-hand [data-index="' + Number(evt.handIndex) + '"]');
             if (target) target.classList.add('trophy-upgrade-flash');
-            this._showZoneDesc('reveal-desc', evt.desc || '战利白卡升级为黑卡');
             await wait(500);
         } else if (evt.type === 'attackRecycle' && evt.card) {
-            this._showZoneDesc('reveal-desc', evt.desc || '垃圾回收：收回进攻牌');
             drawRemaining.player = Math.max(0, drawRemaining.player - 1);
             await this._playAttackRecycleAnimation(evt, drawRemaining.player);
             await wait(100);
@@ -620,7 +624,6 @@ async _playEvents(events, fast = false) {
             const maskCount = Math.max(count, drawRemaining[drawOwner] || 0);
             const drawTarget = evt.who === 'player' ? 'player-hand' : evt.who === 'ai2' ? 'ai2-hand' : 'ai-hand';
             const target = document.getElementById(drawTarget);
-            this._showZoneDesc('reveal-desc', evt.desc || '抽牌');
             // Keep newly drawn cards invisible until the fly-in finishes,
             // so they do not pop into the hand while backs are still flying.
             if (evt.who === 'player') {
@@ -679,13 +682,13 @@ async _playEvents(events, fast = false) {
         } else if (evt.type === 'diceRoll' && Number.isFinite(Number(evt.value))) {
             const value = Number(evt.value);
             const isLoot = evt.purpose === 'trophyDrop';
+            if (!isLoot) this._hideZoneDesc('reveal-desc');
             const rollCount = Math.max(0, Number(evt.rollCount) || 0);
             const rollIndex = Math.max(0, Number(evt.rollIndex) || 0);
             const rollLabel = rollCount > 1 && rollIndex > 0 ? ' · 第' + rollIndex + '/' + rollCount + '次' : '';
             const desc = (evt.desc || ('12面骰：' + value)) + rollLabel;
             const pendingControl = !!(evt.awaitControl || !isLoot && this.state && this.state.pendingDiceControl);
             const alreadyPresented = !!(evt.controlled || evt.replayed);
-            this._showZoneDesc('reveal-desc', isLoot ? '' : alreadyPresented ? desc : '12面骰投掷中…' + rollLabel);
             let lootOverlay = null;
             if (isLoot) {
                 this._trophyControlEvent = evt;
@@ -696,11 +699,8 @@ async _playEvents(events, fast = false) {
             if (isLoot) lootOverlay = document.getElementById('adv-settle-overlay') || lootOverlay;
             if (alreadyPresented) {
                 // 修改或保留都属于同一次骰子，只更新静态结果。
-                const target = isLoot && lootOverlay ? lootOverlay.querySelector('.trophy-settle-die') : document.getElementById('reveal-cards');
-                if (target) {
-                    target.innerHTML = '<div class="d12-die d12-result-static" aria-label="12面骰结果 ' + value + '"><span class="d12-die-label">D12</span><strong class="d12-die-face">' + value + '</strong></div>';
-                    target.dataset.cardKey = 'd12-landed:' + value;
-                }
+                const target = !isLoot && document.getElementById('reveal-cards');
+                if (target) this._paintD12(target, value, { outcome: evt.outcome || this._inferD12Outcome(desc, value) });
             } else if (typeof this._playD12Animation === 'function') {
                 await this._playD12Animation(value, { desc, who: evt.who, outcome: evt.outcome, fast: pendingControl, awaitControl: pendingControl,
                     target: isLoot && lootOverlay ? lootOverlay.querySelector('.trophy-settle-die') : undefined });
@@ -734,22 +734,18 @@ async _playEvents(events, fast = false) {
                     }
                     const paired = lootTrophyByDie.get(evt);
                     if (paired) presentedTrophies.add(paired);
-                    if (!await this._waitForTrophyConfirmation()) break;
+                    if (!await this._waitForTrophyConfirmation(evt, paired)) break;
                     await this._finishTrophySettlement(evt);
                 } finally {
                     this._lootPresentationActive = Math.max(0, (this._lootPresentationActive || 1) - 1);
                 }
             } else {
-                this._showZoneDesc('reveal-desc', desc);
                 await wait(pendingControl ? 40 : 220);
             }
         } else if (evt.type === 'lordDice' && Number.isFinite(Number(evt.roll))) {
             if (typeof this._playDiceAnimation === 'function') {
                 await this._playDiceAnimation(Number(evt.roll), evt.target);
             }
-        } else if (evt.type === 'colorChoice') {
-            this._showZoneDesc('reveal-desc', evt.desc || 'AI指定颜色');
-            await wait(650);
         } else if (evt.type === 'defend' && evt.card) {
 
             await this._playPlayerDefendAnimation(evt.card);
@@ -762,21 +758,16 @@ async _playEvents(events, fast = false) {
         } else if (evt.type === 'discardMany' && evt.cards && evt.cards.length) {
             if (evt.deferRevealExit) continue;
             await this._playDiscardManyAnimation(evt);
-            this._showZoneDesc('reveal-desc', evt.desc || `${evt.cards.length}张牌已放入弃牌库底`);
             await wait(120);
         } else if (evt.type === 'discard' && evt.card) {
             if (evt.deferRevealExit) continue;
             await this._playDiscardAnimation(evt);
-            this._showZoneDesc('reveal-desc', evt.desc || (evt.destination === 'top' ? '卡牌成为弃牌库顶' : '卡牌已放入弃牌库底'));
             await wait(140);
         } else if (evt.type === EVENT_TYPES.BUFF_TRIGGER || evt.type === 'buffTrigger') {
             const side = this._eventTarget(evt);
             if (this.state[side]) this._updateBuffs(side, this._feedbackEntity(evt, side));
             if (typeof this._flashBuffIcon === 'function') this._flashBuffIcon(side, evt.kind);
             await wait(320);
-        } else if (evt.type === 'desc') {
-            this._showZoneDesc('reveal-desc', evt.desc);
-            await wait(1500);
         } else if (evt.type === 'clearZones') {
             this._clearZones();
         } else if (evt.type === 'hint') {
@@ -936,10 +927,9 @@ async _playEvents(events, fast = false) {
             await wait(1500);
         } else if (evt.type === 'trophyDrop' && Array.isArray(evt.drops)) {
             if (presentedTrophies.has(evt)) continue;
-            this._showZoneDesc('reveal-desc', '');
             this._showTrophySettlement(evt, true);
             if (!evt.drops.length) {
-                if (!await this._waitForTrophyConfirmation()) break;
+                if (!await this._waitForTrophyConfirmation(evt)) break;
                 await this._finishTrophySettlement(evt);
                 continue;
             }
@@ -954,7 +944,7 @@ async _playEvents(events, fast = false) {
             };
             try {
                 await this._playTrophyDropAnimation(evt.drops, revealArrival);
-                if (!await this._waitForTrophyConfirmation()) break;
+                if (!await this._waitForTrophyConfirmation(evt)) break;
                 await this._finishTrophySettlement(evt);
             }
             finally {

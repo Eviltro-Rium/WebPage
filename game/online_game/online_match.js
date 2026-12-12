@@ -9,7 +9,7 @@
 (function (global) {
     const F = global.FurryGame || {};
     const clone = value => value == null ? value : JSON.parse(JSON.stringify(value));
-    const PROTOCOL_VERSION = 3;
+    const PROTOCOL_VERSION = 4;
     const COMMANDS = new Set([
         'selectCard', 'playCard', 'defendCard', 'doPlay', 'doDefend', 'doSkipDefend', 'doEndTurn', 'chooseRedFlagRedraw',
         'doEnterDiscard', 'doCancelDiscard', 'doConfirmDiscard',
@@ -20,7 +20,7 @@
         'chooseFly', 'chooseFlyContinue', 'chooseTrophyDisarm', 'chooseTrophyPurify',
         'doChanSevenKeep', 'doChanSevenDiscard', 'doSaikiThreeKeep',
         'doSaikiThreeDiscard', 'doChanFourSwap', 'doChanFourDiscard',
-        'chanFiveReorder'
+        'chanFiveReorder', 'resolveForesee'
     ]);
     const makeMatchId = () => {
         if (global.crypto && typeof global.crypto.randomUUID === 'function') return global.crypto.randomUUID();
@@ -483,6 +483,7 @@
             if (['doChanSevenKeep', 'doChanSevenDiscard', 'doChanFourSwap', 'doChanFourDiscard'].includes(method)
                 && s.phase !== 'PLAYER_SEVEN_CHOICE') return '当前不是角色选择阶段';
             if (['doSaikiThreeKeep', 'doSaikiThreeDiscard'].includes(method) && s.phase !== 'SAIKI_THREE_CHOICE') return '当前不是 Saiki 选择阶段';
+            if (method === 'resolveForesee' && (s.pendingDialog !== 'foresee' || !Array.isArray(params.indices))) return '当前没有预知选择';
             if (method === 'chanFiveReorder' && (s.phase !== 'CHAN_FIVE_REORDER' || !Array.isArray(s.chanFiveCards))) return '当前没有 Chan 5牌排序';
             return null;
         }
@@ -705,6 +706,7 @@
                 state.selectedCards = [];
                 state.selectedAICard = -1;
             }
+            if (!state.onlineCanAct) state.pendingForesee = null;
             if (!(state.onlineCanAct && state.phase === 'CHAN_FIVE_REORDER')) state.chanFiveCards = null;
             state.onlineOpponentHandSize = state.aiHandSize;
             return state;

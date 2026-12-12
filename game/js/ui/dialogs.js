@@ -32,6 +32,7 @@ class DialogManager {
      */
     syncCombatDialog(pendingDialog, canAct = true, phase = null) {
         const desired = {
+            foresee: 'foresee-choice-dialog',
             purify: 'purify-choice-dialog',
             purifyCrystal: 'purify-choice-dialog',
             superPurify: 'super-purify-choice-dialog',
@@ -56,7 +57,7 @@ class DialogManager {
         const ids = [
             'purify-choice-dialog', 'super-purify-choice-dialog',
             'guard-choice-dialog', 'fly-retry-choice-dialog',
-            'opponent-card-choice-dialog', 'chan-five-dialog', 'attack-buff-choice-dialog'
+            'opponent-card-choice-dialog', 'chan-five-dialog', 'attack-buff-choice-dialog', 'foresee-choice-dialog'
         ];
         ids.forEach(id => {
             const el = document.getElementById(id);
@@ -106,6 +107,55 @@ class DialogManager {
         if(pending.canMagma)add('magmaVein','消耗熔脉 · 伤害 '+pending.damage+' → '+pending.magmaPreviewDamage+' 🗡️','magma_vein');
         if(pending.canCrit)add('crit','消耗暴击 · '+pending.damage+' 🗡️变为不可防御','crit');
         add(null,'不使用修正Buff',null);box.appendChild(list);overlay.appendChild(box);document.body.appendChild(overlay);
+    }
+
+    showForeseeDialog(cards) {
+        if (document.getElementById('foresee-choice-dialog') || !Array.isArray(cards)) return;
+        const overlay = document.createElement('div');
+        overlay.id = 'foresee-choice-dialog';
+        overlay.className = 'dialog-overlay';
+        const box = document.createElement('div');
+        box.className = 'dialog-box dialog-bottom-sheet';
+        const title = document.createElement('h3');
+        title.textContent = '预知牌库';
+        const note = document.createElement('p');
+        note.textContent = '从左到右为牌库顶顺序，点击选择要放入弃牌库底的牌。其余牌按原顺序放回。';
+        const row = document.createElement('div');
+        row.className = 'foresee-card-row';
+        row.style.cssText = 'display:flex;flex:1 1 420px;min-width:0;flex-wrap:nowrap;gap:10px;overflow-x:auto;padding:6px';
+        const selected = new Set();
+        cards.forEach((card, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'choice-row';
+            button.style.cssText = 'display:flex;flex-direction:column;align-items:center;flex:0 0 auto;width:auto;gap:6px';
+            button.setAttribute('aria-pressed', 'false');
+            const cardView = renderCard(card, CARD_W, CARD_H, false);
+            cardView.style.pointerEvents = 'none';
+            const label = document.createElement('span');
+            label.textContent = '留在牌库';
+            button.append(cardView, label);
+            button.addEventListener('click', () => {
+                if (selected.has(index)) selected.delete(index); else selected.add(index);
+                const discard = selected.has(index);
+                button.setAttribute('aria-pressed', String(discard));
+                button.style.outline = discard ? '3px solid #c084fc' : '';
+                label.textContent = discard ? '弃置' : '留在牌库';
+            });
+            row.appendChild(button);
+        });
+        const confirm = document.createElement('button');
+        confirm.type = 'button';
+        confirm.className = 'start-btn';
+        confirm.textContent = '确认';
+        confirm.addEventListener('click', async () => {
+            confirm.disabled = true;
+            const ok = await this._apiAction('resolveForesee', { indices: [...selected] });
+            if (ok) overlay.remove(); else confirm.disabled = false;
+        });
+        box.append(title, note, row, confirm);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
     }
 
     showChanFiveDialog(s) {

@@ -2863,3 +2863,47 @@ for (const mode of ['classic', '1v2', 'lord', 'adventure', 'challenge', 'reserve
     });
   }
 }
+
+test('foresee keeps the adventure table top and puts chosen cards at the bottom', () => {
+  const Card = context.FurryGame.Card;
+  const seen = [0, 1, 2, 3, 4].map(v => Card.number('GREEN', v));
+  const foresee = Card.item('RED', 'foresee');
+  const engine = start({deck: seen.slice(), hand: [foresee], discard: []}, number(1, 'RED'));
+  engine.later = () => {};
+  engine.s.phase = 'PLAYER_PLAY';
+  engine.s.selectedCard = 0;
+  engine.dispatch('doPlay');
+  assert.equal(engine.s.pendingDialog, 'foresee');
+  const playedEvents = engine.state().events;
+  assert.ok(playedEvents.some(event => event.type === 'itemEffect' && event.effect === 'foresee'));
+  engine.dispatch('clearEvents', { throughId: playedEvents.at(-1).id });
+  assert.equal(engine.state().events.length, 0, 'polling while choosing must not replay the card flight');
+  assert.equal(engine.s.pendingDialog, 'foresee');
+  assert.throws(() => engine.dispatch('doEndTurn'), /请先完成预知选择/);
+  const displayed = engine.s.discardTop.uid;
+  engine.dispatch('resolveForesee', { indices: [0, 2] });
+  assert.equal(engine.piles.player.discard.at(-1).uid, displayed);
+  assert.deepEqual(Array.from(engine.piles.player.deck, c => c.uid), [seen[0].uid, seen[1].uid, seen[3].uid]);
+  assert.deepEqual(Array.from(engine.piles.player.discard.slice(0, 2), c => c.uid), [seen[2].uid, seen[4].uid]);
+  assert.equal(engine.s.phase, 'PLAYER_PLAY');
+});
+
+test('foresee bridges a challenge defense and preserves the NPC deck', () => {
+  const Card = context.FurryGame.Card;
+  const engine = bindChallenge();
+  const card = Card.item('RED', 'foresee');
+  engine.piles.player.deck.splice(0, engine.piles.player.deck.length, Card.number('GREEN', 2), Card.number('BLUE', 3));
+  engine.h.player.splice(0, engine.h.player.length, card, Card.number('RED', 1));
+  engine.s.phase = 'PLAYER_DEFEND';
+  engine.s.pendingAttack = { damage: 3 };
+  engine.s.atkCard = Card.number('RED', 3);
+  engine.s.discardTop = engine.s.atkCard;
+  engine.s.selectedCard = 0;
+  const npcCount = engine.piles.ai.deck.length;
+  engine.dispatch('doDefend');
+  assert.equal(engine.s.pendingDialog, 'foresee');
+  engine.dispatch('resolveForesee', { indices: [1] });
+  assert.equal(engine.s.phase, 'PLAYER_DEFEND');
+  assert.equal(engine.piles.ai.deck.length, npcCount);
+  assert.equal(engine.piles.player.deck.length, 1);
+});

@@ -36,11 +36,12 @@
                 if (!running) return;
                 const now = Date.now(); ctx.clearRect(0, 0, width, height);
                 for (const p of particles) {
-                    const px = (p.x + now / 40 * p.speed) % (width + 40) - 20;
-                    const py = (p.y + Math.sin(now / 2000 + p.phase) * 15) % height;
-                    const alpha = 0.06 + 0.04 * Math.sin(now / 1500 + p.phase);
-                    ctx.fillStyle = `rgba(255,255,255,${alpha})`;
-                    ctx.beginPath(); ctx.arc(px, py, p.size, 0, Math.PI * 2); ctx.fill();
+                    const px = Math.round((p.x + now / 40 * p.speed) % (width + 40) - 20);
+                    const py = Math.round((p.y + Math.sin(now / 2000 + p.phase) * 15) % height);
+                    const alpha = 0.08 + 0.05 * Math.sin(now / 1500 + p.phase);
+                    const s = Math.max(2, Math.round(p.size));
+                    ctx.fillStyle = `rgba(226, 194, 255, ${alpha})`;
+                    ctx.fillRect(px, py, s, s);
                 }
                 raf = requestAnimationFrame(frame);
             };

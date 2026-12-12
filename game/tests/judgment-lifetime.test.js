@@ -105,7 +105,7 @@ function uiHarness(){
  const {JSDOM}=require('jsdom');const dom=new JSDOM('<body><div id="reveal-cards"></div><div id="reveal-desc"></div><div id="discard-top"></div><div id="player-hand"></div><div id="ai-hand"></div><div id="ai2-hand"></div></body>',{runScripts:'outside-only'});
  const w=dom.window;w.GameUI=function(){};w.FurryGame={CombatRuntime:{wait:async()=>{}}};
  w.cardId=c=>c.uid;w.renderCard=c=>{const el=w.document.createElement('canvas');el.className='card-canvas';el.dataset.cardId=c.uid;return el;};
- for(const f of ['renderer.js','events.js','render/zone_render.js'])w.eval(fs.readFileSync(path.join(__dirname,'../js/ui/'+f),'utf8'));
+ for(const f of ['renderer.js','feedback.js','events.js','render/zone_render.js'])w.eval(fs.readFileSync(path.join(__dirname,'../js/ui/'+f),'utf8'));
  const ui=new w.GameUI();ui.state={player:{hp:70},ai:{hp:70},revealCards:[]};ui._repaintOwnerHand=()=>{};
  ui._findHandCardElement=(box,c)=>Array.from(box.querySelectorAll('.card-canvas')).find(x=>x.dataset.cardId===c.uid);
  ui._eventTarget=evt=>evt.target||evt.who;ui._playHitFeedback=()=>{};
@@ -124,6 +124,23 @@ test('UI leaves cards during defense, then hurt feedback precedes a single match
   {type:'judgmentEnd',cards:[c],moves:[{type:'discard',card:c,from:'reveal',who:'player'}]}]);
  assert.deepEqual(calls,['hurt','exit:'+c.uid]);assert.equal(w.document.querySelectorAll('#reveal-cards canvas').length,0);
  dom.window.close();
+});
+test('judgment text appears only on a card reveal and clears when the card leaves', async () => {
+ const {ui,w,dom}=uiHarness(),c=Card.number('RED',3);
+ const desc=w.document.getElementById('reveal-desc');
+ delete ui._showZoneDesc;
+ w.parseSegments=text=>text;
+ w.appendParsedSegments=(node,text)=>{node.textContent=text;};
+ ui._playRevealAnimation=async cards=>ui._paintJudgmentCards(cards);
+ ui._renderPlayerHand=()=>{};
+ try {
+  ui._showZoneDesc('reveal-desc','无牌提示');
+  assert.equal(desc.textContent,'');
+  await ui._playEvents([{type:'reveal',card:c,from:'deck',desc:'翻牌判定'},{type:'desc',desc:'其他行动'}]);
+  assert.equal(desc.textContent,'翻牌判定');
+  await ui._finishJudgmentAnimation({cards:[c],moves:[]});
+  assert.equal(desc.textContent,'');
+ } finally { dom.window.close(); }
 });
 test('judgment discards of the same pile fly together, one card per move',async()=>{
  const {ui,dom}=uiHarness(),a=Card.number('RED',2),b=Card.number('GREEN',4),batches=[];

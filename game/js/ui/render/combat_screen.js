@@ -58,7 +58,7 @@
                             <div class="zone-desc" id="def-desc"></div></div>
                     </div></div>
                     <div class="reveal-zone"><div class="zone-title">判定</div>
-                        <div class="reveal-card-area" id="reveal-cards"><span class="reveal-empty">等待判定</span></div>
+                        <div class="reveal-card-area" id="reveal-cards"></div>
                         <div class="reveal-desc" id="reveal-desc"></div></div>
                     <div class="discard-zone"><div class="zone-title">弃牌库顶</div>
                         <div class="discard-card-area" id="discard-top"></div></div>
@@ -100,7 +100,11 @@
             document.getElementById('turn-info').textContent = `回合 ${s.turn}`;
             let phaseText = s.phase === 'AI_DEFEND' && s.defenseSkipped ? '跳过防御' : (PHASE_NAMES[s.phase] || s.phase);
             if (s.isAdventure || s.isOnline) phaseText = String(phaseText).replace(/AI2/g, '敌人2').replace(/AI/g, '敌人');
-            document.getElementById('phase-info').textContent = phaseText;
+            const phaseEl = document.getElementById('phase-info');
+            phaseEl.textContent = phaseText;
+            const phaseKind = /DEFEND|GUARD/.test(s.phase) ? 'defend'
+                : (/JUDG|SETTLE|END|LOOT/.test(s.phase) ? 'settle' : 'attack');
+            if (phaseEl.dataset.phaseKind !== phaseKind) phaseEl.dataset.phaseKind = phaseKind;
 
             this._updateHpBar('player', s.player);
             this._updateHpBar('ai', s.ai);
@@ -143,7 +147,8 @@
                 this.dialogs.syncCombatDialog(s.pendingDialog, canShowDecisionDialog, s.phase);
             }
             this._syncOpponentCardChoice(s);
-            if (canShowDecisionDialog && s.pendingDialog === 'purify') {
+            if (canShowDecisionDialog && s.pendingDialog === 'foresee') this.dialogs.showForeseeDialog(s.pendingForesee);
+            else if (canShowDecisionDialog && s.pendingDialog === 'purify') {
                 this.dialogs.showPurifyChoice(s.player, picked => {
                     if (picked && picked.done) return this._apiAction('choosePurify', { done: true });
                     const kind = picked && picked.kind ? picked.kind : picked;

@@ -385,6 +385,47 @@ test('victory and test-mode defeat preserve the real adventure checkpoint', () =
   }
 });
 
+test('a winning fight saves the remaining loot confirmations without reopening the encounter', () => {
+  const ctx = createContext();
+  loadSources(ctx);
+  const { AdventureSave, AdventureBattleSession } = ctx;
+  const adventure = mapRun(ctx, [[0, 1]]);
+  adventure.markActiveCombat({ enemy: 'CastleChameleon', kind: 'boss' });
+  AdventureSave.save(adventure);
+  const rolls = [11, 10, 12];
+  const hand = [{ trophyName: 'SmallPotionTrophy' }, { trophyName: 'PurifyWaterTrophy' }];
+  const battle = {
+    _adventureEngine: adventure,
+    s: { phase: 'GAME_OVER', player: { name: 'Ryan', hp: 20, alive: true }, trophyRolls: rolls },
+    piles: { player: { hand } },
+    events: [
+      { id: 1, type: 'diceRoll', purpose: 'trophyDrop', value: 11 },
+      { id: 2, type: 'trophyDrop', drops: ['SmallPotionTrophy'] },
+      { id: 3, type: 'diceRoll', purpose: 'trophyDrop', value: 10 },
+      { id: 4, type: 'trophyDrop', drops: [] },
+      { id: 5, type: 'diceRoll', purpose: 'trophyDrop', value: 12 },
+      { id: 6, type: 'trophyDrop', drops: ['PurifyWaterTrophy'] },
+      { id: 7, type: 'gameOver' }
+    ],
+    ver: 7
+  };
+  assert.equal(AdventureBattleSession.save(battle), true, 'winning snapshot remains available during the dice sheet');
+  assert.deepEqual(AdventureBattleSession.load().battle.events.map(evt => evt.id), [1, 2, 3, 4, 5, 6, 7]);
+  battle._confirmedTrophyEvents = new Set([1, 2]);
+  assert.equal(AdventureBattleSession.save(battle), true);
+  const restored = AdventureBattleSession.load().battle;
+  assert.equal(restored.s.phase, 'GAME_OVER');
+  assert.deepEqual(restored.s.trophyRolls, rolls);
+  assert.deepEqual(restored.piles.player.hand, hand);
+  assert.deepEqual(restored.events.map(evt => evt.id), [3, 4, 5, 6, 7]);
+  assert.equal(battle.events.length, 7, 'saving does not release the live playback gate');
+  assert.equal(AdventureSave.load().activeCombat.enemy, 'CastleChameleon');
+
+  battle.events = [];
+  assert.equal(AdventureBattleSession.save(battle), true, 'keep the terminal result until the map checkpoint takes over');
+  assert.deepEqual(AdventureBattleSession.load().battle.events, []);
+});
+
 test('legacy terminal adventure save is discarded instead of restoring a defeated room', () => {
   const ctx=createContext();loadSources(ctx);const eng=mapRun(ctx,[[0,1]]);
   const data=ctx.AdventureSave.serialize(eng);

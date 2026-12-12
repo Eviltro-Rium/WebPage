@@ -85,17 +85,17 @@ test('standard deck service builds the classic deck and a numeric opening top', 
   const { CombatDeck } = context.FurryGame;
   const initial = CombatDeck.createStandard();
 
-  assert.equal(initial.deck.length + 1, 77);
+  assert.equal(initial.deck.length + 1, 79);
   assert.equal(initial.discardBottom.length, 0);
   assert.ok(initial.discardTop && initial.discardTop.isNumberCard);
   assert.ok(initial.deck.every(card => card && card.isNumberCard !== undefined));
 });
 
-test('player decks carry five colors of potion and +2, and two black +3 cards', () => {
+test('player decks carry five colors of potion and +2, two white foresee cards, and two black +3 cards', () => {
   const colors = ['BLUE', 'GREEN', 'RED', 'WHITE', 'YELLOW'];
   const { CombatDeck } = context.FurryGame;
   for (const [deck, count] of [
-    [CombatDeck.makeStandard(), 77], [context.AdventureDeck.makePlayerDeck({ shuffle: false }), 75]
+    [CombatDeck.makeStandard(), 79], [context.AdventureDeck.makePlayerDeck({ shuffle: false }), 77]
   ]) {
     assert.equal(deck.length, count);
     for (const flag of ['potion', 'drawTwo', 'drawThree']) {
@@ -103,6 +103,9 @@ test('player decks carry five colors of potion and +2, and two black +3 cards', 
       assert.deepEqual(Array.from(cards, card => card.color).sort(), flag === 'drawThree' ? ['BLACK', 'BLACK'] : colors);
       assert.ok(cards.every(card => card.isItemCard && !card.isNumberCard));
     }
+    const foresee = deck.filter(card => card.foresee);
+    assert.deepEqual(Array.from(foresee, card => card.color), ['WHITE', 'WHITE']);
+    assert.ok(foresee.every(card => card.isWhite && card.isItemCard && !card.isNumberCard));
   }
 });
 

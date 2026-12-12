@@ -95,7 +95,7 @@ test('loot sheet shows numeric conditions with card faces and becomes the reward
     w.renderCard=card=>{
       const face=document.createElement('canvas');face.dataset.trophy=card.trophyName;return face;
     };
-    for(const file of ['adventure/js/engine/loot.js','js/ui/events.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
+    for(const file of ['adventure/js/engine/loot.js','js/ui/feedback.js','js/ui/events.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
     const ui=new w.GameUI();
     const evt={monsterName:'FrozenMammoth',roll:4,drops:['GuardTrophy'],rollIndex:2,rollCount:3};
     const overlay=ui._showTrophySettlement(evt);
@@ -144,9 +144,10 @@ test('loot playback waits for an explicit click after every hit and miss before 
     w.AdventureDeck={trophyWhite:name=>({trophyName:name})};
     w.renderCard=card=>{const face=document.createElement('canvas');face.dataset.trophy=card.trophyName;return face;};
     w.FurryGame={CombatRuntime:{wait:async()=>{}}};
-    for(const file of ['adventure/js/engine/loot.js','js/ui/events.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
-    const ui=new w.GameUI(),sequence=[];
+    for(const file of ['adventure/js/engine/loot.js','js/ui/feedback.js','js/ui/events.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
+    const ui=new w.GameUI(),sequence=[],confirmed=[];
     ui.state={phase:'GAME_OVER'};
+    ui.session={confirmTrophyPresentation:ids=>confirmed.push([...ids])};
     ui._animationOrder=events=>events;
     ui._isDefenseJudgmentEvent=()=>false;
     ui._showZoneDesc=()=>{};
@@ -179,6 +180,7 @@ test('loot playback waits for an explicit click after every hit and miss before 
     await flush();
     assert.deepEqual(sequence,['die:11','gain:SmallPotionTrophy'],'no timer automatically advances the result');
     firstButton.click();firstButton.click();await flush();
+    assert.deepEqual(confirmed,[[2,3]],'checkpoint records only the confirmed roll and its drop');
     assert.deepEqual(sequence,['die:11','gain:SmallPotionTrophy','die:9']);
     assert.match(document.querySelector('.trophy-settle-status').textContent,/无掉落/);
     await flush();
@@ -188,6 +190,7 @@ test('loot playback waits for an explicit click after every hit and miss before 
     assert.equal(document.querySelector('.is-hit canvas').dataset.trophy,'PurifyWaterTrophy');
     assert.equal(ui._eventPlaybackDepth,1,'settlement stays blocked while awaiting the last confirmation');
     document.querySelector('.trophy-settle-confirm').click();await playback;
+    assert.deepEqual(confirmed,[[2,3],[4,5],[6,7]]);
     assert.equal(sequence.at(-1),'victory');
     assert.equal(ui._eventPlaybackDepth,0);
     assert.equal(ui._trophyConfirmation,null);
@@ -204,25 +207,28 @@ test('challenge loot closes and clears its die before subsequent battle feedback
       w.AdventureDeck={trophyWhite:name=>({trophyName:name})};
       w.renderCard=()=>document.createElement('canvas');
       w.FurryGame={CombatRuntime:{wait:async()=>{}}};
-      for(const file of ['adventure/js/engine/loot.js','js/ui/events.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
+      for(const file of ['adventure/js/engine/loot.js','js/ui/feedback.js','js/ui/events.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
       const ui=new w.GameUI();
       ui.state={phase:'AI_TURN',is1v2:true};
       ui._isDefenseJudgmentEvent=()=>false;ui._renderPlayerHand=()=>{};
       ui._playD12Animation=async()=>{reveal.textContent='D12';};
       ui._playTrophyDropAnimation=async()=>{};
       let resumed=false;
-      ui._showZoneDesc=(id,text)=>{
-        if(text==='继续战斗') {
-          assert.equal(document.getElementById('adv-settle-overlay'),null,'sheet closes before normal feedback');
-          assert.equal(reveal.textContent,'等待判定');resumed=true;
-        }
+      ui._hideZoneDesc=()=>{};
+      ui._showZoneDesc=()=>assert.fail('loot and general events must leave the judgment description blank');
+      ui.playFloatingText=()=>{
+        assert.equal(document.getElementById('adv-settle-overlay'),null,'sheet closes before normal feedback');
+        assert.equal(reveal.childElementCount,0);
+        assert.equal(reveal.textContent,'');
+        resumed=true;
       };
       ui.showError=error=>assert.fail(error);
       const props={monsterName:'FrozenOceanOctopus',battleContinues:true,drops};
       const playback=ui._playEvents([
         {id:1,type:'diceRoll',purpose:'trophyDrop',value:drops.length?11:9,...props},
         {id:2,type:'trophyDrop',roll:drops.length?11:9,...props},
-        {id:3,type:'desc',desc:'继续战斗'}
+        {id:3,type:'desc',desc:'通用行动提示'},
+        {id:4,type:'float',desc:'继续战斗'}
       ],true);
       await new Promise(resolve=>setImmediate(resolve));
       assert.equal(resumed,false);
@@ -238,7 +244,7 @@ test('controllable loot dice keep their result in settlement without a premature
   try {
     document.getElementById('adv-settle-overlay').remove();
     w.GameUI=class {};w.FurryGame={CombatRuntime:{wait:async()=>{}}};
-    w.eval(fs.readFileSync(path.join(root,'js/ui/events.js'),'utf8'));
+    for (const file of ['js/ui/feedback.js','js/ui/events.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
     const ui=new w.GameUI();ui.state={phase:'DICE_CHOICE',pendingDiceControl:{purpose:'trophyDrop'}};
     const previous=document.createElement('div');previous.id='adv-settle-overlay';previous.className='trophy-settle-overlay';document.body.appendChild(previous);
     ui._isDefenseJudgmentEvent=()=>false;ui._showZoneDesc=()=>{};

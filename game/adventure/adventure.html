@@ -7,7 +7,7 @@
     <title>地牢冒险 · Furry Trial</title>
     <link rel="icon" href="../../favicon-ryan.webp" type="image/webp">
     <link rel="apple-touch-icon" href="../../favicon-ryan.webp">
-    <link rel="stylesheet" href="../css/game.css?v=20261117-battle-hp-text">
+    <link rel="stylesheet" href="../css/game.css?v=20261212-pixel-feedback">
     <link rel="stylesheet" href="css/adventure.css?v=20261117-settle-trophy-sidebar">
     <style>
         /* Keep the initial/test screens on the shared game-home background.
@@ -16,6 +16,7 @@
         #adventure-container, #game-container { position: relative; z-index: 1; }
 
     </style>
+    <link rel="stylesheet" href="../css/pixel-ui.css?v=20261212-pixel-feedback">
 </head>
 <body>
     <div id="castle-bg"></div>
@@ -60,11 +61,11 @@
     <script src="../js/ai/vixraps_ai.js?v=20261115-character-rules"></script>
     <script src="../js/ai/fenric_ai.js?v=20261117-fenric"></script>
     <script src="../js/ai/red_flag_ai.js?v=20261122-redflag"></script>
-    <script src="../js/combat/protocol.js?v=20261122-colored-items"></script>
+    <script src="../js/combat/protocol.js?v=20261128-foresee"></script>
     <script src="../js/combat/runtime.js?v=20261101-overall-repair"></script>
     <script src="../js/combat/events.js?v=20261101-overall-repair"></script>
     <script src="../js/combat/state.js?v=20261123-redflag-choices"></script>
-    <script src="../js/combat/deck.js?v=20261122-colored-items"></script>
+    <script src="../js/combat/deck.js?v=20261201-white-foresee"></script>
     <script src="../js/combat/piles.js?v=20261101-overall-repair"></script>
     <script src="../js/combat/invariants.js?v=20261122-redflag"></script>
     <script src="../js/combat/status_registry.js?v=20261101-overall-repair"></script>
@@ -75,38 +76,38 @@
     <script src="../js/combat/deck_port.js?v=20261101-overall-repair"></script>
     <script src="../js/combat/turn_machine.js?v=20261117-dryad-magic-transfer"></script>
     <script src="../js/combat/dice.js?v=20261101-overall-repair"></script>
-    <script src="../js/combat/card_effects.js?v=20261101-overall-repair"></script>
+    <script src="../js/combat/card_effects.js?v=20261128-foresee"></script>
     <script src="../js/combat/opponent_hand_policy.js?v=20261122-redflag"></script>
     <script src="../js/combat/attack_buffs.js?v=20261101-overall-repair"></script>
-    <script src="../js/combat/engine.js?v=20261123-redflag-choices"></script>
+    <script src="../js/combat/engine.js?v=20261128-foresee-ack"></script>
     <script src="../js/combat/engine_1v2.js?v=20261123-redflag-choices"></script>
-    <script src="../js/combat/engine_1v2_adapter.js?v=20261117-chameleon-target"></script>
+    <script src="../js/combat/engine_1v2_adapter.js?v=20261128-foresee"></script>
     <script src="../js/combat/engine_turns.js?v=20261123-redflag-choices"></script>
-    <script src="../js/combat/engine_attack.js?v=20261123-redflag-choices"></script>
+    <script src="../js/combat/engine_attack.js?v=20261212-pixel-feedback"></script>
     <script src="../js/combat/engine_ai.js?v=20261101-overall-repair"></script>
     <script src="../js/combat/engine_snapshot.js?v=20261101-overall-repair"></script>
     <script src="../js/combat/engine_lord.js?v=20261123-redflag-choices"></script>
     <script src="../js/combat/bridge.js?v=20261101-overall-repair"></script>
     <script src="../js/combat/session.js?v=20261101-overall-repair"></script>
-    <script src="../js/ui/skills.js?v=20261123-redflag-choices"></script>
-    <script src="../js/ui/dialogs.js?v=20261117-opponent-sheet"></script>
-    <script src="../js/ui/card_style.js?v=20261122-item-icons"></script>
-    <script src="../js/ui/ui_core.js?v=20261122-redflag"></script>
+    <script src="../js/ui/skills.js?v=20261128-foresee"></script>
+    <script src="../js/ui/dialogs.js?v=20261128-foresee"></script>
+    <script src="../js/ui/card_style.js?v=20261211-card-smooth-oval"></script>
+    <script src="../js/ui/ui_core.js?v=20261128-foresee"></script>
       <script src="../js/ui/render/runtime.js?v=20261115-instant-consumables"></script>
-<script src="../js/ui/render/particles.js?v=20261101-overall-repair"></script>
-    <script src="../js/ui/render/home_screen.js?v=20261122-redflag"></script>
-    <script src="../js/ui/render/combat_screen.js?v=20261117-ui-palette"></script>
+<script src="../js/ui/render/particles.js?v=20261211-pixel-polish"></script>
+    <script src="../js/ui/render/home_screen.js?v=20261212-pixel-trail"></script>
+    <script src="../js/ui/render/combat_screen.js?v=20261128-judgment-only"></script>
     <script src="../js/ui/render/status_render.js?v=20261101-overall-repair"></script>
     <script src="../js/ui/hand_discard_picker.js?v=20261101-overall-repair"></script>
     <script src="../js/ui/render/hand_render.js?v=20261116-npc-stage"></script>
     <script src="../js/ui/render/adventure_bar.js?v=20261115-opponent-dialog"></script>
-    <script src="../js/ui/render/zone_render.js?v=20261101-magician-ui"></script>
-    <script src="../js/ui/feedback.js?v=20261101-overall-repair"></script>
-    <script src="../js/ui/renderer.js?v=20261116-npc-stage"></script>
-    <script src="../js/ui/events.js?v=20261115-instant-consumables"></script>
-    <script src="../js/ui/controls.js?v=20261123-redflag-choices"></script>
-    <script src="../js/ui/mode_1v2.js?v=20261117-ui-palette"></script>
-    <script src="../js/ui/mode_lord.js?v=20261117-ui-palette"></script>
+    <script src="../js/ui/render/zone_render.js?v=20261211-d12-settlement"></script>
+    <script src="../js/ui/feedback.js?v=20261212-pixel-feedback"></script>
+    <script src="../js/ui/renderer.js?v=20261211-pixel-polish"></script>
+    <script src="../js/ui/events.js?v=20261211-d12-settlement"></script>
+    <script src="../js/ui/controls.js?v=20261128-foresee"></script>
+    <script src="../js/ui/mode_1v2.js?v=20261128-judgment-only"></script>
+    <script src="../js/ui/mode_lord.js?v=20261128-judgment-only"></script>
 
     <script src="js/content/registry.js?v=20261101-overall-repair"></script>
     <script src="js/content/stage_guide.js?v=20261116-deck-encounters"></script>
@@ -127,9 +128,9 @@
     <script src="js/map/csv_loader.js?v=20261101-overall-repair"></script>
     <script src="js/map/map_data.js?v=20261116-deck-encounters"></script>
     <script src="js/map/map.js?v=20261101-overall-repair"></script>
-    <script src="js/deck/adventure_deck.js?v=20261122-colored-items"></script>
+    <script src="js/deck/adventure_deck.js?v=20261201-white-foresee"></script>
     <script src="js/deck/npc_strategy.js?v=20261117-npc-draw-two-priority"></script>
-    <script src="js/engine/adventure_engine.js?v=20261118-trophy-pack-cap"></script>
+    <script src="js/engine/adventure_engine.js?v=20261128-foresee"></script>
     <script src="js/engine/loot.js?v=20261101-overall-repair"></script>
     <script src="js/engine/shop.js?v=20261117-shop-unique-slots"></script>
     <script src="js/engine/rewards.js?v=20261118-trophy-pack-cap"></script>
@@ -137,13 +138,13 @@
     <script src="js/engine/combat_result.js?v=20261116-deck-encounters"></script>
     <script src="js/engine/sacrifice.js?v=20261101-overall-repair"></script>
     <script src="js/engine/glitch.js?v=20261101-overall-repair"></script>
-    <script src="js/battle/battle_engine.js?v=20261122-redflag"></script>
+    <script src="js/battle/battle_engine.js?v=20261128-foresee"></script>
     <script src="js/battle/adventure_battle_items.js?v=20261117-vibe-cloak"></script>
-    <script src="js/battle/dice_controller.js?v=20261102-avoidance-dice"></script>
+    <script src="js/battle/dice_controller.js?v=20261211-d12-settlement"></script>
     <script src="js/save/adventure_save.js?v=20261118-trophy-pack-cap"></script>
     <script src="js/ui/card_render.js?v=20261101-overall-repair"></script>
-    <script src="js/battle/adventure_battle_session.js?v=20261101-overall-repair"></script>
-    <script src="js/battle/adventure_battle_controller.js?v=20261118-trophy-pack-cap"></script>
+    <script src="js/battle/adventure_battle_session.js?v=20261211-d12-settlement"></script>
+    <script src="js/battle/adventure_battle_controller.js?v=20261211-d12-settlement"></script>
     <script src="js/ui/adventure_ui.js?v=20261118-trophy-pack-cap"></script>
     <script src="js/ui/adventure_ui_map_view.js?v=20261102-map-branches"></script>
     <script src="js/ui/adventure_ui_panels.js?v=20261118-trophy-pack-cap"></script>

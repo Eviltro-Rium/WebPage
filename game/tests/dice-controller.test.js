@@ -265,6 +265,34 @@ test('Boss three loot rolls support remote dice and page restore without duplica
   runtime.resetRandomSource();
 });
 
+test('restored boss loot keeps earlier Magician costs and pending drop event IDs', () => {
+  const e = battle([], 'CastleChameleon');
+  const adventure = e._adventureEngine;
+  adventure.s.accessories = ['Magician'];
+  const hp = e.s.player.hp;
+  runtime.setRandomSource(() => .9); // 11 on each roll
+  try {
+    e.s.ai.hp = 0;
+    e.check();
+    e.dispatch('chooseDiceControl', { adjust: 1 });
+    const first = e.events.find(evt => evt.type === 'trophyDrop');
+    assert.equal(first.roll, 12);
+    assert.equal(e.s.player.hp, hp - 3);
+    const saved = JSON.parse(JSON.stringify({ s: e.s, piles: e.piles, events: e.events, ver: e.ver }));
+    const restored = new context.AdventureBattleEngine();
+    restored.restoreSession(saved, adventure);
+    restored.dispatch('chooseDiceControl', { adjust: 0 });
+    assert.equal(restored.s.player.hp, hp - 3);
+    assert.equal(restored.events.find(evt => evt.type === 'trophyDrop').roll, 11);
+    restored.dispatch('chooseDiceControl', { adjust: 1 });
+    assert.equal(restored.s.player.hp, hp - 6);
+    assert.equal(restored.events.find(evt => evt.type === 'trophyDrop').roll, 12);
+    assert.deepEqual(Array.from(restored.s.trophyRolls, roll => roll.roll), [12, 11, 12]);
+  } finally {
+    runtime.resetRandomSource();
+  }
+});
+
 test('Boss three misses grant nothing; normal monsters still roll only once', () => {
   // Face 10 stays empty; 11/12 are universal dual-source potions (tested elsewhere).
   for(const [opponent, count] of [['CastleChameleon',3],['CastleWolf',1]]) {

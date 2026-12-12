@@ -1483,6 +1483,7 @@ function getItemDesc(card) {
         if (card.drawThree) return "指定颜色，抽3张牌，可搭桥继续出牌";
         return "指定颜色，可搭桥继续出牌";
     }
+    if (card.foresee) return "查看牌库顶5张牌，选择保留或弃置，可搭桥继续出牌";
     if (card.potion) return "恢复5[生命]，可搭桥继续出牌";
     if (card.drawTwo) return "抽2张牌，可搭桥继续出牌";
     if (card.drawThree) return "抽3张牌，可搭桥继续出牌";

@@ -32,6 +32,7 @@ function makeContext2d() {
       this.fillPaths.push({ color: this._fillStyle, points: this.pathPoints.slice() });
     },
     stroke() { this.strokes.push(this._strokeStyle); },
+    scale(x, y) { this.scaleFactors = [x, y]; },
     drawImage() {}, fillText(value) { this.texts.push(value); }, strokeText() {},
     createLinearGradient: makeGradient,
     createRadialGradient: makeGradient
@@ -125,6 +126,27 @@ test('all standard card families render with the shared restrained style', () =>
     assert.equal(canvas.height, 100);
     assert.equal(canvas.className, 'card-canvas');
     assert.ok(canvas.getAttribute('aria-label'));
+  }
+});
+
+test('high-density card faces and backs keep their layout size on fresh and cached draws', () => {
+  const card = number(2, 'BLUE');
+  const { renderCard, renderCardBack } = context.CardStyle;
+  const draw = () => [renderCard(card, 45, 65, false), renderCardBack(45, 65)];
+
+  assert.equal(draw()[0].width, 45);
+  context.devicePixelRatio = 3;
+  try {
+    const fresh = draw();
+    for (const canvas of fresh) assert.deepEqual(Array.from(canvas.context.scaleFactors), [2, 2]);
+    for (const canvas of [...fresh, ...draw()]) {
+      assert.equal(canvas.width, 90);
+      assert.equal(canvas.height, 130);
+      assert.equal(canvas.style.width, '45px');
+      assert.equal(canvas.style.height, '65px');
+    }
+  } finally {
+    delete context.devicePixelRatio;
   }
 });
 

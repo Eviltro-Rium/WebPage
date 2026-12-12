@@ -650,7 +650,7 @@ _isDecisionAction(method) {
         'doChanSevenKeep', 'doChanSevenDiscard', 'doSaikiThreeKeep',
         'doSaikiThreeDiscard', 'doChanFourDiscard', 'doChanFourSwap',
         'doSaikiSixConfirm', 'resolveAttackModChoice', 'resolveCritChoice', 'resolveAttackBuffChoice', 'chooseTarget', 'chooseColor', 'cancelColorChoice', 'choosePurify',
-        'chooseSuperPurifyTarget', 'chooseGuard', 'chanFiveReorder', 'choosePurifyCrystal', 'chooseMozeSeven',
+        'chooseSuperPurifyTarget', 'chooseGuard', 'resolveForesee', 'chanFiveReorder', 'choosePurifyCrystal', 'chooseMozeSeven',
         'chooseAICard', 'doOpponentCardConfirm', 'chooseTrophyDisarm', 'chooseTrophyPurify', 'chooseDiceControl', 'chooseLeonZeroDiscard'
     ]).has(method);
 },

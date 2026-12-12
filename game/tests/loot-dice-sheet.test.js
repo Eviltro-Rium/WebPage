@@ -13,7 +13,7 @@ function setup(t, mode = 'remote') {
   let random = 0;
   w.FurryGame = {CombatRuntime:{wait:async()=>{},schedule:(_owner,fn)=>tasks.push(fn),random:()=>((random++ % 11) + .5) / 12}};
   w.AdventureLoot = {getDropTable:()=>[]};
-  for (const file of ['js/ui/events.js','js/ui/feedback.js','js/ui/render/zone_render.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
+  for (const file of ['js/ui/renderer.js','js/ui/events.js','js/ui/feedback.js','js/ui/render/zone_render.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
   const ui = new w.GameUI();
   ui.state = {phase:'DICE_CHOICE', player:{hp:10}, events:[], pendingDiceControl:{
     purpose:'trophyDrop',mode,value:11,diceIndex:0,presentedThrough:5,
@@ -148,11 +148,11 @@ test('keeping a loot roll reuses its result without a second landing animation',
     return true;
   };
   ui._renderDiceControl();
-  let face=w.document.querySelector('.trophy-settle-die .d12-result');
+  let face=w.document.querySelector('.trophy-settle-die .d12-die');
   assert.equal(face.querySelector('strong').textContent,'11');
   assert.equal(w.getComputedStyle(face).animation,'none');
   w.document.querySelector('#dice-control-dialog [data-keep]').click();await Promise.resolve();
-  face=w.document.querySelector('.trophy-settle-die .d12-result');
+  face=w.document.querySelector('.trophy-settle-die .d12-die');
   assert.equal(face.querySelector('strong').textContent,'11');
   assert.equal(w.getComputedStyle(face).animation,'none');
   assert.equal(spins,0);assert.equal(w.document.querySelector('.trophy-settle-actions').hidden,false);
@@ -162,6 +162,6 @@ test('a completed non-loot dice result stays still when the judgment area rerend
   const {ui,w}=setup(t);const css=w.document.createElement('style');css.textContent=fs.readFileSync(path.join(root,'css/game.css'),'utf8');w.document.head.append(css);
   ui.state={events:[],diceRoll:{value:8},pendingDiceControl:null,revealCards:[]};
   ui._renderReveal();
-  const result=w.document.querySelector('#reveal-cards .d12-result');
+  const result=w.document.querySelector('#reveal-cards .d12-die');
   assert.equal(result.querySelector('strong').textContent,'8');assert.equal(w.getComputedStyle(result).animation,'none');
 });

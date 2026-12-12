@@ -89,11 +89,13 @@
             const key = JSON.stringify({ cards, dice });
             if (box.dataset.cardKey === key) return;
             box.innerHTML = '';
+            this._hideZoneDesc('reveal-desc');
             box.classList.toggle('reveal-multi', !dice && cards.length > 1);
             if (!cards.length && dice && Number.isFinite(Number(dice.value))) {
-                box.innerHTML = '<div class="d12-result d12-result-static" aria-label="12面骰结果"><span class="d12-label">D12</span><strong>' + dice.value + '</strong></div>';
+                const outcome = dice.outcome || this._inferD12Outcome(dice.desc, dice.value);
+                this._paintD12(box, dice.value, { outcome });
             } else {
-                if (!cards.length) box.innerHTML = '<span class="reveal-empty">等待判定</span>';
+
                 const cw = cards.length > 1 ? 52 : 60;
                 const ch = cards.length > 1 ? 74 : 86;
                 for (const card of cards) {
@@ -165,7 +167,7 @@
                     }
                     submitting = true;
                     if (adjust !== 0 && !isLoot) {
-                        const face = faceRoot.querySelector('.d12-result strong, .d12-die-face');
+                        const face = faceRoot.querySelector('.d12-die-face');
                         if (face) face.textContent = String(currentFace + adjust);
                     }
                     panel.querySelectorAll('button').forEach(button => button.disabled = true);
@@ -201,7 +203,7 @@
                 if (use && Number(value) === currentFace) return;
                 submitting = true;
                 if (use && !isLoot) {
-                    const face = faceRoot.querySelector('.d12-result strong, .d12-die-face');
+                    const face = faceRoot.querySelector('.d12-die-face');
                     if (face) face.textContent = String(value);
                 }
                 panel.querySelectorAll('button').forEach(button => button.disabled = true);

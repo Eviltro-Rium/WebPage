@@ -24,7 +24,7 @@
   };
 
   function saveCombatSession(engine) {
-    if (abandonRequested || !engine || engine !== battleEngine) return false;
+    if (abandonRequested || completing || !engine || engine !== battleEngine) return false;
     const player = engine && engine.s && engine.s.player;
     if (engine && !engine.testMode && engine.s && engine.s.phase === 'GAME_OVER' &&
         player && (player.alive === false || Number(player.hp) <= 0)) {
@@ -54,8 +54,7 @@
     const save = window.AdventureSave;
     if (!save || typeof save.save !== 'function') return false;
     if (typeof save.isSafePhase === 'function' && !save.isSafePhase(engine.s.phase)) return false;
-    save.save(engine);
-    return true;
+    return save.save(engine);
   }
 
   function loadCombatSession() {
@@ -115,7 +114,18 @@
         }
       },
       getState() { return engine === battleEngine ? engine.state() : null; },
-      acknowledgeEvents(throughId) { return this.dispatch('clearEvents', { throughId }); }
+      acknowledgeEvents(throughId) { return this.dispatch('clearEvents', { throughId }); },
+      confirmTrophyPresentation(ids) {
+        if (engine !== battleEngine || abandonRequested || completing) return;
+        const confirmed = engine._confirmedTrophyEvents ||= new Set();
+        for (const evt of engine.events) {
+          if (ids.includes(evt.id) && (evt.type === 'trophyDrop' ||
+              evt.type === 'diceRoll' && evt.purpose === 'trophyDrop' && !evt.awaitControl)) {
+            confirmed.add(evt.id);
+          }
+        }
+        saveCombatSession(engine);
+      }
     };
   }
 
@@ -762,12 +772,13 @@
       if (advEng) {
         advEng.applyBattleResult(persistentState);
         advEng.onCombatEnd(finalState.opponentEscaped ? 'escape' : playerWon ? 'win' : 'lose');
-        if (playerWon) saveAdventureProgress(advEng);
+        // Keep the winning battle checkpoint until the map records the
+        // cleared room and pending rewards. Pagehide must not recreate it.
+        if (playerWon && saveAdventureProgress(advEng)) clearCombatSession();
         if (finalState.opponentEscaped) {
           schedule(() => leaveBattleToMap(finalState, persistentState, true), 180);
           return;
         }
-        if (advEng.s.phase === window.AdventurePhase.CLEAR && advEng.s.stage >= 4) clearCombatSession();
         const completedRoom = typeof advEng.currentRoom === 'function' ? advEng.currentRoom() : null;
         if (playerWon && advEng.s.phase === window.AdventurePhase.MAP &&
             completedRoom && completedRoom.type === window.RoomType.GLITCH) {

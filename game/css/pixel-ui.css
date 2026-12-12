@@ -1,0 +1,868 @@
+/* Furry Trial 像素界面，跨单机、冒险与联机共享。 */
+@font-face {
+  font-family: "Trial Pixel";
+  src: url("fonts/Silkscreen-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Fusion Pixel";
+  src: url("fonts/FusionPixelSC.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --font-body: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --pixel-type: "Trial Pixel", "Fusion Pixel", var(--font-body);
+  --pixel-cn: "Fusion Pixel", var(--font-body);
+  --pixel-edge: #0e102b;
+  --pixel-light: #a39ce8;
+  --pixel-shade: #131533;
+  --pixel-frame: inset 2px 2px #bfa9e125, inset -2px -2px var(--pixel-shade), 0 3px var(--pixel-edge);
+  --pixel-key: inset 0 3px #efeaff35, inset 0 -4px #110d2c60, 0 3px var(--pixel-edge);
+  --radius: 0px;
+  --ui-ground: #11132e;
+  --ui-panel: #1c2043;
+  --ui-surface: #272c55;
+  --ui-raised: #393e70;
+  --ui-hover: #4e528a;
+  --ui-selected: #424482;
+  --ui-disabled: #2b3051;
+  --ui-primary: #ffbc58;
+  --ui-primary-ink: #331c32;
+  --ui-border: #837bc4;
+  --ui-line: #59598a;
+  --ui-focus: #ffdf92;
+  --ui-gold: #ffcf70;
+  --ui-attack: #ffb4a9;
+  --ui-defense: #a9dfeb;
+  --text-main: #f9efff;
+  --text-muted: #d5d8f6;
+  --text-soft: #b2b6df;
+}
+
+/* 标题和城堡分居两侧。进入游戏后压暗风景，冒险自己的场景在它上方。 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  --trail: url("../backgrounds/Trail.png?v=20261212-panda");
+  background: var(--trail) 58% 65% / cover no-repeat;
+  image-rendering: pixelated;
+  opacity: .23;
+}
+body:has(#select-screen.active .home-panel-menu)::before {
+  opacity: 1;
+  background-image: linear-gradient(90deg, #10112c91, #10112c44 38%, transparent 61%), var(--trail);
+}
+body:has(#select-screen.active .home-panel-select, .online-landing, .adv-select-screen)::before { opacity: .57; }
+body #game-version {
+  border-radius: 0 !important;
+  font: 14px/1.2 var(--pixel-cn) !important;
+  background: #11152dee !important;
+  color: var(--ui-gold) !important;
+  border: 1px solid #70668e !important;
+  backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+body .game-home-link {
+  font: 16px/1 var(--pixel-cn);
+  background: var(--ui-panel);
+  backdrop-filter: none;
+}
+
+:is(.game-title, .home-mode-name, .online-brand-title, .online-brand-mark, .online-room-code strong,
+    .turn-info, .phase-info, .deck-info, .zone-title, .attacker-indicator, .defender-indicator,
+    .hp-text, .adv-hp-text, .char-hp, .d12-die-face, .trophy-settle-roll-number,
+    .adv-title, .adv-phase-tag, .adv-glitch-die strong, .adv-trophy-pack-count) {
+  font-family: var(--pixel-type);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* 像素纹理与图标锐利度：牌堆、像素头像与房间/道具图标保持像素边缘。 */
+:is(#deck-icon, .adv-room-icon, .adv-cell-loot-icon,
+    .adv-door-cost-icon, .adv-door-hint-icon, .adv-combat-item img, .adv-combat-acc-slot img,
+    .adv-shop-slot img, .adv-sidebar-item img, .buff-icon img, .home-cta-icon img,
+    .home-secondary-icon img, .adv-merchant-product > img, .adv-sacrifice-heading > img) {
+  image-rendering: pixelated;
+}
+
+.burst-particle {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.floating-text {
+  font: 16px/1.35 var(--pixel-cn);
+  padding: 4px 9px;
+  background: #10112bf5;
+  border: 1px solid #847fb7;
+  box-shadow: 0 2px var(--pixel-edge), inset 0 -2px #292848;
+}
+.floating-text .ft-value {
+  font-family: var(--pixel-type);
+  font-size: 22px;
+}
+@media (max-width: 500px) {
+  .floating-text { font-size: 14px; padding: 3px 6px; }
+  .floating-text .ft-value { font-size: 18px; }
+}
+
+/* 8 位菜单采用实色面板、内嵌硬边与统一的按键反馈。 */
+body :is(.home-panel, .adv-select-screen, .home-cta-icon, .assign-bar, .char-card, .char-detail-card,
+  .char-detail-hero, .codex-category-card, .codex-all-item, .codex-trophy-entry, .codex-notes-section,
+  .codex-stage-section, .codex-stage-item, .rules-disclosure, .rules-turn-flow, .rule-item,
+  .dialog-box, .game-over-box, .game-menu-box, .skill-overlay-inner, .skill-grid, .skill-overlay-char,
+  .skill-footnote, .buff-tooltip) {
+  border-radius: 0;
+  border-color: var(--ui-line);
+  background: var(--ui-panel);
+  box-shadow: var(--pixel-frame);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+body :is(.home-panel, .dialog-box, .game-over-box, .game-menu-box, .online-panel, .skill-overlay-inner) {
+  border-top-color: var(--pixel-light);
+  border-bottom-color: var(--pixel-edge);
+}
+
+body .game-menu-close,
+body .skill-overlay-close,
+body .adv-modal-close {
+  border-radius: 0;
+  border-color: var(--ui-border);
+  background: var(--ui-raised);
+  box-shadow: var(--pixel-key);
+}
+
+/* 标题画面。外框是两道实线与四枚铜铆钉，按钮移动以整像素为单位。 */
+#select-screen.active:has(.home-panel-menu) { padding: 56px 0 36px; }
+.home-shell:not(.home-shell-select) {
+  width: min(450px, 42vw);
+  margin: 0 auto 0 3%;
+  gap: 26px;
+  animation: none;
+}
+.home-hero .game-title {
+  padding: 0;
+  font: 400 clamp(36px, 4.65vw, 52px)/1.2 var(--pixel-type);
+  letter-spacing: -.065em;
+  color: #fff4d0;
+  -webkit-text-fill-color: currentColor;
+  text-shadow: 0 4px #a54a69, 0 7px #17122f, -3px 0 #17122f, 3px 0 #17122f, 0 -3px #17122f;
+}
+.home-hero .game-title span { color: var(--ui-gold); }
+.home-hero .home-tagline {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+  font: 18px/1.25 var(--pixel-cn);
+  color: #fff4d8;
+  text-shadow: 2px 2px #17122f, -1px -1px #17122f;
+}
+.home-tagline::before, .home-tagline::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: #ffe091;
+  box-shadow: 0 -4px #ffcd73, 0 4px #ffcd73, -4px 0 #ffcd73, 4px 0 #ffcd73, 0 6px #442944;
+}
+body :is(.home-panel, .adv-select-screen, .online-panel.online-landing) {
+  position: relative;
+  border: 3px solid #ad97dd;
+  outline: 4px solid var(--pixel-edge);
+  box-shadow: inset 0 0 0 3px #4c4579, inset 0 0 0 6px #151330, 0 8px #100e28;
+  background: #1a1b39;
+}
+body .home-panel.home-panel-menu {
+  padding: 24px;
+  gap: 14px;
+  background:
+    linear-gradient(#ffe18f 0 0) left 6px top 6px / 5px 5px,
+    linear-gradient(#ffe18f 0 0) right 6px top 6px / 5px 5px,
+    linear-gradient(#ffe18f 0 0) left 6px bottom 6px / 5px 5px,
+    linear-gradient(#ffe18f 0 0) right 6px bottom 6px / 5px 5px, #1a1b39;
+  background-repeat: no-repeat;
+}
+.home-panel-menu button {
+  border-width: 2px;
+  font: 18px/1.2 var(--pixel-cn);
+  transition: none;
+  animation: none;
+}
+.home-panel-menu button:is(:hover,:focus-visible) {
+  transform: translateY(-2px);
+  border-color: #ffe4a7;
+  box-shadow: var(--pixel-key), 0 5px #100e29;
+}
+.home-panel-menu button:active { transform: none; }
+.home-panel-menu :is(.home-cta, .home-online-btn) {
+  gap: 16px;
+  padding: 13px 18px 15px;
+  min-height: 84px;
+}
+body .home-panel-menu .home-cta {
+  border-color: #fff1b1;
+  box-shadow: inset 0 4px #ffda7a, inset 0 -6px #e47a3d, 0 3px var(--pixel-edge);
+}
+.home-panel-menu .home-online-btn { background: #353f79; border-color: #849ce2; }
+.home-panel-menu .home-online-btn:hover { background: #455395; }
+.home-panel-menu .home-cta-icon {
+  background: none;
+  border: none;
+  box-shadow: none;
+  width: 42px;
+  height: 42px;
+  animation: none;
+}
+.home-cta-icon img { width: 40px; height: 40px; object-fit: contain; }
+.home-panel-menu :is(.home-cta-label, .home-online-btn strong) {
+  font: 24px/1.15 var(--pixel-cn);
+  letter-spacing: 1px;
+}
+.home-panel-menu :is(.home-cta-hint, .home-online-btn small) {
+  font: 13px/1.35 var(--font-body);
+  color: var(--text-muted);
+}
+.home-panel-menu .home-cta .home-cta-hint { color: #572a21; font-weight: 600; }
+.home-panel-menu :is(.home-cta, .home-online-btn)::after {
+  content: "";
+  width: 12px;
+  height: 20px;
+  margin-left: auto;
+  background: currentColor;
+  clip-path: polygon(0 0,33% 0,33% 20%,66% 20%,66% 40%,100% 40%,100% 60%,66% 60%,66% 80%,33% 80%,33% 100%,0 100%);
+}
+.home-panel-menu .home-section-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ui-gold);
+  font: 16px/1.25 var(--pixel-cn);
+  letter-spacing: 2px;
+  margin-top: 4px;
+}
+.home-section-label::before, .home-section-label::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: #565587;
+}
+.home-panel-menu .home-mode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.home-panel-menu .home-mode-btn {
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 78px;
+  padding: 10px 2px 13px;
+}
+.home-mode-btn .home-mode-name { font: 20px/1.2 var(--pixel-type); }
+.home-mode-btn .home-mode-desc { opacity: 1; font: 15px/1 var(--pixel-cn); }
+.home-panel-menu .home-secondary-row { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.home-panel-menu .home-secondary-btn {
+  background: #272848;
+  flex-direction: row;
+  justify-content: center;
+  min-height: 52px;
+  gap: 9px;
+  padding: 8px 2px 10px;
+}
+.home-secondary-btn .home-secondary-icon { display: flex; }
+.home-secondary-icon img { width: 24px; height: 24px; object-fit: contain; }
+.home-panel-menu .home-secondary-btn span:last-child { font-size: 16px; }
+
+body :is(.home-cta, .home-mode-btn, .home-online-btn, .home-secondary-btn, .assign-btn, .back-to-mode-btn,
+  .start-btn, .adv-start-btn, .game-home-link, .game-menu-btn, .rules-back-btn, .char-entry-btn,
+  .codex-back-btn, .adv-btn, .online-btn, .online-link, .dialog-box button, .game-over-box button) {
+  border-radius: 0;
+  border-color: var(--ui-border);
+  box-shadow: var(--pixel-key);
+  text-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body :is(.home-cta, .start-btn, .adv-start-btn, .adv-btn-primary, .online-btn.primary):not(:disabled) {
+  background: var(--ui-primary);
+  color: var(--ui-primary-ink);
+  border-color: #ffe095;
+}
+body :is(.home-cta, .start-btn, .adv-start-btn, .adv-btn-primary, .online-btn.primary):hover:not(:disabled) {
+  background: #ffda82;
+}
+body :is(.home-cta, .home-mode-btn, .home-online-btn, .home-secondary-btn, .start-btn, .adv-btn,
+  .online-btn, .dialog-box button):active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: inset 0 2px 0 #130d2b70;
+}
+body .home-start-shine { display: none; }
+body :is(.char-card, .char-detail-card, .codex-category-card):hover { background: var(--ui-hover); }
+body :is(.back-to-mode-btn, .assign-btn, .start-btn, .adv-start-btn, .adv-btn, .rules-back-btn,
+  .game-menu-btn, .online-btn, .online-link, .ctrl-btn:not(.color-btn), .dialog-box button, .game-over-box button) {
+  font-family: var(--pixel-cn);
+  font-weight: 400;
+  font-size: 16px;
+  line-height: 1.35;
+}
+body :is(.rules-title, .game-menu-title, .dialog-title, .skill-overlay-title, .game-over-box h2,
+  .adv-select-screen h2, .adv-shop-page h2, .adv-reward-page h2, .online-form h2) {
+  font: 24px/1.3 var(--pixel-cn);
+  color: var(--ui-gold);
+}
+body :is(.rules-header, .adv-tips-banner, .adv-card .adv-hp-bar, .adv-item-slot,
+  .adv-buff, .adv-trophy-pack-btn, .adv-recycle-slot, .adv-menu-bar button) {
+  border-radius: 0;
+}
+body :is(.rules-header, .adv-tips-banner) {
+  background: var(--ui-panel);
+  box-shadow: var(--pixel-frame);
+  padding-inline: 12px;
+}
+body .home-shell-select { width: min(100%, 1040px); animation: none; gap: 12px; }
+.home-shell-select .game-title { font-size: 32px; }
+.home-shell-select .home-tagline { font-size: 20px; margin-top: 10px; }
+.home-panel-select .home-assign-bar {
+  padding: 4px;
+  box-shadow: none;
+  background: transparent;
+}
+.home-panel-select .assign-btn { min-width: 84px; min-height: 40px; background: var(--ui-raised); }
+.home-panel-select .assign-btn.active {
+  background: var(--ui-selected);
+  box-shadow: inset 0 -4px var(--ac);
+  border-color: var(--ac);
+}
+.home-panel-select .home-assign-status { color: var(--text-muted); margin-block: 0; }
+.home-panel-select .char-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.home-panel-select .char-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 8px 8px;
+  gap: 4px;
+  border: 2px solid var(--ui-line);
+  background: var(--ui-surface);
+  font-family: var(--font-body);
+  transition: none;
+}
+.home-panel-select .char-card .char-avatar, .adv-select-screen .adv-char-avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 0;
+  margin-bottom: 3px;
+  border: 2px solid #afbbee;
+  box-shadow: 0 0 0 2px var(--pixel-edge);
+}
+.home-panel-select .char-card .char-name, .adv-char-pick .adv-char-pick-name {
+  font: 16px/1.2 var(--pixel-type);
+  color: #fff5da;
+  margin: 0;
+}
+.home-panel-select .char-card .char-type, .adv-select-screen .adv-char-pick-type {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 0;
+}
+.home-panel-select .char-card .char-hp { font-size: 13px; color: #91e7bd; }
+.home-panel-select .char-card .char-passive {
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.45;
+  margin: 0 0 4px;
+}
+.home-panel-select .char-role-label { margin-top: auto; min-height: 18px; }
+.home-panel-select .char-card .char-role-label:not(:empty) {
+  font: 14px/18px var(--pixel-cn);
+  background: var(--pixel-edge);
+  color: #fff2ad;
+  width: 100%;
+}
+.home-panel-select .select-section { margin-bottom: 0; }
+.home-panel-select .back-to-mode-btn { margin-bottom: 4px; }
+.home-panel-select .home-start-btn { margin-top: 8px; margin-bottom: 0; }
+.home-panel-select .start-btn { font: 20px/1.2 var(--pixel-cn); padding: 12px 24px; }
+body .home-panel-select .home-test-btn:not(:disabled) {
+  background: var(--ui-raised);
+  color: var(--text-main);
+  font-size: 16px;
+}
+@media (max-width: 930px) {
+  .home-panel-select .char-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 700px) {
+  .home-panel-select .char-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .home-panel-select .char-card { padding: 9px 4px 5px; }
+  .home-panel-select .char-card .char-name { font-size: 13px; }
+  .home-panel-select .home-assign-bar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 6px 0;
+    background: var(--ui-panel);
+  }
+  .home-panel-select .assign-btn { flex: 1; min-width: 0; padding: 7px 3px; }
+  .home-panel-select .back-to-mode-btn { min-height: 44px; }
+  body:not(:has(#select-screen.active .home-panel-menu)) #game-version {
+    position: static !important;
+    width: fit-content;
+    margin: 4px 8px 8px auto;
+  }
+}
+@media (max-width: 370px) {
+  .home-panel-select .char-grid, .adv-select-screen .adv-char-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+body .char-card:is(.role-player, .role-bot, .role-bot2) {
+  background: var(--ui-selected);
+  box-shadow: var(--pixel-frame);
+}
+body :is(.char-avatar, .char-detail-avatar, .char-detail-hero-avatar, .codex-category-icon,
+  .codex-entry-icon, .codex-all-item-icon, .game-status-badge) { border-radius: 0; }
+#char-detail-screen img[src*="npc"], #game-screen .npc-avatar,
+.adv-shopkeeper-portrait, .adv-merchant-portrait { image-rendering: pixelated; }
+
+/* 战场的进攻、防御与判定保持各自的识别色。 */
+#game-screen > .game-title {
+  letter-spacing: 0;
+  color: #ffdc8c;
+  -webkit-text-fill-color: currentColor;
+  background: none;
+  text-shadow: 2px 2px var(--pixel-edge);
+}
+#game-screen .hp-name { font: 15px/1.25 var(--pixel-type); }
+#game-screen .top-bar :is(.phase-info, .turn-info) { font: 15px/1.3 var(--pixel-cn); }
+#game-screen .hp-section :is(.attacker-indicator, .defender-indicator) {
+  font: 14px/1.3 var(--pixel-cn);
+}
+#game-screen #controls .ctrl-btn:not(.color-btn) { font: 16px/1.2 var(--pixel-cn); }
+:is(#game-screen, #adv-menu-bar) .hud-side-tools button {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+}
+:is(#game-screen, #adv-menu-bar) .hud-side-tools .skill-book-btn {
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-size: 23px;
+}
+/* 窄屏两侧没有独立的工具栏空间，给按钮预留标题栏右侧的位置。 */
+@media (max-width: 1280px) {
+  #adv-menu-bar:has(~ #adventure-container .adventure-header) {
+    position: absolute;
+    top: max(16px, calc(env(safe-area-inset-top) + 8px));
+    right: 18px;
+  }
+  #adv-menu-bar:has(~ #adventure-container .adventure-header) .hud-side-tools { flex-direction: row; }
+  #adv-menu-bar:not([hidden]) ~ #adventure-container .adventure-header {
+    padding-right: 116px;
+    min-height: 62px;
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 480px) {
+  #adventure-container .adventure-header .adv-title { flex-basis: 100%; font-size: clamp(13px, 4vw, 16px); letter-spacing: 0; }
+}
+@media (min-width: 761px) and (max-width: 1280px) {
+  #adv-menu-bar:has(~ #adventure-container .adventure-header) { top: 28px; right: max(32px, calc(50% - 558px)); }
+}
+#game-screen :is(.top-bar, .hp-section, .ai-hand-zone, .player-hand-zone, .discard-zone,
+  .adventure-inventory-panel, .attack-zone, .defend-zone, .reveal-zone) {
+  border-radius: 0;
+  border-color: var(--ui-line);
+  background: var(--ui-panel);
+  box-shadow: var(--pixel-frame);
+}
+#game-screen :is(.attack-zone, .defend-zone, .reveal-zone) {
+  --zone-panel: #362333;
+  --zone-border: #986575;
+  background: var(--zone-panel);
+  border-color: var(--zone-border);
+  box-shadow: inset 0 2px var(--zone-border), inset -2px -2px var(--pixel-edge);
+}
+#game-screen .defend-zone { --zone-panel: #202c3e; --zone-border: #668caa; }
+#game-screen .reveal-zone { --zone-panel: #342d2b; --zone-border: #a68a60; }
+body .d12-die {
+  --die-edge: #d3a861;
+  border-radius: 0;
+  border-color: var(--die-edge);
+  background: #493325;
+  box-shadow: inset 2px 2px var(--die-edge), inset -3px -3px #241817;
+}
+body .d12-die-success { --die-edge: #8bc9a1; }
+body .d12-die-fail { --die-edge: #de9892; }
+body .d12-die .d12-die-face { font-weight: 400; letter-spacing: 0; }
+#game-screen .zone-title { font: 16px/1.2 var(--pixel-cn); letter-spacing: .04em; }
+#game-screen .attack-zone { --zone-icon: url("../icons/ui_icons/sword.webp"); }
+#game-screen .defend-zone { --zone-icon: url("../icons/ui_icons/shield.webp"); }
+#game-screen .reveal-zone { --zone-icon: url("../icons/ui_icons/judge.webp"); }
+#game-screen :is(.attack-zone, .defend-zone, .reveal-zone) > .zone-title::before {
+  content: "";
+  display: inline-block;
+  background: var(--zone-icon) center / contain no-repeat;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  vertical-align: -2px;
+  image-rendering: pixelated;
+}
+#game-screen .ai-area .zone-cards:has(> span:only-child) { grid-column: 1 / -1; justify-content: center; }
+#game-screen .ai-area :is(.zone-cards, .reveal-card-area) > span {
+  border-radius: 0;
+  text-align: center;
+  padding: 4px;
+  color: #dfdbec !important;
+}
+@media (min-width: 769px) {
+  #game-screen .ai-hands-stack { gap: 6px; }
+  #game-screen .ai-hands-stack > .ai-hand-zone { flex: 1; min-width: 0; max-height: none; }
+  #game-screen .ai-hands-stack > .ai-hand-zone:only-child,
+  #game-screen .ai-hands-stack > .ai-hand-zone:has(+ [hidden]) { flex-direction: column; justify-content: center; }
+  #game-screen .ai-hand-row { max-width: 100%; }
+  #game-screen .ai-hand-row .card-back-canvas + .card-back-canvas { margin-left: -17px; }
+  #game-screen #player-hand { gap: 10px; }
+  #game-screen .top-bar .deck-info { font-size: 14px; }
+}
+@media (max-width: 768px) {
+  #game-screen .zone-title, #game-screen .top-bar :is(.phase-info, .turn-info),
+  #game-screen .hp-section :is(.attacker-indicator, .defender-indicator), #game-screen .hp-name { font-size: 12px; }
+  #game-screen #controls .ctrl-btn:not(.color-btn) { font-size: 14px; padding-inline: 6px; }
+  #game-screen .ai-area .zone-title::before { width: 12px; height: 12px; }
+  #game-screen .ai-hands-stack { max-width: none; }
+  /* 牌背画布有行内尺寸，窄屏按对手手牌区的可用高度等比缩小。 */
+  #game-screen .ai-hand-row .card-back-canvas { max-width: 28px; max-height: 40px; flex: 0 0 28px; }
+  #game-screen .ai-hand-row .card-back-canvas + .card-back-canvas { margin-left: -9px; }
+}
+@media (max-width: 500px) {
+  #game-screen .top-bar {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 4px 8px;
+    align-items: center;
+  }
+  #game-screen .top-bar .deck-area { grid-column: 1 / 3; }
+  #game-screen .top-bar .deck-area canvas { width: 18px; height: 24px; }
+  #game-screen .top-bar .hud-side-tools { grid-column: 3; grid-row: 1 / 3; }
+  #game-screen .top-bar .npc-deck-info { grid-column: 1 / -1; grid-row: 3; }
+  #game-screen .top-bar :is(.turn-info, .phase-info) { padding: 4px; text-align: center; }
+  #game-screen .top-bar .deck-info { font-family: var(--pixel-cn); font-size: 13px; }
+}
+#game-screen :is(.attacker-indicator, .defender-indicator) {
+  border-radius: 0;
+  box-shadow: var(--pixel-key);
+}
+#game-screen .attacker-indicator { color: #291e23; background: var(--ui-gold); }
+#game-screen .defender-indicator { color: #172334; background: var(--ui-defense); }
+#game-screen .hp-section.active-attacker {
+  background: #352c33;
+  border-color: #aa8757;
+  box-shadow: inset 3px 0 var(--ui-gold), inset -2px -2px var(--pixel-shade);
+}
+#game-screen .hp-section.active-defender:not(.active-attacker) {
+  box-shadow: inset 3px 0 var(--ui-defense), inset -2px -2px var(--pixel-shade);
+}
+#game-screen :is(.hp-avatar, .phase-info, .turn-info, .buff-icon, .role-tag, .role-badge,
+  .hp-bar-outer, .hp-bar-inner, .adv-combat-item-slot, .adv-combat-accessory, .adv-combat-acc-slot,
+  .adv-combat-acc-stack, .ctrl-hint-color-label, .reserve-zone, .reserve-content, .controls,
+  .action-desc, .error-hint, .game-menu-body::-webkit-scrollbar-track, .game-menu-body::-webkit-scrollbar-thumb) { border-radius: 0; }
+#game-screen .phase-info,
+#game-screen .phase-info[data-phase-kind="attack"],
+#game-screen .phase-info[data-phase-kind="defend"],
+#game-screen .phase-info[data-phase-kind="settle"] {
+  border-radius: 0;
+  border: 1px solid var(--ui-border);
+  box-shadow: var(--pixel-key);
+}
+#game-screen .phase-info[data-phase-kind="attack"] { background: #4a2a47; border-color: #b46ea5; color: #ffe7fb; }
+#game-screen .phase-info[data-phase-kind="defend"] { background: #21374a; border-color: #6797ba; color: #d6f3ff; }
+#game-screen .phase-info[data-phase-kind="settle"] { background: #443522; border-color: #b69457; color: #ffebba; }
+#game-screen .turn-info {
+  border-radius: 0;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+  box-shadow: var(--pixel-frame);
+}
+#game-screen :is(.adv-combat-item-slot, .adv-combat-acc-slot) {
+  border-radius: 0;
+  box-shadow: var(--pixel-frame);
+}
+#game-screen #controls .color-btn {
+  border-radius: 0;
+  box-shadow: var(--pixel-key);
+  font-family: var(--pixel-type);
+}
+#game-screen #controls .color-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--pixel-key);
+}
+#game-screen .hp-avatar {
+  border-radius: 0;
+  border: 2px solid var(--ui-border);
+  box-shadow: var(--pixel-frame);
+}
+
+#game-screen .hp-bar-outer, .adv-card .adv-hp-bar {
+  background: var(--pixel-edge);
+  box-shadow: none;
+  border-color: var(--ui-border);
+}
+#game-screen .hp-bar-inner, .adv-card .adv-hp-fill {
+  background: #3b986e;
+  box-shadow: inset 0 2px #97d9a5, inset 0 -2px #24654c;
+  border-radius: 0;
+}
+#game-screen .hp-bar-inner.low { background: #bb893c; box-shadow: inset 0 2px #e9c889, inset 0 -2px #785628; }
+#game-screen .hp-bar-inner.critical { background: #b85a67; box-shadow: inset 0 2px #ee9ca0, inset 0 -2px #773b51; }
+#game-screen .hp-bar-outer::after, .adv-card .adv-hp-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 7px, #17122566 7px 9px); /* taste-skill-ignore: 硬边像素刻度，无颜色渐变。 */
+}
+#game-screen .hp-text, .adv-card .adv-hp-text { text-shadow: 1px 1px var(--pixel-edge); }
+
+#game-screen :is(.hud-side-tools button, .ctrl-btn), #adventure-container .hud-side-tools button,
+#game-screen #controls .ctrl-hint-color-label, #adv-menu-bar .hud-side-tools button {
+  border-radius: 0;
+  box-shadow: var(--pixel-key);
+}
+#game-screen .ctrl-btn:is(.btn-play, .btn-defend):not(:disabled),
+#game-screen .ctrl-btn:is(.btn-play, .btn-defend):hover:not(:disabled),
+body .dialog-box .choice-primary, body .opponent-card-dialog .btn-play:not(:disabled) {
+  background: var(--ui-primary);
+  border-color: #ffe3a4;
+  color: var(--ui-primary-ink);
+  box-shadow: var(--pixel-key);
+}
+#game-screen .ctrl-btn:is(.btn-play, .btn-defend):hover:not(:disabled) { background: #ffda82; }
+#game-screen .ctrl-btn.btn-end:not(:disabled) { background: #443547; box-shadow: var(--pixel-key); }
+#game-screen .ctrl-btn:disabled { box-shadow: none; }
+.dialog-box.dialog-bottom-sheet { border-radius: 0; }
+.dialog-box.dialog-bottom-sheet::before { border-radius: 0; }
+
+.card-canvas, .card-back-canvas {
+  border-radius: 0;
+  box-shadow: none;
+}
+body .card-canvas.card-playable {
+  outline: 2px solid #c29be5;
+  outline-offset: 1px;
+  animation: none;
+  box-shadow: none;
+}
+body .card-canvas.card-playable:is(:hover, .selected) { box-shadow: 0 0 0 2px var(--pixel-edge); }
+body .card-canvas.card-playable.selected { outline-color: #ffe3a7; outline-offset: 3px; }
+.card-canvas:is(.selected, .npc-card-focused) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* 冒险地图与房间。当前格的角标和门槛标识保持独立。 */
+body :is(.adventure-header, .adventure-board, .adv-card, .adventure-log, .adventure-log-float,
+  .adv-shop-page, .adv-reward-page, .adv-shop-slot, .adv-blacksmith-stall, .adv-recycle-section,
+  .adv-merchant-product, .adv-sacrifice-offer, .adv-glitch-page, .adv-glitch-die, .adv-glitch-outcome,
+  .adv-settle-sidebar, .adv-settle-section, .adv-settle-rewards, .adv-sidebar-item,
+  .adv-char-pick, .adv-toast, .adv-test-mode, .adv-test-item, .adv-test-opponent,
+  .adv-test-trophy-section, .adv-test-stage, .adv-trophy-pack-row, .adv-mobile-offer-description,
+  .adv-inventory-toggle, .adv-acc-col-slot, .adv-beast-pick, .adv-room-reward-btn) {
+  border-radius: 0;
+  background: var(--ui-panel);
+  border-color: var(--ui-line);
+  box-shadow: var(--pixel-frame);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+body :is(.adv-shopkeeper-portrait, .adv-merchant-portrait, .adv-char-avatar, .adv-shop-slot-tag,
+  .adv-beast-cell, .adv-sidebar-item, .adv-phase-tag, .adv-shop-slot-trade, .adv-trophy-pack-btn,
+  .adv-glitch-die, .adv-sacrifice-card, .adv-sacrifice-health, .adv-sacrifice-heading > img,
+  .adv-test-result-mark, .adv-trophy-pack-count, .adv-trophy-forge-fly) { border-radius: 0; }
+body :is(.adv-char-pick, .adv-shop-slot, .adv-test-item, .adv-test-opponent, .adv-test-stage, .adv-beast-pick):hover {
+  border-color: var(--ui-focus);
+  background: var(--ui-hover);
+  box-shadow: var(--pixel-frame);
+  transform: none;
+}
+body :is(.adv-char-pick, .adv-shop-slot).selected { background: var(--ui-selected); border-color: var(--ui-focus); box-shadow: var(--pixel-frame); }
+body .adv-cell { border-radius: 0; border-width: 2px; }
+body .adv-cell:not(.room-empty) { box-shadow: inset 2px 2px #fff2, inset -2px -2px #120e2377; animation: none; }
+body .adv-cell.door-unlocked { box-shadow: inset 2px 2px #34d39955, inset -2px -2px #120e2377; }
+body .adv-cell.reachable { border-color: var(--ui-gold); box-shadow: inset 2px 2px #ffd99544, inset -2px -2px #120e2377; animation: none; }
+body .adv-cell.reachable:hover { box-shadow: inset 0 0 0 2px var(--ui-gold); }
+body .adv-cell.current::before { filter: none; border-radius: 0; border-color: #9ffbdd; }
+body .adventure-board .adv-cell.current { border-color: #9ffbdd; box-shadow: inset 0 0 0 2px #42b7aa; }
+body .adventure-board {
+  border: 2px solid var(--ui-border);
+  background-color: var(--ui-panel);
+  background-image: linear-gradient(#908aca10 1px, transparent 1px), linear-gradient(90deg, #908aca10 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.adv-select-screen .adv-char-pick { color: var(--text-main); background: var(--ui-surface); }
+.adv-card :is(.adv-beast-token, .adv-trophy-pack-btn) { border-radius: 0; }
+body .adv-select-screen { max-width: 740px; padding: 22px; }
+@media (min-width: 620px) {
+  .adv-select-screen .adv-char-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.adventure-header .adv-title, .adv-card .adv-char-name, .adv-shop-page .adv-shopkeeper-name {
+  font: 18px/1.35 var(--pixel-cn);
+  color: var(--ui-gold);
+}
+.adv-card .adv-char-type { color: var(--text-muted); }
+.adv-actions .adv-btn, .adv-select-screen .adv-start-btn { font: 18px/1.25 var(--pixel-cn); }
+.adv-slot-actions .adv-btn { font-size: 14px; }
+body .adv-glitch-die {
+  border: 2px solid #67e8f9;
+  background: #1a263e;
+  box-shadow: 4px 4px 0 #f472b666, var(--pixel-frame);
+}
+body .game-over-box button:not(.adv-beast-cell):not(.adv-beast-pick),
+body .adv-settle-box button:is(.adv-beast-cell, .adv-beast-pick) { border-radius: 0; }
+
+/* 结算框的奖励和按钮共用文字起始线，库存保留独立滚动。 */
+.adv-settle-wrapper .adv-settle-content { --settle-inset: 14px; }
+.adv-settle-wrapper .adv-settle-rewards {
+  margin-top: 0;
+  padding: 12px var(--settle-inset);
+}
+.adv-settle-wrapper .adv-settle-sidebar { padding: 12px var(--settle-inset); }
+.adv-settle-wrapper :is(.adv-settle-section-title, .adv-sidebar-title, .adv-sidebar-subtitle,
+  .adv-settle-row, .adv-sidebar-item-name) { line-height: 1.5; }
+.adv-settle-wrapper .adv-settle-row:last-child { margin-bottom: 0; }
+.adv-settle-wrapper .adv-settle-actions {
+  justify-content: flex-start;
+  padding-inline: var(--settle-inset);
+}
+.game-over-box.adv-settle-wrapper .adv-settle-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  line-height: 1.4;
+}
+@media (max-width: 700px) {
+  .adv-settle-wrapper .adv-settle-content { --settle-inset: 10px; }
+}
+
+/* 联机大厅与席位。 */
+#online-app {
+  --ink: var(--text-main);
+  --muted: var(--text-muted);
+  --panel: var(--ui-panel);
+  --line: var(--ui-line);
+  --accent: var(--ui-focus);
+}
+#online-app :is(.online-panel, .online-form, .online-roster, .online-select, .online-avatar-card,
+  .online-player, .online-player-avatar, .online-char, .online-char-avatar, .online-avatar-toggle,
+  .online-input, .online-emoji, .online-copy-code, .online-battle-player, .online-brand-mark,
+  .online-resume, .online-resume-orb, .online-resume-progress i, .online-empty-seat) {
+  border-radius: 0;
+  background: var(--ui-surface);
+  border-color: var(--ui-line);
+  box-shadow: var(--pixel-frame);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#online-app :is(.online-char.selected, .online-emoji.selected, .online-brand-mark) {
+  background: var(--ui-selected);
+  border-color: var(--ui-focus);
+}
+#online-app .online-input { background: var(--pixel-edge); }
+#online-app .online-input:focus { border-color: var(--ui-focus); }
+#online-app .online-intro h1 span {
+  background: none;
+  color: var(--ui-focus);
+  -webkit-text-fill-color: currentColor;
+}
+#online-app :is(.online-link, .online-btn:not(.primary):not(.good)) {
+  background: var(--ui-raised);
+  border-color: var(--ui-border);
+}
+#online-app .online-btn.good { background: #32644f; }
+#online-app:has(.online-landing) { max-width: 960px; padding-top: clamp(20px, 12vh, 120px); }
+#online-app .online-topbar { background: var(--ui-panel); padding: 10px 14px; box-shadow: var(--pixel-frame); }
+#online-app .online-brand-title { font: 20px/1.3 var(--pixel-type); }
+#online-app .online-brand-mark { color: var(--ui-gold); font: 16px/1 var(--pixel-type); }
+#online-app .online-intro { align-self: center; }
+#online-app .online-intro h1 {
+  font: 48px/1.25 var(--pixel-cn);
+  letter-spacing: 2px;
+  text-shadow: 3px 3px #694066;
+}
+#online-app .online-notice { font-size: 14px; line-height: 1.6; gap: 14px; max-width: 24em; }
+#online-app .online-notice b { font: 16px/1.4 var(--pixel-type); color: #ffcf70; }
+#online-app .online-form { background: var(--ui-panel); }
+#online-app .online-form .online-input { background: var(--pixel-edge); }
+#online-app .online-label, #online-app .online-label-title { font: 16px/1.4 var(--pixel-cn); color: var(--text-muted); }
+#online-app .online-input { font: 16px/1.4 var(--font-body); color: var(--text-main); }
+#online-app #online-room-code { font: 20px/1.2 var(--pixel-type); letter-spacing: .2em; }
+#online-app .online-input::placeholder { color: #aaa6c9; }
+#online-app .online-btn { font: 18px/1.3 var(--pixel-cn); min-height: 46px; }
+#online-app .online-btn.primary:not(:disabled) { color: var(--ui-primary-ink); }
+#online-app .online-btn:disabled { color: var(--text-soft); background: var(--ui-disabled); box-shadow: none; }
+@media (max-width: 760px) {
+  #online-app:has(.online-landing) { padding-top: 10px; width: calc(100% - 24px); }
+  #online-app .online-landing { padding: 17px; grid-template-columns: minmax(0,1fr); }
+  #online-app .online-intro h1 { font-size: 24px; margin: 0; }
+  #online-app .online-intro br { display: none; }
+  #online-app .online-intro span { margin-left: 8px; }
+  #online-app .online-notice { margin-top: 12px; font-size: 13px; gap: 6px; }
+  #online-app .online-topbar { gap: 6px; padding: 8px; flex-wrap: wrap; }
+  #online-app .online-form { padding: 12px; }
+  #online-app .online-link { padding: 10px 6px; font-size: 14px; }
+  #online-app .online-btn { padding-inline: 4px; font-size: 16px; }
+}
+#online-app :is(.online-copy-code, .online-avatar-toggle, .online-empty-seat, .online-emoji):hover {
+  border-color: var(--ui-focus);
+  background: var(--ui-hover);
+}
+
+@media (max-width: 800px), (max-aspect-ratio: 1/1) {
+  body:has(#select-screen.active .home-panel-menu)::before {
+    position: absolute;
+    top: 54px;
+    height: clamp(245px, 36vh, 412px);
+    background-image: linear-gradient(#11132e, transparent 25%, transparent 89%, #11132e), var(--trail);
+    background-position: 82% center;
+  }
+  #select-screen.active:has(.home-panel-menu) { justify-content: flex-start; padding: 49px 0 44px; }
+  .home-shell:not(.home-shell-select) {
+    width: min(450px, 96%);
+    margin-inline: auto;
+    gap: 0;
+  }
+  .home-shell:not(.home-shell-select) .home-hero { height: clamp(245px, 36vh, 412px); }
+  .home-hero .game-title { font-size: clamp(27px, 8.5vw, 42px); }
+  .home-shell:not(.home-shell-select) .home-tagline { display: none; }
+  body .game-home-link { min-height: 36px; top: 9px; font-size: 14px; }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  body:has(#select-screen.active .home-panel-menu)::before {
+    position: fixed;
+    top: 0;
+    height: 100%;
+    background-image: var(--trail);
+  }
+  .home-shell:not(.home-shell-select) { margin-left: 3%; width: min(400px, 54vw); gap: 16px; }
+  .home-shell:not(.home-shell-select) .home-hero { height: auto; }
+  .home-shell:not(.home-shell-select) .game-title { font-size: 30px; }
+  .home-shell:not(.home-shell-select) .home-tagline { display: none; }
+}
+@media (max-width: 560px), (max-height: 680px) {
+  body .home-panel.home-panel-menu { padding: 17px; gap: 11px; }
+  .home-panel-menu :is(.home-cta, .home-online-btn) { padding: 9px 10px 11px; gap: 9px; min-height: 68px; }
+  .home-panel-menu :is(.home-cta-label, .home-online-btn strong) { font-size: 21px; }
+  .home-panel-menu :is(.home-cta-hint, .home-online-btn small) { font-size: 12px; }
+  .home-panel-menu .home-mode-btn { min-height: 64px; padding: 8px 1px 10px; }
+  .home-mode-btn .home-mode-name { font-size: 18px; }
+  .home-panel-menu .home-secondary-btn { gap: 5px; min-height: 46px; }
+  .home-panel-menu .home-cta-icon, .home-cta-icon img { width: 32px; height: 32px; }
+}
+@media (max-width: 560px) {
+  #online-app .online-brand-title { font-size: .9rem; }
+  #online-app .online-brand { gap: 7px; }
+}

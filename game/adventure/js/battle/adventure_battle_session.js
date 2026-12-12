@@ -32,7 +32,9 @@
         s: clone(engine.s),
         piles: clone(engine.piles),
         h: clone(engine.h),
-        events: clone(engine.events),
+        // Keep the live queue intact until its animations finish. A reload
+        // only needs the loot confirmations the player has not clicked yet.
+        events: clone((engine.events || []).filter(evt => !engine._confirmedTrophyEvents?.has(evt.id))),
         ver: engine.ver,
         pendingSettlement: clone(engine.pendingSettlement),
         tableTopOwner: engine.tableTopOwner,
@@ -46,11 +48,11 @@
     build,
     save(engine, options = {}) {
       if (options.abandon || !engine || !engine.s || engine.testMode) return false;
-      if (engine.s.phase === 'GAME_OVER') {
+      const player = engine.s.player;
+      if (engine.s.phase === 'GAME_OVER' && player &&
+          (player.alive === false || Number(player.hp) <= 0)) {
         this.clear();
-        const player = engine.s.player;
-        if (player && (player.alive === false || Number(player.hp) <= 0) &&
-            global.AdventureSave && typeof global.AdventureSave.clear === 'function') {
+        if (global.AdventureSave && typeof global.AdventureSave.clear === 'function') {
           global.AdventureSave.clear();
         }
         return false;

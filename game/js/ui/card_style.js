@@ -1,5 +1,5 @@
 /**
- * Modern minimalist card rendering for battle UI and adventure screens.
+ * Pixel-framed card rendering for battle UI and adventure screens.
  */
 (function () {
   const CARD_COLORS = {
@@ -12,7 +12,7 @@
   };
 
   const COLOR_SHORT = { RED: '红', YELLOW: '黄', BLUE: '蓝', GREEN: '绿' };
-  const CARD_RADIUS = 11;
+  const CARD_CORNER = 6;
   const RIM = 4;
   const ITEM_META = {
     shuffle:      { aria: '洗牌', fallback: '↻' },
@@ -20,6 +20,7 @@
     draw_three:   { aria: '抽三', fallback: '+3' },
     super_purify: { aria: '超级净化', fallback: '✦+' },
     purify:       { aria: '净化', fallback: '✦' },
+    foresee:      { aria: '预知', fallback: '◉' },
     potion:       { aria: '药剂', fallback: '+' },
     magic:        { aria: '紫魔法', fallback: '✦' },
     green_magic:  { aria: '绿魔法', fallback: '✦' },
@@ -39,6 +40,7 @@
 
   const ICON_PATHS = {
     black: cardAssetUrl('icons/card_icons/color_palette.webp'),
+    foresee: cardAssetUrl('icons/card_icons/foresee.webp'),
     potion: cardAssetUrl('icons/card_icons/potion.webp'),
     magic: cardAssetUrl('icons/card_icons/purple_magic.webp'),
     green_magic: cardAssetUrl('icons/card_icons/green_magic.webp'),
@@ -87,7 +89,33 @@
     bitmap.getContext('2d').drawImage(canvas,0,0);cache.set(key,bitmap);
     if(cache.size>CACHE_LIMIT)cache.delete(cache.keys().next().value);
   }
-  function cached(cache,key,selected,label){const face=cache.get(key);if(!face)return null;cache.delete(key);cache.set(key,face);const c=document.createElement('canvas');c.width=face.width;c.height=face.height;c.className=selected?'card-canvas selected':cache===backCache?'card-back-canvas':'card-canvas';c.setAttribute('role','img');c.setAttribute('aria-label',label);if(selected)c.setAttribute('aria-selected','true');c.getContext('2d').drawImage(face,0,0);return c;}
+  // 卡牌仍按 CSS 像素布局，高分屏使用更大的绘图缓冲区。
+  function cardPixelRatio() {
+    return Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+  }
+
+  function createCardCanvas(w, h, ratio) {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(w * ratio);
+    canvas.height = Math.round(h * ratio);
+    canvas.style.width = w + 'px';
+    canvas.style.height = h + 'px';
+    return canvas;
+  }
+
+  function cached(cache, key, w, h, ratio, selected, label) {
+    const face = cache.get(key);
+    if (!face) return null;
+    cache.delete(key);
+    cache.set(key, face);
+    const canvas = createCardCanvas(w, h, ratio);
+    canvas.className = selected ? 'card-canvas selected' : cache === backCache ? 'card-back-canvas' : 'card-canvas';
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', label);
+    if (selected) canvas.setAttribute('aria-selected', 'true');
+    canvas.getContext('2d').drawImage(face, 0, 0);
+    return canvas;
+  }
   const iconCache = {}, byUrl=new Map();
   const iconLoadPromises=Object.keys(ICON_PATHS).map(name=>{
     const url=ICON_PATHS[name];let entry=byUrl.get(url);
@@ -111,7 +139,7 @@
   function normalizeCard(raw) {
     const c = raw || {};
     const isItemCard = c.isItemCard != null ? c.isItemCard : !!(
-      c.potion || c.magic || c.greenMagic || c.magicColor || c.purify || c.superPurify || c.drawTwo || c.drawThree || c.swapHand || c.shuffleToDeck
+      c.foresee || c.potion || c.magic || c.greenMagic || c.magicColor || c.purify || c.superPurify || c.drawTwo || c.drawThree || c.swapHand || c.shuffleToDeck
       || c.trophyWhite
     );
     const isNumberCard = c.isNumberCard != null ? c.isNumberCard : (
@@ -134,12 +162,45 @@
     ctx.closePath();
   }
 
-  function lighten(hex, amt) {
-    let r = parseInt(hex.slice(1, 3), 16) + amt;
-    let g = parseInt(hex.slice(3, 5), 16) + amt;
-    let b = parseInt(hex.slice(5, 7), 16) + amt;
-    r = Math.min(255, Math.max(0, r)); g = Math.min(255, Math.max(0, g)); b = Math.min(255, Math.max(0, b));
-    return `#${r.toString(16).padStart(2,'0')}${g.toString(16).padStart(2,'0')}${b.toString(16).padStart(2,'0')}`;
+  function pixelFrame(ctx, x, y, w, h, corner) {
+    const half = Math.max(1, Math.floor(corner / 2));
+    const right = x + w, bottom = y + h;
+    ctx.beginPath();
+    ctx.moveTo(x + corner, y);
+    ctx.lineTo(right - corner, y);
+    ctx.lineTo(right - corner, y + half);
+    ctx.lineTo(right - half, y + half);
+    ctx.lineTo(right - half, y + corner);
+    ctx.lineTo(right, y + corner);
+    ctx.lineTo(right, bottom - corner);
+    ctx.lineTo(right - half, bottom - corner);
+    ctx.lineTo(right - half, bottom - half);
+    ctx.lineTo(right - corner, bottom - half);
+    ctx.lineTo(right - corner, bottom);
+    ctx.lineTo(x + corner, bottom);
+    ctx.lineTo(x + corner, bottom - half);
+    ctx.lineTo(x + half, bottom - half);
+    ctx.lineTo(x + half, bottom - corner);
+    ctx.lineTo(x, bottom - corner);
+    ctx.lineTo(x, y + corner);
+    ctx.lineTo(x + half, y + corner);
+    ctx.lineTo(x + half, y + half);
+    ctx.lineTo(x + corner, y + half);
+    ctx.closePath();
+  }
+
+  const digitPixels = [
+    '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
+    '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'
+  ];
+
+  function drawDigit(ctx, pixels, x, y, size, inverted = false) {
+    const column = Math.round(x), row = Math.round(y);
+    for (let i = 0; i < pixels.length; i++) {
+      if (pixels[i] !== '1') continue;
+      const index = inverted ? pixels.length - i - 1 : i;
+      ctx.fillRect(column + (index % 3) * size, row + Math.floor(index / 3) * size, size, size);
+    }
   }
 
   function itemKind(card) {
@@ -148,6 +209,7 @@
     if (card.drawTwo) return 'draw_two';
     if (card.superPurify) return 'super_purify';
     if (card.purify) return 'purify';
+    if (card.foresee) return 'foresee';
     if (card.potion) return 'potion';
     if (card.greenMagic || card.magicColor === 'green') return 'green_magic';
     if (card.magic || card.magicColor === 'purple') return 'magic';
@@ -182,33 +244,33 @@
   }
 
   function drawTrophyBadge(g, w, kind) {
-    const size = Math.max(9, w * 0.18);
-    const inset = Math.max(3, w * 0.055);
+    const size = Math.max(9, Math.round(w * 0.18));
+    const inset = Math.max(3, Math.round(w * 0.055));
     const x = kind === 'drop' ? inset : w - inset - size;
     const y = inset;
     const cx = x + size / 2;
-    const px = n => x + size * n;
-    const py = n => y + size * n;
+    const px = n => Math.round(x + size * n);
+    const py = n => Math.round(y + size * n);
     g.save();
     g.fillStyle = kind === 'drop' ? '#0F766E' : '#B45309';
-    roundRect(g, x, y, size, size, size * 0.48);
+    pixelFrame(g, x, y, size, size, Math.max(2, Math.floor(size * 0.25)));
     g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.85)';
-    g.lineWidth = Math.max(0.7, size * 0.05);
+    g.strokeStyle = 'rgba(255,255,255,0.88)';
+    g.lineWidth = Math.max(1, Math.round(size * 0.06));
     g.stroke();
     g.fillStyle = '#FFFFFF';
     g.strokeStyle = '#FFFFFF';
-    g.lineWidth = Math.max(1.15, size * 0.11);
-    g.lineCap = 'round';
-    g.lineJoin = 'round';
+    g.lineWidth = Math.max(1.2, size * 0.11);
+    g.lineCap = 'square';
+    g.lineJoin = 'miter';
     if (kind === 'drop') {
-      // Solid download mark: short stem plus a filled chevron.
-      const stemW = Math.max(1.4, size * 0.16);
-      g.fillRect(cx - stemW / 2, y + size * 0.2, stemW, size * 0.34);
+      // Solid pixel download mark: short stem plus a filled chevron.
+      const stemW = Math.max(2, Math.round(size * 0.18));
+      g.fillRect(Math.round(cx - stemW / 2), Math.round(y + size * 0.2), stemW, Math.max(2, Math.round(size * 0.34)));
       g.beginPath();
-      g.moveTo(cx, y + size * 0.8);
-      g.lineTo(cx - size * 0.28, y + size * 0.5);
-      g.lineTo(cx + size * 0.28, y + size * 0.5);
+      g.moveTo(Math.round(cx), Math.round(y + size * 0.8));
+      g.lineTo(Math.round(cx - size * 0.28), Math.round(y + size * 0.5));
+      g.lineTo(Math.round(cx + size * 0.28), Math.round(y + size * 0.5));
       g.closePath();
       g.fill();
     } else {
@@ -238,19 +300,20 @@
   function renderCard(card, w, h, selected, opts) {
     card = normalizeCard(card);
     const sourceKind = trophyKind(card);
-    const label=cardDescription(card,opts), cacheKey=[w,h,card.color,card.value,card.chosenColor||'',card.isBlack,card.isWhite,card.isNumberCard,itemKind(card),card.trophyName||'',sourceKind,isNpcWhiteCard(card,opts),iconRevision].join('|');
-    const hit=cached(faceCache,cacheKey,selected,label);if(hit){if(sourceKind)hit.setAttribute('title',label);return hit;}
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
+    const ratio = cardPixelRatio();
+    const label=cardDescription(card,opts), cacheKey=[w,h,ratio,card.color,card.value,card.chosenColor||'',card.isBlack,card.isWhite,card.isNumberCard,itemKind(card),card.trophyName||'',sourceKind,isNpcWhiteCard(card,opts),iconRevision].join('|');
+    const hit=cached(faceCache,cacheKey,w,h,ratio,selected,label);if(hit){if(sourceKind)hit.setAttribute('title',label);return hit;}
+    const c = createCardCanvas(w, h, ratio);
     c.className = 'card-canvas' + (selected ? ' selected' : '');
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', cardDescription(card, opts));
     if (sourceKind) c.setAttribute('title', label);
     if (selected) c.setAttribute('aria-selected', 'true');
     const g = c.getContext('2d');
+    if (ratio !== 1) g.scale(c.width / w, c.height / h);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
-    const r = Math.min(CARD_RADIUS, w * 0.16);
+    const r = Math.min(CARD_CORNER, Math.floor(w * 0.16));
     const npcWhite = isNpcWhiteCard(card, opts);
     const col = CARD_COLORS[card.color] || CARD_COLORS.BLACK;
     const hasChosen = !!(card.chosenColor && (card.isBlack || isWhiteFace(card)));
@@ -261,36 +324,44 @@
     const isSurfaceLight = isLight;
 
     g.save();
-    roundRect(g, 0.5, 0.5, w - 1, h - 1, r);
+    pixelFrame(g, 0.5, 0.5, w - 1, h - 1, r);
     g.clip();
 
-    const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, lighten(surfaceCol.fill, 7));
-    grad.addColorStop(0.58, surfaceCol.fill);
-    grad.addColorStop(1, surfaceCol.dark);
-    g.fillStyle = grad;
+    g.fillStyle = surfaceCol.fill;
     g.fillRect(0, 0, w, h);
+    if (isBlack) {
+      g.fillStyle = 'rgba(255,255,255,0.06)';
+      for (let py = 6; py < h - 6; py += 8) {
+        for (let px = (py % 16 === 6 ? 6 : 10); px < w - 6; px += 8) {
+          g.fillRect(px, py, 2, 2);
+        }
+      }
+    } else if (card.trophyWhite) {
+      g.fillStyle = 'rgba(215,183,108,0.12)';
+      for (let py = 8; py < h - 8; py += 10) {
+        for (let px = (py % 20 === 8 ? 8 : 13); px < w - 8; px += 10) {
+          g.fillRect(px, py, 2, 2);
+        }
+      }
+    }
+    g.fillStyle = surfaceCol.dark;
+    g.fillRect(0, h - 5, w, 5);
+    g.fillRect(w - 4, 0, 4, h);
+    g.fillStyle = 'rgba(255,255,255,0.24)';
+    g.fillRect(0, 0, w, 3);
+    g.fillRect(0, 0, 2, h - 5);
 
-    g.fillStyle = 'rgba(255,255,255,0.12)';
-    g.fillRect(0, 0, w, Math.max(1, h * 0.018));
-
-    // Monster whites: purple bracket marks plus a compact monster badge at
-    // bottom-right.  The badge stays legible on small hand cards and remains
-    // visible during card-flight animations because it is painted into the
-    // card itself rather than added as a separate DOM element.
+    // Monster whites: pixel purple bracket marks plus a compact pixel monster badge at bottom-right.
     if (npcWhite) {
       const purple = '#8B5CF6';
-      const glow = 'rgba(139,92,246,0.5)';
-      const arm = Math.max(6, w * 0.2);
-      const inset = Math.max(3, w * 0.08);
-      const lw = Math.max(1.5, w * 0.045);
+      const arm = Math.max(6, Math.round(w * 0.2));
+      const inset = Math.max(3, Math.round(w * 0.08));
+      const lw = Math.max(2, Math.round(w * 0.045));
       g.save();
       g.strokeStyle = purple;
-      g.lineCap = 'round';
-      g.lineJoin = 'round';
+      g.lineCap = 'square';
+      g.lineJoin = 'miter';
       g.lineWidth = lw;
-      g.shadowColor = glow;
-      g.shadowBlur = Math.max(3, w * 0.07);
       g.beginPath();
       g.moveTo(w - inset, inset + arm);
       g.lineTo(w - inset, inset);
@@ -301,63 +372,51 @@
       g.lineTo(inset, h - inset);
       g.lineTo(inset + arm, h - inset);
       g.stroke();
-      g.shadowBlur = 0;
-      const badgeR = Math.max(5, w * 0.12);
-      const badgeX = w - inset - badgeR;
-      const badgeY = h - inset - badgeR;
-      g.fillStyle = 'rgba(23, 12, 48, 0.86)';
+      const badgeSize = Math.max(10, Math.round(w * 0.24));
+      const bx = w - inset - badgeSize;
+      const by = h - inset - badgeSize;
+      const badgeX = bx + badgeSize / 2;
+      const badgeY = by + badgeSize / 2;
+      g.fillStyle = '#1E1138';
       g.strokeStyle = '#C4B5FD';
-      g.lineWidth = Math.max(1, w * 0.028);
-      g.shadowColor = 'rgba(196,181,253,0.72)';
-      g.shadowBlur = Math.max(3, w * 0.055);
-      g.beginPath();
-      g.arc(badgeX, badgeY, badgeR, 0, Math.PI * 2);
+      g.lineWidth = Math.max(1, Math.round(w * 0.024));
+      pixelFrame(g, bx, by, badgeSize, badgeSize, Math.max(2, Math.floor(badgeSize * 0.25)));
       g.fill();
       g.stroke();
-      g.shadowBlur = 0;
-      // Two small ears and a simple mask create a friendly monster silhouette.
+      // Pixel monster ears + mask silhouette.
+      const unit = Math.max(1, Math.floor(badgeSize / 8));
+      const mx = Math.round(badgeX - unit * 2.5);
+      const my = Math.round(badgeY - unit * 2.5);
       g.fillStyle = purple;
-      g.beginPath();
-      g.moveTo(badgeX - badgeR * 0.58, badgeY - badgeR * 0.2);
-      g.lineTo(badgeX - badgeR * 0.64, badgeY - badgeR * 0.78);
-      g.lineTo(badgeX - badgeR * 0.18, badgeY - badgeR * 0.48);
-      g.lineTo(badgeX + badgeR * 0.18, badgeY - badgeR * 0.48);
-      g.lineTo(badgeX + badgeR * 0.64, badgeY - badgeR * 0.78);
-      g.lineTo(badgeX + badgeR * 0.58, badgeY - badgeR * 0.2);
-      g.quadraticCurveTo(badgeX + badgeR * 0.52, badgeY + badgeR * 0.57, badgeX, badgeY + badgeR * 0.68);
-      g.quadraticCurveTo(badgeX - badgeR * 0.52, badgeY + badgeR * 0.57, badgeX - badgeR * 0.58, badgeY - badgeR * 0.2);
-      g.fill();
+      g.fillRect(mx, my, unit, unit * 4);
+      g.fillRect(mx + unit * 4, my, unit, unit * 4);
+      g.fillRect(mx + unit, my + unit, unit * 3, unit * 4);
       g.fillStyle = '#FCFBF7';
-      const eyeR = Math.max(0.75, badgeR * 0.16);
-      g.beginPath(); g.arc(badgeX - badgeR * 0.27, badgeY - badgeR * 0.08, eyeR, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.arc(badgeX + badgeR * 0.27, badgeY - badgeR * 0.08, eyeR, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = '#FCFBF7';
-      g.lineWidth = Math.max(0.8, badgeR * 0.1);
-      g.beginPath();
-      g.moveTo(badgeX - badgeR * 0.24, badgeY + badgeR * 0.3);
-      g.quadraticCurveTo(badgeX, badgeY + badgeR * 0.48, badgeX + badgeR * 0.24, badgeY + badgeR * 0.3);
-      g.stroke();
+      g.fillRect(mx + unit, my + unit * 2, unit, unit);
+      g.fillRect(mx + unit * 3, my + unit * 2, unit, unit);
+      g.fillRect(mx + unit * 2, my + unit * 4, unit, unit);
       g.restore();
     }
 
     g.restore();
 
     g.strokeStyle = 'rgba(14,18,24,0.48)'; g.lineWidth = 1;
-    roundRect(g, 0.5, 0.5, w - 1, h - 1, r); g.stroke();
+    pixelFrame(g, 0.5, 0.5, w - 1, h - 1, r); g.stroke();
     g.strokeStyle = isSurfaceLight ? 'rgba(255,255,255,0.74)' : 'rgba(255,255,255,0.28)';
     g.lineWidth = 1;
-    roundRect(g, 3, 3, w - 6, h - 6, Math.max(4, r - 3)); g.stroke();
+    pixelFrame(g, 3, 3, w - 6, h - 6, Math.max(2, r - 2)); g.stroke();
 
-    // Fine metallic frame; source identity remains in the two top corners.
     if (card.trophyWhite) {
-      const gold = g.createLinearGradient(0, 0, w, h);
-      gold.addColorStop(0, '#F4DF9A');
-      gold.addColorStop(0.45, '#A87724');
-      gold.addColorStop(1, '#D7B76C');
-      g.strokeStyle = gold;
-      g.lineWidth = Math.max(1.3, w * 0.022);
-      roundRect(g, 2, 2, w - 4, h - 4, Math.max(4, r - 2));
+      g.strokeStyle = '#D7B76C';
+      g.lineWidth = Math.max(1, Math.round(w * 0.02));
+      pixelFrame(g, 2, 2, w - 4, h - 4, r);
       g.stroke();
+      if (w >= 48) {
+        const px = 6, py = h - 9;
+        g.fillStyle = '#F4DF9A';
+        g.fillRect(px, py, 2, 2);
+        if (!npcWhite) g.fillRect(w - px - 2, py, 2, 2);
+      }
     }
 
     const centerX = w * 0.5;
@@ -365,23 +424,11 @@
     const ovalRX = w * 0.42;
     const ovalRY = h * 0.19;
     const ovalAngle = -Math.PI / 4;
+
     if (hasChosen) {
-      g.save();
-      g.globalAlpha = 0.12;
       g.fillStyle = chosenCol.fill;
-      g.beginPath();
-      g.ellipse(centerX, centerY, ovalRX * 1.15, ovalRY * 1.15, ovalAngle, 0, Math.PI * 2);
-      g.fill();
-      g.restore();
-      const ovalGrad = g.createLinearGradient(
-        centerX - ovalRX * 0.6, centerY - ovalRY * 0.6,
-        centerX + ovalRX * 0.6, centerY + ovalRY * 0.6
-      );
-      ovalGrad.addColorStop(0, lighten(chosenCol.fill, 12));
-      ovalGrad.addColorStop(1, chosenCol.dark);
-      g.fillStyle = ovalGrad;
     } else if (isBlack) {
-      g.fillStyle = 'rgba(255,255,255,0.10)';
+      g.fillStyle = '#444959';
     } else if (isWhiteFace(card)) {
       g.save();
       g.globalCompositeOperation = 'destination-out';
@@ -398,28 +445,52 @@
     g.ellipse(centerX, centerY, ovalRX, ovalRY, ovalAngle, 0, Math.PI * 2);
     g.fill();
     const whiteFace = isWhiteFace(card);
+    // Subtle outer shadow ring + inner pearl highlight for gem-like depth.
+    g.strokeStyle = 'rgba(15,23,42,0.10)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.ellipse(centerX, centerY, ovalRX + 0.6, ovalRY + 0.6, ovalAngle, 0, Math.PI * 2);
+    g.stroke();
+
     g.strokeStyle = isBlack
-      ? 'rgba(255,255,255,0.14)'
+      ? 'rgba(255,255,255,0.20)'
       : whiteFace
         ? (hasChosen ? chosenCol.fill : 'rgba(255,255,255,0.72)')
-        : 'rgba(30,35,42,0.10)';
+        : 'rgba(30,35,42,0.12)';
     g.lineWidth = whiteFace && hasChosen ? Math.max(1.4, w * 0.022) : 1;
     g.beginPath();
     g.ellipse(centerX, centerY, ovalRX - 0.5, ovalRY - 0.5, ovalAngle, 0, Math.PI * 2);
     g.stroke();
 
-    if (card.isNumberCard) {
-      const value = String(card.value);
-      const mainSize = Math.min(w * 0.43, ovalRY * 1.08);
-      g.font = `700 ${mainSize}px "Inter", "Segoe UI", sans-serif`;
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = isBlack ? '#F7F8FA' : col.ink;
-      g.fillText(value, centerX, centerY + h * 0.015);
+    if (whiteFace && !hasChosen) {
+      g.strokeStyle = 'rgba(255,255,255,0.42)';
+      g.lineWidth = 0.8;
+      g.beginPath();
+      g.ellipse(centerX, centerY, Math.max(2, ovalRX - 2), Math.max(2, ovalRY - 2), ovalAngle, 0, Math.PI * 2);
+      g.stroke();
+    }
 
-      g.font = `700 ${Math.max(7, w * 0.13)}px "Inter", "Segoe UI", sans-serif`;
-      g.textAlign = 'left'; g.textBaseline = 'top';
-      g.fillStyle = isSurfaceLight ? 'rgba(35,39,46,0.78)' : 'rgba(255,255,255,0.88)';
-      g.fillText(value, RIM + 3, RIM + 2);
+    if (card.isNumberCard) {
+      const pixels = digitPixels[card.value];
+      const mainSize = Math.max(2, Math.round(Math.min(w * 0.1, h * 0.058)));
+      const cornerSize = w >= 88 ? 2 : 1;
+      if (pixels) {
+        const x = centerX - 1.5 * mainSize;
+        const y = centerY - 2.5 * mainSize;
+        g.fillStyle = isBlack || (hasChosen && chosenCol === CARD_COLORS.BLUE) ? '#FFF9FF' : col.ink;
+        drawDigit(g, pixels, x, y, mainSize);
+
+        g.fillStyle = isSurfaceLight ? col.ink : '#FFF9FF';
+        drawDigit(g, pixels, RIM + 3, RIM + 2, cornerSize);
+        if (!npcWhite && w >= 46) {
+          drawDigit(g, pixels, w - RIM - 3 - 3 * cornerSize, h - RIM - 2 - 5 * cornerSize, cornerSize, true);
+        }
+      } else {
+        g.font = `700 ${mainSize * 5}px "Inter", "Segoe UI", sans-serif`;
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = isBlack ? '#FFF9FF' : col.ink;
+        g.fillText(String(card.value), centerX, centerY);
+      }
     } else {
       const kind = itemKind(card);
       const meta = ITEM_META[kind];
@@ -434,7 +505,7 @@
         g.drawImage(icon, centerX - iconSize / 2, iconY, iconSize, iconSize);
         g.restore();
       } else {
-        g.font = `700 ${Math.max(12, w * 0.25)}px "Inter", "Segoe UI Symbol", sans-serif`;
+        g.font = `700 ${Math.max(12, w * 0.25)}px "Trial Pixel", "Inter", monospace`;
         g.textAlign = 'center'; g.textBaseline = 'middle';
         g.fillStyle = isBlack ? '#F7F8FA' : col.ink;
         g.fillText(meta.fallback, centerX, centerY);
@@ -442,9 +513,9 @@
 
       const isDraw = kind === 'draw_two' || kind === 'draw_three';
       const cornerMark = isBwItem && !isDraw ? '◆' : meta.fallback;
-      g.font = `600 ${Math.max(6, w * 0.105)}px "Inter", "Segoe UI Symbol", sans-serif`;
+      g.font = `700 ${Math.max(6, w * 0.11)}px "Trial Pixel", "Inter", monospace`;
       g.textAlign = 'left'; g.textBaseline = 'top';
-      g.fillStyle = isSurfaceLight ? 'rgba(35,39,46,0.76)' : 'rgba(255,255,255,0.84)';
+      g.fillStyle = isSurfaceLight ? 'rgba(35,39,46,0.78)' : 'rgba(255,255,255,0.88)';
       if (!sourceKind) g.fillText(cornerMark, RIM + 3, RIM + 3);
     }
 
@@ -456,53 +527,62 @@
   }
 
   function renderCardBack(w, h) {
-    const cacheKey=w+'x'+h;const hit=cached(backCache,cacheKey,false,'卡牌背面');if(hit)return hit;
-    const c = document.createElement('canvas');
-    c.width = w; c.height = h;
+    const ratio = cardPixelRatio();
+    const cacheKey = [w, h, ratio].join('|');
+    const hit = cached(backCache, cacheKey, w, h, ratio, false, '卡牌背面');
+    if (hit) return hit;
+    const c = createCardCanvas(w, h, ratio);
     c.className = 'card-back-canvas';
     c.setAttribute('role', 'img');
     c.setAttribute('aria-label', '卡牌背面');
     const g = c.getContext('2d');
+    if (ratio !== 1) g.scale(c.width / w, c.height / h);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
-    const r = Math.min(CARD_RADIUS, w * 0.16);
+    const r = Math.min(CARD_CORNER, Math.floor(w * 0.16));
 
     g.save();
-    roundRect(g, 0.5, 0.5, w - 1, h - 1, r);
+    pixelFrame(g, 0.5, 0.5, w - 1, h - 1, r);
     g.clip();
 
-    const grad = g.createLinearGradient(0, 0, w, h);
-    grad.addColorStop(0, '#343943'); grad.addColorStop(1, '#1E222A');
-    g.fillStyle = grad; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,0.05)';
-    g.fillRect(0, 0, w, Math.max(1, h * 0.02));
-
+    g.fillStyle = '#35264D';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(207, 178, 237, 0.08)';
+    for (let py = 8; py < h - 8; py += 6) {
+      for (let px = (py % 12 === 8 ? 8 : 11); px < w - 8; px += 6) {
+        g.fillRect(px, py, 2, 2);
+      }
+    }
     g.restore();
 
-    g.strokeStyle = 'rgba(10,12,16,0.55)'; g.lineWidth = 1;
-    roundRect(g, 0.5, 0.5, w - 1, h - 1, r); g.stroke();
-    g.strokeStyle = 'rgba(226,232,240,0.24)'; g.lineWidth = 1;
-    roundRect(g, 4, 4, w - 8, h - 8, Math.max(4, r - 4)); g.stroke();
-
-    const markW = w * 0.62;
-    const markH = Math.max(14, h * 0.16);
-    g.fillStyle = 'rgba(255,255,255,0.06)';
-    g.beginPath();
-    g.ellipse(w / 2, h / 2, markW / 2, markH / 2, -Math.PI / 4, 0, Math.PI * 2);
-    g.fill();
-    g.strokeStyle = 'rgba(226,232,240,0.18)'; g.lineWidth = 1;
-    g.beginPath();
-    g.ellipse(w / 2, h / 2, markW / 2 - 0.5, markH / 2 - 0.5, -Math.PI / 4, 0, Math.PI * 2);
+    g.strokeStyle = '#191124';
+    g.lineWidth = 2;
+    pixelFrame(g, 0.5, 0.5, w - 1, h - 1, r);
     g.stroke();
-    g.font = `650 ${Math.max(10, w * 0.2)}px "Inter", "Segoe UI", sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillStyle = 'rgba(248,250,252,0.82)';
-    g.fillText('FT', w / 2, h / 2 - (w >= 60 ? 3 : 0));
-    if (w >= 60) {
-      g.font = `500 ${Math.max(5, w * 0.07)}px "Inter", "Segoe UI", sans-serif`;
-      g.fillStyle = 'rgba(226,232,240,0.52)';
-      g.fillText('FURRY TRIAL', w / 2, h / 2 + h * 0.105);
+    g.strokeStyle = '#8D75AA';
+    g.lineWidth = 1;
+    pixelFrame(g, 4, 4, w - 8, h - 8, Math.max(2, r - 2));
+    g.stroke();
+    if (w >= 44) {
+      g.fillStyle = '#CFB2ED';
+      const rv = 7;
+      g.fillRect(rv, rv, 2, 2);
+      g.fillRect(w - rv - 2, rv, 2, 2);
+      g.fillRect(rv, h - rv - 2, 2, 2);
+      g.fillRect(w - rv - 2, h - rv - 2, 2, 2);
     }
+
+    // 牌背中央的晶石与冒险地图的方格使用同一套阶梯轮廓。
+    const block = Math.max(1, Math.floor(w / 14));
+    const x = Math.round((w - block) / 2);
+    const y = Math.round((h - block * 7) / 2);
+    for (let row = 0; row < 7; row++) {
+      const wings = Math.min(row, 6 - row);
+      g.fillStyle = row < 4 ? '#CFB2ED' : '#9472BD';
+      g.fillRect(x - wings * block, y + row * block, (2 * wings + 1) * block, block);
+    }
+    g.fillStyle = '#F6E2FE';
+    g.fillRect(x, y + 2 * block, block, block);
 
     remember(backCache,cacheKey,c);
     return c;

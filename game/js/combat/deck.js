@@ -36,6 +36,7 @@
         }
         for (let n = 0; n < 2; n++) deck.push(Card.item('BLACK', 'shuffle'));
         for (const color of [...COLORS, 'WHITE']) deck.push(Card.item(color, 'potion'), Card.item(color, 'drawTwo'));
+        for (let n = 0; n < 2; n++) deck.push(Card.item('WHITE', 'foresee'));
         for (let n = 0; n < 2; n++) deck.push(Card.item('WHITE', 'superPurify'));
         for (let n = 0; n < 4; n++) deck.push(Card.item('WHITE', 'purify'));
         return shuffle(deck);

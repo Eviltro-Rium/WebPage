@@ -14,6 +14,7 @@
     { id: 'trophyWhite', kind: 'trophyWhite', family: 'trophyWhite', match: c => !!c.trophyWhite },
     { id: 'purpleMagic', kind: 'magic', family: 'magic', match: c => !!(c.magic || c.magicColor === 'purple') },
     { id: 'greenMagic', kind: 'greenMagic', family: 'magic', match: c => !!(c.greenMagic || c.magicColor === 'green') },
+    { id: 'foresee', kind: 'foresee', family: 'item', match: c => !!c.foresee },
     { id: 'potion', kind: 'potion', family: 'item', match: c => !!c.potion },
     { id: 'superPurify', kind: 'superPurify', family: 'purify', match: c => !!c.superPurify },
     { id: 'purify', kind: 'purify', family: 'purify', match: c => !!c.purify },
@@ -105,7 +106,9 @@
       return { ok: !!result, kind: info.kind, id: info.id, result };
     }
 
-    if (info.id === 'potion') {
+    if (info.id === 'foresee') {
+      engine.beginForesee(who);
+    } else if (info.id === 'potion') {
       const amount = engine.s.isAdventure && who !== 'player' ? 3 : 5;
       engine.heal(owner, amount);
     } else if (info.id === 'greenMagic') {

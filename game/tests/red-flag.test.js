@@ -319,7 +319,7 @@ test('online snapshots resume the RedFlag redraw choice and preserve a held judg
     const restored = new w.OnlineMatchHost('RedFlag', 'Leon');
     restored.restoreSnapshot(match.captureSnapshot());
     const state = restored.project(value === 0 ? 'host' : 'guest');
-    assert.equal(state.protocolVersion, 3);
+    assert.equal(state.protocolVersion, 4);
     assert.equal(state.onlineCanAct, true);
     if (value === 0) {
       assert.equal(state.phase, 'REDFLAG_REDRAW_CHOICE');
