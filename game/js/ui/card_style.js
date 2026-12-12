@@ -473,7 +473,8 @@
     if (card.isNumberCard) {
       const pixels = digitPixels[card.value];
       const mainSize = Math.max(2, Math.round(Math.min(w * 0.1, h * 0.058)));
-      const cornerSize = w >= 88 ? 2 : 1;
+      // 角标以整像素绘制，缩略牌保留边距。
+      const cornerSize = w >= 106 ? 3 : w >= 52 ? 2 : 1;
       if (pixels) {
         const x = centerX - 1.5 * mainSize;
         const y = centerY - 2.5 * mainSize;
@@ -513,7 +514,7 @@
 
       const isDraw = kind === 'draw_two' || kind === 'draw_three';
       const cornerMark = isBwItem && !isDraw ? '◆' : meta.fallback;
-      g.font = `700 ${Math.max(6, w * 0.11)}px "Trial Pixel", "Inter", monospace`;
+      g.font = `700 ${Math.max(7, w * 0.14)}px "Trial Pixel", "Inter", monospace`;
       g.textAlign = 'left'; g.textBaseline = 'top';
       g.fillStyle = isSurfaceLight ? 'rgba(35,39,46,0.78)' : 'rgba(255,255,255,0.88)';
       if (!sourceKind) g.fillText(cornerMark, RIM + 3, RIM + 3);

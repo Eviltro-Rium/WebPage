@@ -135,14 +135,15 @@
             if (this._isConsumingEvents || (this.state.events||[]).some(evt=>evt.type==='reveal'||evt.type==='judgmentEnd')) return;
             const cards = this.state.revealCards || [];
             const pendingLoot = this.state.pendingDiceControl && this.state.pendingDiceControl.purpose === 'trophyDrop';
-            const dice = !pendingLoot && this.state.diceRoll && this.state.diceRoll.purpose !== 'trophyDrop' ? this.state.diceRoll : null;
+            // 牌面仍在场时，快照中的旧骰子结果不应使判定牌和说明重新渲染。
+            const dice = !cards.length && !pendingLoot && this.state.diceRoll && this.state.diceRoll.purpose !== 'trophyDrop' ? this.state.diceRoll : null;
             this._judgmentCards=cards;
             const key = JSON.stringify({ cards, dice });
             if (box.dataset.cardKey === key) return;
             box.innerHTML = '';
             this._hideZoneDesc('reveal-desc');
             box.classList.toggle('reveal-multi', !dice && cards.length > 1);
-            if (!cards.length && dice && Number.isFinite(Number(dice.value))) {
+            if (dice && Number.isFinite(Number(dice.value))) {
                 const outcome = dice.outcome || this._inferD12Outcome(dice.desc, dice.value);
                 this._paintD12(box, dice.value, { outcome });
             } else {

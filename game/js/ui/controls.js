@@ -465,7 +465,8 @@ _showSkillOverlay() {
             const hasDefSlot = ch.isNpc
                 ? (['1', '2', '0'].includes(row.label) || (canDefendHigh && ['3', '4', '5'].includes(row.label)))
                 : (row.defKey >= 0);
-            if (dynAtk) atkDesc = dynAtk[rv] ? colorize(dynAtk[rv]) : '—';
+            if (!ch.isNpc) atkDesc = colorize(getSkillDesc(ch.name, { value: rv }, false, s));
+            else if (dynAtk) atkDesc = dynAtk[rv] ? colorize(dynAtk[rv]) : '—';
             else atkDesc = atk[row.atkKey] ? colorize(stripPrefix(atk[row.atkKey])) : '—';
             if (dynDef) defDesc = hasDefSlot ? (dynDef[rv] ? colorize(dynDef[rv]) : '无防御效果') : '';
             else defDesc = hasDefSlot && def[row.defKey] ? colorize(stripPrefix(def[row.defKey])) : (hasDefSlot ? '无防御效果' : '');

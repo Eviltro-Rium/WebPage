@@ -594,6 +594,41 @@ body .d12-die .d12-die-face { font-weight: 400; letter-spacing: 0; }
   border-radius: 0;
   box-shadow: var(--pixel-frame);
 }
+/* 空槽、普通道具和攻击强化道具共用固定格子，角标不参与排版。 */
+#game-screen .adv-combat-item-slots .adv-combat-item-slot {
+  position: relative; box-sizing: border-box; flex: none; width: 64px; height: 58px;
+  padding: 4px 2px; gap: 4px; touch-action: manipulation;
+}
+#game-screen .adv-combat-item-name { max-width: 100%; font: 11px/14px var(--pixel-cn); }
+#game-screen .adv-combat-item-bonus {
+  position: absolute; top: 2px; right: 2px; padding: 1px 2px;
+  font: 10px/13px var(--pixel-cn); background: #402b27; color: var(--ui-gold);
+}
+#game-screen .adv-combat-item:has(.adv-combat-item-bonus) img { margin-right: 12px; }
+#game-screen .adv-combat-item:not(:disabled) { cursor: pointer; }
+#game-screen .adv-combat-item:disabled { background: #222741; border-color: #53577f; cursor: not-allowed; }
+#game-screen .adv-combat-item:disabled img { filter: grayscale(.65) brightness(.72); }
+#game-screen .adv-combat-item.attack-mod-selectable { border-color: var(--ui-gold); }
+@media (hover: hover) {
+  #game-screen .adv-combat-item:enabled:hover { background: var(--ui-hover); border-color: var(--ui-focus); }
+}
+#game-screen .adv-combat-item:focus-visible { outline: 2px solid var(--ui-defense); outline-offset: 1px; }
+#game-screen .adv-combat-item-slot.adv-combat-item[aria-pressed="true"] {
+  background: #4a3850; border-color: var(--ui-gold); color: var(--ui-gold);
+  box-shadow: inset 0 0 0 1px var(--ui-gold), 0 3px var(--pixel-edge); animation: none;
+}
+#game-screen .adv-combat-item[aria-pressed="true"] .adv-combat-item-name { color: var(--ui-gold); }
+#game-screen .adv-combat-item[aria-pressed="true"]::after {
+  content: '✓'; position: absolute; left: 0; top: 0; width: 15px; height: 15px;
+  background: var(--ui-gold); color: var(--ui-primary-ink); font: bold 13px/15px system-ui; text-align: center;
+}
+#game-screen #controls .btn-use-item:enabled {
+  background: var(--ui-gold); color: var(--ui-primary-ink); border-color: var(--ui-focus); box-shadow: var(--pixel-key);
+}
+@media (max-width: 768px) {
+  #game-screen .adv-combat-item-slots .adv-combat-item-slot { width: 58px; }
+  #game-screen .adv-combat-item-name { font-size: 10px; }
+}
 #game-screen #controls .color-btn {
   border-radius: 0;
   box-shadow: var(--pixel-key);
@@ -976,18 +1011,22 @@ body:has(#game-screen.active) #adv-home-btn { display: none; }
 }
 
 /* 判定区空闲时展示当前回合。记录只保留本场已播放的公开信息。 */
-#game-screen .battle-side .reveal-zone {
-  flex: none; margin: 0; height: auto; min-height: 124px; max-height: none;
-  padding: 12px; display: grid; grid-template-columns: 1fr; grid-template-rows: auto auto auto;
-  gap: 6px; align-items: center;
+#game-screen .battle-layout .battle-side .reveal-zone {
+  flex: none; margin: 0; height: auto; min-height: 260px; max-height: none;
+  padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 86px minmax(min-content, 1fr);
+  gap: 12px; align-items: center;
 }
 #game-screen .battle-side .reveal-zone:has(.reveal-desc:not(:empty)) .reveal-card-area {
-  contain: none; height: 76px; min-height: 0;
+  contain: none; height: 86px; min-height: 0;
 }
+#game-screen .battle-side .reveal-desc {
+  min-width: 0; align-self: start; font: 600 16px/1.6 var(--font-body);
+}
+#game-screen .battle-side .reveal-desc:empty { display: none; }
 /* 空区也要保留可测量的飞牌落点。 */
-#game-screen .battle-side .reveal-card-area:empty, #game-screen .battle-side .round-info {
-  grid-area: 2 / 1; min-height: 0; height: 60px; align-content: center;
-}
+#game-screen .battle-side .reveal-card-area:empty { grid-area: 2 / 1; }
+#game-screen .battle-side .round-info { grid-area: 2 / 1 / -1 / -1; }
 #game-screen .battle-side .reveal-zone:has(.reveal-card-area:not(:empty)) .round-info { display: none; }
 #game-screen .round-info { color: #f5dfb7; font: 15px/1.5 var(--pixel-cn); text-align: center; }
 #game-screen :is(.battle-log,.history-dialog) {
@@ -995,6 +1034,13 @@ body:has(#game-screen.active) #adv-home-btn { display: none; }
   padding: 14px; box-shadow: var(--pixel-frame);
 }
 #game-screen .battle-log { flex: 1; display: flex; flex-direction: column; min-height: 180px; }
+#game-screen .battle-log:has(ol[hidden]) { flex: none; min-height: 0; padding-block: 6px; }
+#game-screen .battle-log:has(ol[hidden]) .log-heading { padding-bottom: 0; }
+@media (min-width: 961px) {
+  #game-screen .battle-side:has(.battle-log ol[hidden]) .reveal-zone {
+    flex-grow: 1; grid-template-rows: auto 86px auto; align-content: center; gap: 18px;
+  }
+}
 #game-screen .log-heading {
   display: flex; align-items: center; justify-content: space-between;
   font: 17px var(--pixel-cn); color: var(--ui-gold); padding-bottom: 8px;
@@ -1003,6 +1049,13 @@ body:has(#game-screen.active) #adv-home-btn { display: none; }
   padding: 5px 10px; cursor: pointer; font: 14px var(--pixel-cn); color: var(--text-main);
   background: var(--ui-surface); border: 1px solid var(--ui-border);
 }
+#game-screen .log-heading .log-toggle {
+  flex: 1; min-height: 40px; padding-inline: 0; text-align: left;
+  background: none; border: 0; font: inherit; color: inherit;
+}
+#game-screen .log-toggle::before { content: '▼'; display: inline-block; margin-right: 8px; font-size: 12px; }
+#game-screen .log-toggle[aria-expanded="false"]::before { transform: rotate(-90deg); }
+#game-screen .log-toggle:hover { color: var(--ui-focus); }
 #game-screen .battle-side ol { list-style: none; margin: 0; padding: 0; overflow-y: auto; scrollbar-width: thin; }
 #game-screen .battle-log ol { flex: 1 1 0; height: 0; }
 #game-screen .battle-side ol:empty::before { content: '出牌和结算后，记录会显示在这里。'; font-size: 14px; color: var(--text-muted); }
@@ -1020,17 +1073,26 @@ body:has(#game-screen.active) #adv-home-btn { display: none; }
   #game-screen .hud-side-tools .history-btn { display: inline-grid; font: 14px var(--pixel-cn); }
   #game-screen .opponents { order: -3; }
   #game-screen .battle-field .ai-area { order: -2; }
-  #game-screen .battle-side .reveal-zone {
-    order: -1; grid-template-columns: auto auto minmax(0, 1fr); grid-template-rows: auto;
-    min-height: 62px; padding: 6px 10px; gap: 8px;
+  #game-screen .battle-layout .battle-side .reveal-zone {
+    order: -1; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto;
+    min-height: 68px; padding: 8px 10px; gap: 4px 12px;
   }
-  #game-screen .battle-side .reveal-zone > :is(.zone-title,.reveal-card-area,.reveal-desc) { grid-area: auto; }
-  #game-screen .battle-side .reveal-zone:has(.reveal-desc:not(:empty)) .reveal-card-area { height: 50px; }
+  #game-screen .battle-side .reveal-zone > .zone-title { grid-area: 1 / 1; margin: 0; }
+  #game-screen .battle-side .reveal-zone > .reveal-card-area, #game-screen .battle-side .round-info {
+    grid-area: 1 / 2; min-height: 0; height: 50px;
+  }
+  #game-screen .battle-layout .battle-side .reveal-zone:has(.reveal-desc:not(:empty)) {
+    min-height: 108px; grid-template-rows: 1fr auto 60px 1fr;
+  }
+  #game-screen .battle-side .reveal-zone:has(.reveal-desc:not(:empty)) > .zone-title { grid-row: 2; }
+  #game-screen .battle-side .reveal-zone:has(.reveal-desc:not(:empty)) .reveal-card-area {
+    grid-area: 3 / 1; height: 60px; max-height: none;
+  }
   #game-screen .battle-side .reveal-zone:has(.reveal-desc:not(:empty)) canvas.card-canvas {
-    width: 34px !important; height: 48px !important; flex-basis: 34px;
+    width: 40px !important; height: 57px !important; flex-basis: 40px;
   }
-  #game-screen .battle-side .reveal-zone .reveal-card-area:empty, #game-screen .battle-side .round-info {
-    grid-area: 1 / 2 / 2 / -1; height: 50px;
+  #game-screen .battle-side .reveal-zone .reveal-desc {
+    grid-area: 1 / 2 / -1 / 3; align-self: center; padding: 0; font-size: 14px; line-height: 1.5;
   }
 }
 @media (max-width: 768px) {

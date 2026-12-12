@@ -358,7 +358,7 @@
                 }
             }
             if (!desc && typeof getSkillDesc === 'function') {
-                desc = getSkillDesc(charName, card, isDefend) || '';
+                desc = getSkillDesc(charName, card, isDefend, this.state || {}) || '';
             }
             return desc;
         },
@@ -373,16 +373,21 @@
             if (!desc && opts.adventureOpts) desc = isDefend ? '无防御效果' : '无进攻效果';
             if (!desc) return;
 
+            const label = charName + ' ' + (card.isItemCard ? (card.isBlack ? '黑牌' : card.isWhite ? '白牌' : '道具') : card.value + '牌');
+            this._showAnchoredTooltip(anchorEl, label, body => appendParsedSegments(body, parseSegments(desc, '#e6e6f0')));
+        },
+
+        _showAnchoredTooltip(anchorEl, label, renderBody) {
             const tip = document.createElement('div');
             tip.id = 'card-tooltip';
             tip.className = 'card-tooltip';
             const title = document.createElement('div');
             title.className = 'tooltip-title';
-            title.textContent = charName + ' ' + (card.isItemCard ? (card.isBlack ? '黑牌' : card.isWhite ? '白牌' : '道具') : card.value + '牌');
+            title.textContent = label;
             tip.appendChild(title);
             const body = document.createElement('div');
             body.className = 'tooltip-body';
-            appendParsedSegments(body, parseSegments(desc, '#e6e6f0'));
+            renderBody(body);
             tip.appendChild(body);
             document.body.appendChild(tip);
             const r = anchorEl.getBoundingClientRect();
@@ -391,6 +396,7 @@
         },
 
         _hideTooltip() {
+            this._itemTipAnchor = null;
             const el = document.getElementById('card-tooltip');
             if (el) el.remove();
         },

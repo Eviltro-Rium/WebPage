@@ -199,12 +199,24 @@ test('UI multi-card exits match each card and never remove a hand card; refresh 
  assert.equal(w.document.querySelectorAll('#reveal-cards canvas').length,0);dom.window.close();
 });
 test('fly dice restore card reference before the next guard decision, including snapshot rendering',async()=>{
- const {ui,w,dom}=uiHarness(),c=Card.number('RED',5);
+ const {ui,w,dom,desc}=judgmentTextHarness(),c=Card.number('RED',5);
  ui.state.revealCards=[c];ui.state.diceRoll={value:2};ui._renderReveal();
  assert.equal(w.document.querySelectorAll('#reveal-cards canvas').length,1);
- ui._playD12Animation=async()=>{w.document.getElementById('reveal-cards').innerHTML='D12:2';};
+ ui._showZoneDesc('reveal-desc','翻开红5，保留判定牌');
+ const original=desc.firstElementChild;
+ ui._playD12Animation=async()=>{
+  assert.equal(desc.textContent,'');
+  w.document.getElementById('reveal-cards').innerHTML='D12:2';
+ };
  await ui._playEvents([{type:'diceRoll',value:2,desc:'飞翔失败'}]);
- assert.equal(w.document.querySelectorAll('#reveal-cards canvas').length,1);dom.window.close();
+ ui._renderReveal();
+ assert.equal(desc.firstElementChild,original);
+ assert.equal(desc.textContent,'翻开红5，保留判定牌');
+ assert.equal(w.document.querySelectorAll('#reveal-cards canvas').length,1);
+ ui.state.revealCards=[];
+ ui._renderReveal();
+ assert.equal(desc.textContent,'');
+ dom.window.close();
 });
 
 for(const mode of ['1v1','1v2','lord'])test(mode+': declining further avoidance after failed flight settles without another prompt or die',()=>{

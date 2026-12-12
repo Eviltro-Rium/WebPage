@@ -4,7 +4,7 @@
     name: 'Ryan',
     hp: 50,
     type: '恢复型法师',
-    passive: '在我方⚔️回合开始前恢复1❤️',
+    passive: '进攻回合开始前回复1点生命',
     init() { return {}; },
     turnStart(eng, ch) { eng.heal(ch, 1); },
     damageAtSettlement(eng, v, a, t) {

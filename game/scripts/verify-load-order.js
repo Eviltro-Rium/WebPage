@@ -67,6 +67,7 @@ const adventureExpected = expand(['characters', 'ai', 'combat']).concat([
   'adventure/js/ui/card_render.js',
   'adventure/js/battle/adventure_battle_session.js',
   'adventure/js/battle/adventure_battle_controller.js',
+  'adventure/js/ui/scene_motion.js',
   'adventure/js/ui/adventure_ui.js',
   'adventure/js/ui/adventure_ui_map_view.js',
   'adventure/js/ui/adventure_ui_panels.js',

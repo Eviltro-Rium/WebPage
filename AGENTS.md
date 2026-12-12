@@ -23,7 +23,7 @@
 | 冒险特殊房间页（故障、献祭） | [故障 UI](game/adventure/js/ui/adventure_ui_glitch.js)、[献祭 UI](game/adventure/js/ui/adventure_ui_sacrifice.js) | 规则分别在 [glitch.js](game/adventure/js/engine/glitch.js)、[sacrifice.js](game/adventure/js/engine/sacrifice.js) |
 | 战斗 UI、动画和弹窗 | [共享布局](game/js/ui/render/combat_screen.js)、[选牌预览](game/js/ui/render/zone_render.js)、[事件播放与战斗记录](game/js/ui/events.js)、[弹窗](game/js/ui/dialogs.js) | [对战样式](game/css/game.css)、[像素布局](game/css/pixel-ui.css)、[RENDER_PERFORMANCE.md](game/docs/reference/RENDER_PERFORMANCE.md)；布局测 [entrypoint-smoke.test.js](game/tests/entrypoint-smoke.test.js)，对手选牌等测 [dialog-ui.test.js](game/tests/dialog-ui.test.js) |
 | 在线对战、观战席、重连或视角同步 | [对战会话](game/online_game/online_match.js)、[P2P 适配](game/online_game/p2p_adapter.js) | [观战席规则](game/docs/online/spectator_plan.md)、[房间席位与路由](game/online_game/signaling/worker.js)、[在线对战检查](game/tests/online-match.test.js) |
-| 游戏标题与冒险背景 | [像素绘制工具](game/scripts/pixel-art.js)、[标题](game/scripts/draw-title.js)、[冒险场景](game/scripts/draw-adventure.js) | [渲染与 UI 维护](game/docs/reference/RENDER_PERFORMANCE.md)；场景切换见 `AdventureUI._updateBackground`，离线绘制脚本不加入浏览器清单 |
+| 游戏标题与冒险背景 | [像素绘制工具](game/scripts/pixel-art.js)、[标题](game/scripts/draw-title.js)、[冒险场景](game/scripts/draw-adventure.js)、[场景动画](game/adventure/js/ui/scene_motion.js) | [渲染与 UI 维护](game/docs/reference/RENDER_PERFORMANCE.md)；场景切换见 `AdventureUI._updateBackground`，离线绘制脚本不加入浏览器清单 |
 | 个人网站导航、主题或背景 | [共享页面壳](site-shell.html)、[导航](js/site-navigation.js)、[3D 背景](js/hill-background.js)、[公共样式](styles.css) | [首页维护说明](docs/homepage.md)；个人网站和游戏有独立入口 |
 
 ### 按需阅读的规则文档
@@ -247,6 +247,7 @@ npx wrangler deploy --config wrangler.jsonc
 | `game/adventure/js/save/adventure_save.js` | 地图存档（localStorage） |
 | `game/adventure/js/battle/adventure_battle_session.js` | 战斗快照（sessionStorage） |
 | `game/adventure/js/ui/adventure_ui.js` | `AdventureUI`：地图页渲染调度、点击委托、`adv-*` 动作入口 |
+| `game/adventure/js/ui/scene_motion.js` | `AdventureSceneMotion`：五个场景的背景动画、暂停与恢复 |
 | `game/adventure/js/ui/adventure_ui_panels.js` | 商店/铁匠/奖励/商人等房间页 HTML 拼装 |
 | `game/adventure/js/ui/adventure_ui_map_view.js` | 地图格、路线、背包侧栏等地图视图补丁 |
 | `game/adventure/js/ui/adventure_ui_views.js` | 其它冒险视图片段（与 map_view / panels 分工） |
@@ -306,6 +307,7 @@ npx wrangler deploy --config wrangler.jsonc
 2. 加入 `game/script_manifest.json` 的冒险 UI 分组，并写入 `game/adventure/adventure.html` 的 `<script>` 顺序。
 3. 大块房间页 HTML 优先扩展 `adventure_ui_panels.js`；点击与引擎调用留在 `adventure_ui.js`。
 4. 改 `adventure_ui_panels.js` / `adventure_ui.js` / `adventure.css` 时同步 bump `adventure.html` 中同名资源的 `?v=`。
+5. 修改场景构图时同步核对 `scene_motion.js` 的动画坐标。改动动画后更新冒险入口的缓存参数，运行 `render-performance.test.js`。
 
 **`?v=` 所在入口**
 

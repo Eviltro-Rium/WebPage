@@ -437,12 +437,13 @@
 
     _updateBackground(scene) {
       const bg = document.getElementById('castle-bg');
-      if (!bg) return;
+      if (!bg || this._test) return;
       const map = { castle: 'Castle', desert: 'Desert', forest: 'Forest', ocean: 'Frozen_Ocean', volcano: 'Volcano' };
       const name = map[scene] || 'Castle';
       if (this._currentBg === name) return;
       this._currentBg = name;
       bg.style.background = `url('../backgrounds/${name}.png?v=20261212-pixel-scenes') center/cover no-repeat`;
+      window.AdventureSceneMotion?.show(bg, name);
     }
 
     _appendLog(msg) {
@@ -1084,6 +1085,8 @@
       // page gradient background.
       const bg = document.getElementById('castle-bg');
       if (bg) bg.style.display = 'none';
+      window.AdventureSceneMotion?.stop();
+      this._currentBg = null;
       this._renderTestLoadout();
     }
 

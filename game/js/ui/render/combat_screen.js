@@ -90,8 +90,11 @@
                         </div>
                         ${watch ? '' : `
                         <section class="battle-log">
-                            <div class="log-heading">战斗记录<button type="button" class="history-btn">查看全部</button></div>
-                            <ol></ol>
+                            <div class="log-heading">
+                                <button type="button" class="log-toggle" aria-expanded="true" aria-controls="battle-log-list">战斗记录</button>
+                                <button type="button" class="history-btn">查看全部</button>
+                            </div>
+                            <ol id="battle-log-list"></ol>
                         </section>
                         <dialog class="history-dialog" aria-label="战斗记录">
                             <div class="log-heading">战斗记录 · 最近 60 条<form method="dialog"><button>关闭</button></form></div>
@@ -101,6 +104,11 @@
                 </div>`;
             this._battleLog = screen.querySelector('.battle-log ol');
             if (!watch) {
+                const toggle = screen.querySelector('.log-toggle');
+                toggle.onclick = () => {
+                    this._battleLog.hidden = !this._battleLog.hidden;
+                    toggle.setAttribute('aria-expanded', String(!this._battleLog.hidden));
+                };
                 const dialog = screen.querySelector('.history-dialog');
                 screen.querySelectorAll('.history-btn').forEach(btn => btn.onclick = () => {
                     dialog.querySelector('ol').replaceChildren(...Array.from(this._battleLog.children, entry => entry.cloneNode(true)));

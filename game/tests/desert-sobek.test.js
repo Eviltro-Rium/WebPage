@@ -251,7 +251,7 @@ test('DesertSobek panel text matches compact shorthand', () => {
   assert.equal(describe('DesertSobek', numCard(2), false, { stage: 2 }), '4🗡️，施加[流血]');
   assert.equal(describe('DesertSobek', numCard(2), false, { stage: 3 }), '5🗡️，施加[流血]');
   assert.equal(describe('DesertSobek', numCard(4), false, { stage: 2 }), '6🗡️；🟢获得[茂盛]、🟡获得[暴击]');
-  assert.equal(describe('DesertSobek', numCard(0), false, { stage: 2 }), '双方获得[茂盛]，对手每层正面buff→3🗡️（≤3不可防御）');
+  assert.equal(describe('DesertSobek', numCard(0), false, { stage: 2 }), '双方获得[茂盛]，玩家每层正面状态→3🗡️（≤3不可防御）');
   assert.equal(describe('DesertSobek', numCard(2), true, { stage: 2 }), '回3❤️');
   assert.equal(describe('DesertSobek', numCard(2), true, { stage: 4 }), '回3❤️；🟢额外获得[茂盛]');
   assert.equal(describe('DesertSobek', numCard(0), true, { stage: 2 }), '免疫所有伤害；有[茂盛]则消耗1层反击3🗡️');

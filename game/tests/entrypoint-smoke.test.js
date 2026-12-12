@@ -102,12 +102,22 @@ test('战斗记录只保留已播放的公开事件，切换对局后清空', as
   ui.state = { player: { name: 'Ryan' }, ai: { name: 'AI Leon' }, turn: 6 };
   ui._buildGameScreen();
   const list = w.document.querySelector('.battle-log ol');
+  const toggle = w.document.querySelector('.log-toggle');
+  assert.equal(toggle.getAttribute('aria-controls'), list.id);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
+  toggle.click();
+  assert.ok(list.hidden);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'false');
   ui._recordCombatEvent({ type: 'draw', who: 'ai', desc: '对手私有手牌' });
   ui._recordCombatEvent({ type: 'desc', desc: '不应展示的提示' });
   assert.equal(list.children.length, 0);
   ui._recordCombatEvent({ type: 'aiPlay', who: 'ai', card: w.FurryGame.Card.number('BLUE', 4) });
   ui._recordCombatEvent({ type: 'reveal', card: w.FurryGame.Card.number('RED', 5), desc: '翻牌判定' });
   assert.match(list.textContent, /红5.*Leon打出蓝4/);
+  assert.ok(list.hidden, '新增记录不应强制展开列表');
+  toggle.click();
+  assert.equal(list.hidden, false);
+  assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   for (let i = 1; i <= 65; i++) ui._recordCombatEvent({ type: 'hurt', target: 'player', amount: i });
   assert.equal(list.children.length, 60);
   assert.match(list.firstChild.textContent, /你受到 65 点伤害/);
@@ -169,6 +179,36 @@ test('adventure map skill book uses the current player numbers and defense slots
   const number = row => row.querySelector('.skill-num').textContent;
   assert.deepEqual(rows.map(number), ['0', '1', '2', '3', '4', '5']);
   assert.deepEqual(rows.filter(row => !row.querySelector('.skill-no-def')).map(number), ['0', '1', '2']);
+});
+
+test('角色技能书按模式显示简述，特殊说明只在对应图鉴页展示', async t => {
+  const { w } = await boot(t, 'index.html');
+  const screen = w.document.getElementById('char-detail-screen');
+  const open = (category, name) => {
+    w.AdventureCodex.show(screen);
+    screen.querySelector('[data-cat="' + category + '"]').click();
+    screen.querySelector('[data-name="' + name + '"]').click();
+    return screen.textContent;
+  };
+  const card = value => ({ isNumberCard: true, value });
+  assert.match(w.getSkillDesc('Otto', card(5), false, { is1v2: true }), /÷16/);
+  assert.match(w.getSkillDesc('Otto', card(5), false, { is1v2: true, isAdventure: true }), /÷8/);
+  assert.match(w.getSkillDesc('Chan', card(5), false), /随机/);
+  assert.match(w.AdventureMonsterBridge.getAdventureNpcSkillDesc('Chan', card(5), false), /选对手/);
+  for (const ch of w.CharacterRegistry.all().filter(ch => !w.AdventureRegistry.getMonster(ch.name) && !w.AdventureRegistry.getBoss(ch.name))) {
+    const detail = open('player', ch.name);
+    assert.ok(detail.includes(ch.passive), ch.name);
+    assert.equal(screen.querySelectorAll('.skill-row').length, 6, ch.name);
+    assert.match(detail, /技能细节/);
+    assert.doesNotMatch(screen.querySelector('.skill-grid').textContent, /双雄模式|冒险中|其他模式|debuff|buff/i);
+  }
+  assert.match(open('player', 'Otto'), /冒险挑战房仍除以8/);
+  const kraken = open('monster', 'FrozenKraken');
+  assert.match(kraken, /放回牌库底/);
+  assert.doesNotMatch(screen.querySelector('.skill-grid').textContent, /放回牌库底/);
+  const zero = [...screen.querySelectorAll('.skill-row')].find(row => row.querySelector('.skill-num').textContent === '0');
+  assert.match(zero.querySelector('.skill-def').textContent, /反击.*弃掉/);
+  assert.doesNotMatch(open('monster', 'CorruptedRyan'), /7牌/);
 });
 
 test('online entry boots and keeps the shared combat UI available', async t => {

@@ -746,6 +746,9 @@ async _playEvents(events, fast = false) {
         } else if (evt.type === 'diceRoll' && Number.isFinite(Number(evt.value))) {
             const value = Number(evt.value);
             const isLoot = evt.purpose === 'trophyDrop';
+            // 骰子临时占用牌面时保留原判定说明，避免恢复牌面后丢失分句和颜色。
+            const heldCards = !isLoot && this._judgmentCards?.length ? this._judgmentCards : null;
+            const heldDesc = heldCards && document.getElementById('reveal-desc')?.firstElementChild;
             if (!isLoot) this._hideZoneDesc('reveal-desc');
             const rollCount = Math.max(0, Number(evt.rollCount) || 0);
             const rollIndex = Math.max(0, Number(evt.rollIndex) || 0);
@@ -773,7 +776,10 @@ async _playEvents(events, fast = false) {
             }
             // Fly can fail and lead to another guard choice. Restore the
             // skill's card reference after the transient die animation.
-            if(!isLoot && (this._judgmentCards||[]).length)this._paintJudgmentCards(this._judgmentCards);
+            if (heldCards && heldCards === this._judgmentCards) {
+                this._paintJudgmentCards(heldCards);
+                if (heldDesc) document.getElementById('reveal-desc')?.replaceChildren(heldDesc);
+            }
             // A controllable loot die has no final reward yet. Its dice-choice
             // sheet owns this step; confirm loot only after that choice resolves.
             if (isLoot && pendingControl) continue;

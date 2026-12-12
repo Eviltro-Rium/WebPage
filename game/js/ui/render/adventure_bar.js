@@ -6,10 +6,6 @@
         console.error('[UI adventure bar] GameUI must be loaded first');
         return;
     }
-    const schedule = (fn, ms, owner = null, channel = 'ui-adventure-bar') => {
-        const runtime = global.FurryGame && global.FurryGame.CombatRuntime;
-        return runtime ? runtime.schedule(owner, fn, ms, channel) : setTimeout(fn, ms);
-    };
     // An inventory projection avoids cloning the map, decks and event history.
     function combatInventory(engine, state) {
         const detail = name => {
@@ -244,6 +240,7 @@
 
         _renderAdventureItemBar(s) {
             const bar = document.getElementById('adventure-item-bar');
+            if (this._itemTipAnchor && (!bar || !s.isAdventure)) this._hideTooltip();
             if (!bar) return;
             this._syncAdventureActionLayout(s);
             const activeBattle = window.AdventureBattleController && window.AdventureBattleController.activeEngine
@@ -258,6 +255,13 @@
 
             let html = '<div class="adv-item-bar-title">道具</div><div class="adv-combat-item-slots">';
             const prevItems = this._prevItemNames || (this._prevItemNames = []);
+            // 物品消耗或移位时，不能把旧槽位的选中状态交给另一件道具。
+            const idx = this._selectedCombatItem;
+            if (idx != null && (!consumables[idx] || (prevItems[idx] && prevItems[idx] !== consumables[idx].name)
+                || !this._canUseAdventureCombatItem(s, window.AdventureRegistry.getItem(consumables[idx].name)))) {
+                this._selectedCombatItem = null;
+                this._updateUseItemButton();
+            }
             const currentItemNames = [];
             const itemOccurrences = new Map();
             for (let i = 0; i < slots; i++) {
@@ -286,10 +290,9 @@
                 let modBadge = '';
                 if (isAttackModItem && def.attackModUnblock) modBadge = '<span class="adv-combat-item-bonus">破防</span>';
                 else if (isAttackModItem && def.attackModEvilRoulette) modBadge = '<span class="adv-combat-item-bonus">赌盘</span>';
-                else if (isAttackModItem && def.attackModRecycle) modBadge = '<span class="adv-combat-item-bonus">回收</span>';
                 else if (isAttackModItem && def.attackModBonus) modBadge = '<span class="adv-combat-item-bonus">+' + def.attackModBonus + '</span>';
-                html += '<button class="' + cls + '" data-item-index="' + i + '" data-render-key="' + renderKey + '" title="' + (item.description || item.displayName) + '"' + ((!canUse && !selectable) ? ' disabled' : '') + '>' +
-                    (item.icon ? '<img src="' + item.icon + '" alt="' + item.displayName + '">' : '') +
+                html += '<button type="button" class="' + cls + '" data-item-index="' + i + '" data-render-key="' + renderKey + '" aria-pressed="' + !!(selected || itemSelected) + '"' + ((!canUse && !selectable) ? ' disabled' : '') + '>' +
+                    (item.icon ? '<img src="' + item.icon + '" alt="" draggable="false">' : '') +
                     '<span class="adv-combat-item-name">' + item.displayName + '</span>' +
                     modBadge +
                     '</button>';
@@ -329,6 +332,8 @@
             const dom = window.FurryGame && window.FurryGame.RenderDOM;
             if (dom) dom.patchMarkup(bar,html);
             else if (bar._renderMarkup !== html) {bar.innerHTML=html;bar._renderMarkup=html;}
+            const anchor = this._itemTipAnchor;
+            if (anchor && (!bar.contains(anchor) || anchor._renderRetirement)) this._hideTooltip();
             this._bindItemBarEvents(bar,consumables,s,inAttackMod);
         },
 
@@ -370,8 +375,26 @@
         _bindItemBarEvents(bar, consumables, s, inAttackMod) {
             bar.querySelectorAll('[data-item-index]').forEach(btn => {
                 if (btn._renderRetirement) return;
-                const selectItem = () => {
-                    if(this._isHandlingAction||this._isConsumingEvents||btn.disabled)return;
+                const entry = consumables[btn.dataset.itemIndex];
+                if (!entry) return;
+                const description = entry.description || window.AdventureRegistry.getItem(entry.name)?.description;
+                const hide = () => {
+                    if (this._itemTipAnchor !== btn) return;
+                    this._hideTooltip();
+                };
+                btn.onmouseenter = btn.onfocus = () => {
+                    if (!description || btn._renderRetirement || !this._showAnchoredTooltip) return;
+                    this._hideTooltip();
+                    this._itemTipAnchor = btn;
+                    this._showAnchoredTooltip(btn, entry.displayName || entry.name, body => {
+                        body.textContent = description;
+                    });
+                };
+                btn.onmouseleave = btn.onblur = hide;
+                btn.onclick = (event) => {
+                    hide();
+                    // 首次点击立即选中，键盘激活的 detail 为 0。双击的第二次 click 不反选。
+                    if (event.detail > 1 || this._isHandlingAction || this._isConsumingEvents || btn.disabled || btn._renderRetirement) return;
                     const idx = parseInt(btn.getAttribute('data-item-index'), 10);
                     const item = consumables[idx];
                     const def = item && window.AdventureRegistry.getItem(item.name);
@@ -387,15 +410,9 @@
                     this._renderAdventureItemBar(this.state);
                     this._updateUseItemButton();
                 };
-                btn._selectItem=selectItem;
-                btn.onclick = (event) => {
-                    if (event.detail !== 1) return;
-                    btn._itemClickTimer = schedule(()=>{btn._itemClickTimer=null;if(btn.isConnected&&!btn._renderRetirement)btn._selectItem();},230,btn,'item-click');
-                };
                 btn.ondblclick = async (event) => {
                     event.preventDefault();
-                    if (btn._itemClickTimer) {clearTimeout(btn._itemClickTimer);btn._itemClickTimer=null;}
-                    if (this._isHandlingAction || this._isConsumingEvents || btn.disabled) return;
+                    if (inAttackMod || this._isHandlingAction || this._isConsumingEvents || btn.disabled || btn._renderRetirement) return;
                     const idx = parseInt(btn.getAttribute('data-item-index'), 10);
                     const item = consumables[idx];
                     const def = item && window.AdventureRegistry.getItem(item.name);
@@ -456,6 +473,8 @@
                 }
             };
             this._selectedCombatItem = null;
+            this._renderAdventureItemBar(s);
+            this._updateUseItemButton();
             if (def.combatUse === 'cardMaster') {
                 this._showCardMasterChoice(choice => { void run(choice); });
                 return;

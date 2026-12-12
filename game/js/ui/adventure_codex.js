@@ -2,7 +2,7 @@
  * 图鉴 —— 展示主角（玩家角色）/怪物（含首领）/道具/饰品/Buff图鉴。
  */
 (function () {
-  // 怪物/Boss NPC 牌堆：白 1~4 技能档、白 5 轮空；Boss 另加白 0。
+  // NPC 进攻和防御都按完整点数数组取值，0牌索引为5。
   const NPC_SKILL_VALUES = [1, 2, 3, 4, 5, 0];
   const NPC_SKILL_GRID = [
     { atkKey: 0, defKey: 0, label: '1' },
@@ -10,7 +10,7 @@
     { atkKey: 2, defKey: -1, label: '3' },
     { atkKey: 3, defKey: -1, label: '4' },
     { atkKey: 4, defKey: -1, label: '5' },
-    { atkKey: 5, defKey: 2, label: '0' }
+    { atkKey: 5, defKey: 5, label: '0' }
   ];
 
   // 所有会在战斗界面显示的状态集中维护，避免规则页和图鉴出现两套说明。
@@ -49,18 +49,18 @@
 
   // 主角图鉴：仅展示玩家可选择的角色（排除冒险 NPC、领主专属和测试用角色）。
   const PLAYER_CHARS = [
-    { name: 'Ryan', hp: 50, type: '法师', passive: '进攻回合开始前恢复1点生命', avatar: 'avatars/Ryan.webp', color: '#14eb5f' },
-    { name: 'Leon', hp: 70, type: '法坦', passive: '免疫灼伤', avatar: 'avatars/Leon.webp', color: '#ee1111' },
-    { name: 'Chan', hp: 60, type: '战士', passive: '进攻回合开始前抽1张牌', avatar: 'avatars/Chan.webp', color: '#1399f2' },
-    { name: 'Saiki', hp: 60, type: '刺客', passive: '进攻打出有效黄色牌时，防御结算后施加1层流血', avatar: 'avatars/Saiki.webp', color: '#9b59b6' },
-    { name: 'Blaze', hp: 65, type: '火法', passive: '自身有灼伤时，1至7牌的攻击伤害+1', avatar: 'avatars/Blaze.webp', color: '#e67e22' },
-    { name: 'Serenity', hp: 50, type: '刺客', passive: '免疫冷冻；生命低于25获得嗜血印记；离房时生命高于25则清除；无印记时恢复额外+1', avatar: 'avatars/Serenity.webp', color: '#1abc9c' },
-    { name: 'Moze', hp: 80, type: '坦克', passive: '可消耗守护减免攻击与反击伤害（不含Buff伤害）', avatar: 'avatars/Moze.webp', color: '#7f8c8d' },
-    { name: 'Knight', hp: 70, type: '法师', passive: '进攻前清除混沌；打出数字/白道具牌获得对应颜色混沌', avatar: 'avatars/Knight.webp', color: '#8e44ad' },
-    { name: 'Otto', hp: 80, type: '战士', passive: '进攻伤害>4时可消耗1层[暴击]使攻击不可防御', avatar: 'avatars/Otto.webp', color: '#d35400' },
-    { name: 'Vixraps', hp: 65, type: '法师', passive: '打出黑牌后须弃1张（无手牌可免），然后回复2生命并对对手施加1层灼伤', avatar: 'avatars/Vixraps.webp', color: '#c0392b' },
-    { name: 'Fenric', hp: 65, type: '战士', passive: '受到的技能伤害超过7点时会截断为7点', avatar: 'avatars/Fenric.webp', color: '#5d6d7e' },
-    { name: 'RedFlag', hp: 60, type: '战士', passive: '对手因[失温]实际弃牌时，抽1张牌', avatar: 'avatars/RedFlag.webp', color: '#ad484e' }
+    { name: 'Ryan', hp: 50, type: '恢复型法师', avatar: 'avatars/Ryan.webp', color: '#14eb5f' },
+    { name: 'Leon', hp: 70, type: '法坦', avatar: 'avatars/Leon.webp', color: '#ee1111' },
+    { name: 'Chan', hp: 60, type: '战士', avatar: 'avatars/Chan.webp', color: '#1399f2' },
+    { name: 'Saiki', hp: 60, type: '刺客', avatar: 'avatars/Saiki.webp', color: '#9b59b6' },
+    { name: 'Blaze', hp: 65, type: '火法', avatar: 'avatars/Blaze.webp', color: '#e67e22' },
+    { name: 'Serenity', hp: 50, type: '刺客', avatar: 'avatars/Serenity.webp', color: '#1abc9c' },
+    { name: 'Moze', hp: 80, type: '坦克', avatar: 'avatars/Moze.webp', color: '#7f8c8d' },
+    { name: 'Knight', hp: 70, type: '法师', avatar: 'avatars/Knight.webp', color: '#8e44ad' },
+    { name: 'Otto', hp: 80, type: '坦克', avatar: 'avatars/Otto.webp', color: '#d35400' },
+    { name: 'Vixraps', hp: 65, type: '法师', avatar: 'avatars/Vixraps.webp', color: '#c0392b' },
+    { name: 'Fenric', hp: 65, type: '战士', avatar: 'avatars/Fenric.webp', color: '#5d6d7e' },
+    { name: 'RedFlag', hp: 60, type: '战士', avatar: 'avatars/RedFlag.webp', color: '#ad484e' }
   ];
 
   function stripPrefix(s) {
@@ -211,6 +211,71 @@
     return html;
   }
 
+  // 这里只解释技能简表容易产生歧义的地方，不把图鉴注释带入手牌或战斗技能书。
+  const PLAYER_SKILL_NOTES = {
+    Ryan: [
+      '进攻3：追加牌放到弃牌库底。即使追加0，也能选择回复3点生命或造成3点伤害。',
+      '进攻4：只能选自身可净化的状态，每次移除1层。',
+      '进攻0和5：0牌展示的两张牌都收入手牌，道具牌按3点算。5牌只算剩余数字牌，道具牌不计分。'
+    ],
+    Leon: [
+      '进攻4：判定牌收入手牌。翻到0或道具牌时不造成直接伤害，额外抽1张并施加2层[灼伤]，跳过防御。',
+      '进攻5和0：冒险中由你选弃，其他模式随机弃牌。0牌从所有存活对手中合计弃2张，可以来自同一人，牌不够时全部弃掉。',
+      '进攻0：每名存活对手使 Leon 自伤2点。防御0则是双方各受一次原攻击伤害，不是平分。'
+    ],
+    Chan: [
+      '进攻4：翻到蓝、白、黑牌时，弃掉判定牌；其他颜色收入手牌。',
+      '进攻5：冒险中改为选对手1张手牌，展示后放入怪物弃牌库，不能收下。',
+      '防御2：道具牌按0点算，展示后仍收入手牌。防御0只格挡伤害，不能免疫负面状态。'
+    ],
+    Saiki: [
+      '进攻4：按自己的生命判断。生命高于30时，冒险中由你选弃对手的牌，其他模式随机弃牌。',
+      '进攻0：伤害按目标的[流血]计算，回复按伤害结算后全场的[流血]总层数计算。',
+      '防御2：格挡成功时弃掉判定牌，仍可能受到负面状态影响。防御0平分伤害时，双方各自向上取整。'
+    ],
+    Blaze: [
+      '进攻3和5：先加[灼伤]再计算层数。有[灼伤]时还会额外触发一次被动加伤；进攻0的群体伤害固定为5点。',
+      '进攻4：先按自己的[灼伤]层数回复，再清空自己的[灼伤]。目标的[灼伤]保留。',
+      '防御0：回复量包括本次给攻击方新加的[灼伤]。'
+    ],
+    Otto: [
+      '被动：只替同队的 Serenity 分担攻击伤害。例如她原本要受11点，Otto 分担5点、格挡3点，自己受2点。',
+      '进攻4：追加牌放到弃牌库底。白色数字牌按点数加2回复，并获得1层[暴击]，跳过防御。',
+      '进攻5：双雄模式用当前生命除以16，冒险挑战房仍除以8。结果向上取整。',
+      '防御0：反击按原攻击伤害计算，获得[守护]不代表本次一定免伤。'
+    ],
+    Serenity: [
+      '被动：[嗜血]印记不可净化，战斗中回血不会移除。冒险离开房间时，生命高于25才移除。',
+      '进攻0：自己弃光手牌后抽4张。[嗜血]时目标也弃光手牌，重抽张数比原手牌数少1，最少为0。',
+      '进攻4和防御0：判定牌都弃掉。防御0翻到黄色时仍会受击，攻击方在攻防结算后生命减半，向上取整，不视为伤害。'
+    ],
+    Vixraps: [
+      '被动：打出黑牌后若手牌为空，免去弃牌，仍会回血并施加[灼伤]。',
+      '进攻4和5：按施加后的[灼伤]层数计算。进攻4先回复，再造成伤害。',
+      '进攻0：[催眠]和新增的2层[灼伤]只给当前目标。所有敌人各结算两次[灼伤]，第二次按当时的层数计算。'
+    ],
+    Moze: [
+      '进攻3：通常随机抽取并收下对手的牌。冒险中由你选牌，判定后弃掉；道具牌即使是黑白牌也走回复分支。对手没牌时也回复并获得[守护]。',
+      '进攻5：二选一，清除自己的负面状态或目标的正面状态。按清除的层数加伤，不按状态种类。',
+      '防御0：先获得2层[守护]，再按新的总层数反击。'
+    ],
+    Knight: [
+      '混沌按颜色计算，同色只算一种。进攻1的各色效果可以同时触发，绿色回复自己，其他颜色影响目标。',
+      '进攻5：先按已有混沌计算伤害并清空，再获得本次出牌对应的混沌。',
+      '防御0：按补齐前的种数吸取生命。原本已有四色才免伤，临时补齐不免伤。'
+    ],
+    Fenric: [
+      '被动：7点上限针对单次技能伤害。防御0只反弹技能伤害，不反弹附带的状态。',
+      '进攻4：翻开牌库顶1张，点数不足3或没有点数都按3点算，判定后弃掉。',
+      '进攻5和0：先增加[守护]，再按新的总层数计算回复或伤害。'
+    ],
+    RedFlag: [
+      '被动：对手必须因[失温]实际弃牌才会触发抽牌。',
+      '进攻3：按对手出防御牌前的手牌数计算。进攻5在冒险中自选对手的牌，其他模式随机；无点数或无牌都只造成3点伤害。',
+      '防御0：反击不会抵消原攻击。攻击方弃牌数向上取整，冒险怪物优先弃掉保留优先级低的牌。'
+    ]
+  };
+
   function buildPlayerCharDetail(name) {
     const ch = PLAYER_CHARS.find(c => c.name === name);
     if (!ch) return '';
@@ -226,7 +291,7 @@
       <div class="char-detail-hero-info">
         <div class="char-detail-hero-name">${ch.name}</div>
         <div class="char-detail-hero-type">${ch.type} · HP ${ch.hp}</div>
-        <div class="char-detail-hero-passive">被动：${ch.passive}</div>
+        <div class="char-detail-hero-passive">被动：${window.CharacterRegistry.get(name).passive}</div>
       </div>
     </div>`;
 
@@ -245,7 +310,9 @@
       html += '</div>';
     }
     html += '</div>';
-    html += '<div class="skill-footnote">🗡️伤害 ❤️生命 🛡️格挡 🃏卡牌 · 小数均向上取整</div>';
+    html += '<div class="skill-footnote">🗡️伤害 ❤️生命 🛡️格挡 🃏卡牌 · 未标层数时为1层 · 小数向上取整</div>';
+    const lines = PLAYER_SKILL_NOTES[name];
+    if (lines) html += buildSpecialNotesFromList([{ title: '技能细节', lines }]);
     html += '</div>';
     return html;
   }
@@ -492,12 +559,12 @@
     html += `<div class="char-detail-hero-type">${tierLabel} · HP ${m.hp}${m.handLimit ? ' · 手牌' + m.handLimit : ''}</div>`;
     html += `</div></div>`;
 
-    html += buildSpecialNotesFromList(notes);
-    html += buildDropNotesFromList(dropNotes);
     if (skills.atk.length || skills.def.length) {
       html += buildSkillGrid(skills.atk, skills.def, !!m.canDefendHigh, !!m.whiteZeros);
     }
+    html += buildSpecialNotesFromList(notes);
     html += buildStageMods(name);
+    html += buildDropNotesFromList(dropNotes);
     html += '</div>';
     return html;
   }
@@ -777,20 +844,19 @@
       html += '</div>';
     }
     html += '</div>';
-    html += '<div class="skill-footnote">🗡️伤害 ❤️生命 🛡️格挡 🃏卡牌 · 小数均向上取整</div>';
+    html += '<div class="skill-footnote">🗡️伤害 ❤️生命 🛡️格挡 🃏卡牌 · 未标层数时为1层 · 小数向上取整</div>';
     return html;
   }
 
-  // Stage 强化文案以 guide md 为准（AdventureStageGuide），格式对齐：
-  // **Stage 强化**： / - **Stage N**：…
+  // 技能表展示基础效果，后续层数改动集中列出。
   function buildStageMods(name) {
     const notes = (window.AdventureStageGuide && window.AdventureStageGuide[name]) || [];
     if (!notes.length) return '';
     let html = '<div class="codex-stage-section">';
-    html += '<div class="codex-stage-title">Stage 强化</div>';
+    html += '<div class="codex-stage-title">分层强化</div>';
     html += '<ul class="codex-stage-list">';
     for (const note of notes) {
-      html += `<li class="codex-stage-item"><strong>Stage ${note.stage}</strong>：${formatCodexRichText(note.text)}</li>`;
+      html += `<li class="codex-stage-item"><strong>第${note.stage}层</strong>：${formatCodexRichText(note.text)}</li>`;
     }
     html += '</ul></div>';
     return html;

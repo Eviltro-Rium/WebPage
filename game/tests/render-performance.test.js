@@ -62,6 +62,61 @@ test('冒险场景切换使用本地像素画，同一场景不重复设置背�
   assert.ok(bg.style.backgroundImage.includes('Castle.png'));
   observer.disconnect();
 });
+test('五个场景共用动画画布，隐藏页面、减少动态效果和进入测试模式时停止绘制', t => {
+  const env = setup(t, '<div id="castle-bg"></div>');
+  if (!env) return;
+  const { w, load, frames } = env;
+  const media = new w.EventTarget();
+  w.matchMedia = () => media;
+  let hidden = false;
+  Object.defineProperty(w.document, 'hidden', { get: () => hidden });
+  const pixels = [];
+  w.HTMLCanvasElement.prototype.getContext = function () {
+    return { canvas: this, clearRect() { pixels.length = 0; },
+      fillRect(...args) { pixels.push(args); },
+      createRadialGradient() { return { addColorStop() {} }; } };
+  };
+  load('adventure/js/ui/scene_motion.js');
+  load('adventure/js/ui/adventure_ui.js');
+  const ui = Object.create(w.AdventureUI.prototype);
+  const draw = now => {
+    assert.equal(frames.size, 1);
+    const [[id, fn]] = frames;
+    frames.delete(id);
+    fn(now);
+    return pixels.slice();
+  };
+  let canvas;
+  for (const scene of ['castle', 'forest', 'desert', 'ocean', 'volcano']) {
+    ui._updateBackground(scene);
+    const layers = w.document.querySelectorAll('#castle-bg canvas');
+    assert.equal(layers.length, 1);
+    canvas ||= layers[0];
+    assert.equal(layers[0], canvas);
+    const first = draw(0);
+    assert.ok(first.length > 0);
+    ui._updateBackground(scene);
+    assert.deepEqual(draw(16), first);
+    assert.notDeepEqual(draw(100), first, scene);
+  }
+  hidden = true;
+  w.document.dispatchEvent(new w.Event('visibilitychange'));
+  assert.equal(frames.size, 0);
+  media.matches = true;
+  hidden = false;
+  w.document.dispatchEvent(new w.Event('visibilitychange'));
+  ui._updateBackground('castle');
+  assert.equal(frames.size, 0);
+  assert.equal(pixels.length, 0);
+  media.matches = false;
+  media.dispatchEvent(new w.Event('change'));
+  assert.ok(draw(1000).length > 0);
+  ui._renderTestLoadout = () => {};
+  ui.startTest('Ryan');
+  w.document.dispatchEvent(new w.Event('visibilitychange'));
+  assert.equal(frames.size, 0);
+  assert.equal(canvas.isConnected, false);
+});
 test('full map/page composition preserves loaded image nodes',t=>{
   const env=setup(t,'<div id="host"><img src="room.webp"><img src="room.webp"></div>');if(!env)return;const {w}=env,host=w.document.getElementById('host');
   const images=[...host.querySelectorAll('img')];w.FurryGame.RenderDOM.replacePreservingImages(host,'<section><img src="room.webp"><span><img src="room.webp"></span></section>');
@@ -73,16 +128,57 @@ test('all flights share one native animation frame and canceled callbacks stay c
   assert.equal(frames.size,1);const [id,fn]=[...frames][0];frames.delete(id);fn(10);
   assert.deepEqual(called,['b']);assert.equal(frames.size,1);[...frames.values()][0](20);assert.deepEqual(called,['b','next']);
 });
-test('item updates preserve click timers and do not accumulate event listeners',t=>{
+test('道具立即选中，连续刷新不重建图标，键盘可取消且双击只使用一次',t=>{
   const env=setup(t,'<div id="adventure-item-bar"></div>');if(!env)return;const {w,load,timers}=env;
   const potion={name:'Potion',displayName:'药剂',description:'恢复',icon:'potion.webp'};
   w.AdventureRegistry={getItem:()=>({kind:'consumable',combatUse:'heal',useScene:'combat'})};
   load('js/ui/render/adventure_bar.js');const ui=new w.GameUI();ui._syncAdventureActionLayout=()=>{};ui._updateUseItemButton=()=>{};
   let s={isAdventure:true,phase:'PLAYER_PLAY',player:{},adventureConsumables:[potion],adventureAccessories:[]};ui.state=s;ui._renderAdventureItemBar(s);
   const button=w.document.querySelector('button'),img=button.querySelector('img');button.dispatchEvent(new w.MouseEvent('click',{detail:1}));
+  assert.equal(ui._selectedCombatItem,0);
+  assert.equal(button.getAttribute('aria-pressed'),'true');
   for(let i=0;i<15;i++){s={...s};ui.state=s;ui._renderAdventureItemBar(s);}
-  assert.equal(button.querySelector('img'),img);assert.equal(timers.size,1);const callback=[...timers.values()][0];timers.clear();callback();assert.equal(ui._selectedCombatItem,0);
+  assert.equal(button.querySelector('img'),img);assert.equal(timers.size,0);
+  button.click();
+  assert.equal(ui._selectedCombatItem,null);
+  assert.equal(button.getAttribute('aria-pressed'),'false');
+  for(const detail of [1,2])button.dispatchEvent(new w.MouseEvent('click',{detail}));
+  assert.equal(ui._selectedCombatItem,0);
   let used=0;ui._useSelectedCombatItem=async()=>used++;button.dispatchEvent(new w.MouseEvent('dblclick',{detail:2}));assert.equal(used,1);
+});
+test('道具换选后仅高亮当前槽，失效时清除选中，攻击强化需要确认',t=>{
+  const env=setup(t,'<div id="adventure-item-bar"></div><button id="btn-use-item"></button><button id="btn-attack-mod-confirm" disabled></button>');
+  if(!env)return;
+  const {w,load}=env;
+  load('js/ui/render/hand_render.js');
+  const items=['药剂','熔炉','垃圾回收'].map((name,i)=>({name,displayName:name,kind:'consumable',combatUse:i===2?'attackMod':'heal',attackModRecycle:i===2,description:name+'说明'}));
+  w.AdventureRegistry={getItem:name=>items.find(item=>item.name===name)};
+  load('js/ui/render/adventure_bar.js');
+  const ui=new w.GameUI();ui._syncAdventureActionLayout=()=>{};
+  ui.state={isAdventure:true,phase:'PLAYER_PLAY',player:{},adventureConsumables:items};
+  ui._renderAdventureItemBar(ui.state);
+  const [first,second,mod]=w.document.querySelectorAll('[data-item-index]');
+  const use=w.document.getElementById('btn-use-item');
+  assert.equal(mod.querySelector('.adv-combat-item-bonus'),null);
+  assert.ok(mod.disabled);
+  mod.dispatchEvent(new w.MouseEvent('mouseenter'));
+  assert.equal(w.document.querySelector('.tooltip-title').textContent,'垃圾回收');
+  assert.equal(w.document.querySelector('.tooltip-body').textContent,'垃圾回收说明');
+  mod.dispatchEvent(new w.MouseEvent('mouseleave'));
+  assert.equal(w.document.querySelector('#card-tooltip'),null);
+  first.click();second.click();mod.click();
+  assert.equal(first.getAttribute('aria-pressed'),'false');
+  assert.equal(second.getAttribute('aria-pressed'),'true');
+  assert.equal(use.textContent,'使用[熔炉]');
+  ui.state.phase='ATTACK_MOD_CHOICE';
+  ui._isAttackModSelectableIndex=i=>i===2;
+  ui._renderAdventureItemBar(ui.state);
+  assert.ok(use.disabled);
+  mod.click();
+  assert.equal(mod.getAttribute('aria-pressed'),'true');
+  assert.equal(w.document.getElementById('btn-attack-mod-confirm').disabled,false);
+  mod.click();
+  assert.ok(w.document.getElementById('btn-attack-mod-confirm').disabled);
 });
 test('card raster cache avoids path painting on hits but returns independent canvases',async t=>{
   const env=setup(t);if(!env)return;const {w,load}=env;let paths=0,blits=0;
@@ -247,11 +343,36 @@ function adventurePanelHarness(t, phase) {
  return {...env,ui,snap,selections:()=>selections};
 }
 
+test('商店和铁匠铺共用刷新价，购买价格与兽元费用独立显示', t => {
+  const env = adventurePanelHarness(t, 'shop');
+  if (!env) return;
+  const { ui, snap } = env;
+  const page = ui.container;
+  snap.roomInfo.shopSlots[5] = { ...snap.roomInfo.shopSlots[5], price: 15 };
+  snap.currency.gold = 2;
+  ui.render();
+  const buy = page.querySelector('[data-shop-buy="5"]');
+  assert.ok(buy.disabled);
+  assert.equal(buy.querySelector('.adv-gold-price-count').textContent, '15');
+  assert.equal(page.querySelectorAll('.adv-btn-primary .adv-gold-price-icon').length, 0);
+  assert.equal(page.querySelectorAll('[data-shop-refresh]').length, 4);
+  assert.equal(page.querySelector('.adv-refresh-cost .adv-gold-price-count').textContent, '2');
+  assert.ok(!page.querySelector('[data-shop-refresh="0"]').disabled);
+  snap.phase = 'blacksmith';
+  snap.currency.gold = 1;
+  ui.render();
+  assert.equal(page.querySelectorAll('.adv-shop-page .adv-gold-price-icon').length, 1);
+  assert.equal(page.querySelectorAll('.adv-slot-refresh:disabled').length, 6);
+  assert.match(page.querySelector('.adv-slot-refresh').getAttribute('aria-label'), /2金币/);
+  assert.equal(page.querySelector('.adv-trade-cost-count').textContent, '×2');
+  assert.equal(page.querySelectorAll('.adv-blacksmith-slot .adv-shop-slot-tag').length, 0);
+});
+
 test('shop and blacksmith clicks update in place without disconnecting icons or card faces',t=>{
  for(const phase of ['shop','blacksmith']) {
   const env=adventurePanelHarness(t,phase);if(!env)return;
   const {w,ui,snap}=env,host=ui.container;
-  // 首次选购会创建购买按钮中的金币图标；先完成该有效状态变化再检查节点复用。
+  // 首次选中后记录图标与卡面，检查后续换选时的节点复用。
   const attr=phase==='shop'?'data-shop-slot':'data-blacksmith-slot';
   const buttons=[...host.querySelectorAll('['+attr+']')];
   buttons[0].click();

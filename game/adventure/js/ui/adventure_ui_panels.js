@@ -1,5 +1,6 @@
 (function (global) {
   const AC = global.AdventureCurrency;
+  const REFRESH_COST = global.AdventureEngineConstants?.SHOP_REFRESH_COST ?? 2;
   const BUFF_ICON_DIR = '../icons/buff_icons/';
   const runtime = global.FurryGame && global.FurryGame.CombatRuntime;
   const schedule = (fn, ms) => runtime ? runtime.schedule(null, fn, ms) : setTimeout(fn, ms);
@@ -104,7 +105,7 @@
       page.innerHTML = '<div class="adv-merchant-heading"><img src="../icons/adventure_ui_icons/wandering_merchant.webp" alt="流浪商人" width="64" height="64"><div><h2>流浪商人</h2><p>出售一件配饰</p></div></div>' +
         (def ? '<div class="adv-merchant-product"><img src="' + def.icon + '" alt=""><div><h3>' + def.displayName + '</h3><p>' + def.description + '</p><strong class="adv-merchant-price">' + this._goldPriceHtml(price) + '</strong></div></div>' : '') +
         '<p class="adv-merchant-hint" role="status">' + hint + '</p>' +
-        '<div class="adv-shop-page-actions"><button class="adv-btn adv-btn-primary" id="adv-merchant-buy"' + (canBuy ? '' : ' disabled') + '>购买 · ' + this._goldPriceHtml(price) + '</button>' +
+        '<div class="adv-shop-page-actions"><button class="adv-btn adv-btn-primary" id="adv-merchant-buy"' + (canBuy ? '' : ' disabled') + '>购买</button>' +
         '<button class="adv-btn" id="adv-merchant-leave">稍后再来</button></div>';
       return page;
     }
@@ -402,16 +403,16 @@
         if (item) {
           const icon = item.icon ? '<img class="adv-shop-slot-icon" src="' + item.icon + '" alt="">' : '';
           slotsHtml += bodyStart +
-            (tag ? '<div class="adv-shop-slot-tag">' + tag + '</div>' : '') +
-            icon +
-            '<div class="adv-shop-slot-name">' + item.displayName + '</div>' +
+            '<div class="adv-offer-heading">' + icon + '<div>' +
+            '<div class="adv-shop-slot-tag">' + tag + '</div>' +
+            '<div class="adv-shop-slot-name">' + item.displayName + '</div></div></div>' +
             '<div class="adv-shop-slot-desc">' + (item.description || '') + '</div>' +
             '</button>' + this._shopSlotActions(i, snap, slots) + '</div>';
         } else {
           slotsHtml += bodyStart +
-            (tag ? '<div class="adv-shop-slot-tag">' + tag + '</div>' : '') +
-            '<div class="adv-shop-slot-empty-label">sold-out</div>' +
-            (isAccessorySlot ? '<div class="adv-shop-slot-hint">刷新可补货</div>' : '') +
+            '<div class="adv-shop-slot-tag">' + tag + '</div>' +
+            '<div class="adv-shop-slot-empty-label">已售罄</div>' +
+            (isBeastSlot ? '' : '<div class="adv-shop-slot-hint">刷新可补货</div>') +
             '</button>' + this._shopSlotActions(i, snap, slots) + '</div>';
         }
       }
@@ -419,10 +420,10 @@
       const canBuy = selected != null && slots[selected];
     
       page.innerHTML =
-        this._shopkeeperHeader('商店', 'shopkeeper.webp', null, { id: 'adv-leave-shop', label: '离开商店' }) +
+        this._shopkeeperHeader('商店', 'shopkeeper.webp', { id: 'adv-leave-shop', label: '离开商店' }) +
         '<div class="adv-shop-slots">' + slotsHtml + '</div>' +
         this._mobileOfferDescription(canBuy ? slots[selected] : null) +
-        '<div class="adv-shop-page-hint">前3槽道具、第6槽配饰（刷新2金币，配饰15金币），第4–5槽兽元（普通2/万能4，不可刷新）。战利白卡不在商店出售，可从怪物掉落或铁匠铺获得。</div>';
+        '<div class="adv-shop-page-hint">兽元不可刷新。战利白卡可从怪物掉落或铁匠铺获得。</div>';
       this._mountTrophyCards(page);
       return page;
     }
@@ -430,31 +431,34 @@
     _goldPriceHtml(amount) {
       const n = Math.max(0, Number(amount) || 0);
       return '<span class="adv-gold-price-token" title="金币">' +
-        '<span class="adv-gold-price-count">' + n + '</span>' +
         '<img class="adv-gold-price-icon" src="' + AC.GOLD_ICON + '" alt="金币">' +
+        '<span class="adv-gold-price-count">' + n + '</span>' +
         '</span>';
     }
 
     _shopSlotActions(index, snap, slots) {
       const gold = snap.currency.gold;
-      const refreshCost = 2;
       const isBeastSlot = index === 3 || index === 4;
       const item = slots[index];
       const price = item ? (item.price || 0) : 0;
       const canBuy = !!item && gold >= price;
-      const canRefresh = !isBeastSlot && gold >= refreshCost;
-      const buyInner = item ? ('购买 · ' + this._goldPriceHtml(price)) : '购买';
+      const buyInner = item ? ('购买' + this._goldPriceHtml(price)) : '购买';
       let html = '<div class="adv-slot-actions">' +
-        '<button type="button" class="adv-btn adv-btn-primary adv-slot-buy" data-shop-buy="' + index + '"' + (canBuy ? '' : ' disabled') + '>' + buyInner + '</button>';
+        '<button type="button" class="adv-btn adv-slot-buy" data-shop-buy="' + index + '"' + (canBuy ? '' : ' disabled') + '>' + buyInner + '</button>';
       if (!isBeastSlot) {
-        html += '<button type="button" class="adv-btn adv-slot-refresh" data-shop-refresh="' + index + '"' + (canRefresh ? '' : ' disabled') + '>刷新 · ' + this._goldPriceHtml(refreshCost) + '</button>';
+        html += this._offerRefreshButton('data-shop-refresh', index, gold);
       }
       return html + '</div>';
     }
 
+    _offerRefreshButton(attr, index, gold) {
+      const label = '刷新此商品，消耗' + REFRESH_COST + '金币';
+      return '<button type="button" class="adv-btn adv-slot-refresh" ' + attr + '="' + index +
+        '" title="' + label + '" aria-label="' + label + '"' + (gold >= REFRESH_COST ? '' : ' disabled') + '>刷新</button>';
+    }
+
     _blacksmithSlotActions(index, snap, slots, isTrophy) {
       const gold = snap.currency.gold;
-      const refreshCost = 2;
       const item = isTrophy ? ((snap.roomInfo && snap.roomInfo.blacksmithTrophies) || [])[index] : slots[index];
       const canPay = isTrophy
         ? (snap.blacksmithCanPay && (Array.isArray(snap.blacksmithCanPay.trophies)
@@ -464,10 +468,9 @@
       const tradeAttr = isTrophy ? 'data-blacksmith-trophy-trade' : 'data-blacksmith-trade';
       const refreshAttr = isTrophy ? 'data-blacksmith-trophy-refresh' : 'data-blacksmith-refresh';
       const canTrade = !!item && canPay;
-      const canRefresh = gold >= refreshCost;
       return '<div class="adv-slot-actions">' +
-        '<button type="button" class="adv-btn adv-btn-primary adv-slot-trade" ' + tradeAttr + '="' + index + '"' + (canTrade ? '' : ' disabled') + '>' + tradeLabel + '</button>' +
-        '<button type="button" class="adv-btn adv-slot-refresh" ' + refreshAttr + '="' + index + '"' + (canRefresh ? '' : ' disabled') + '>刷新 · ' + this._goldPriceHtml(refreshCost) + '</button>' +
+        '<button type="button" class="adv-btn adv-slot-trade" ' + tradeAttr + '="' + index + '"' + (canTrade ? '' : ' disabled') + '>' + tradeLabel + '</button>' +
+        this._offerRefreshButton(refreshAttr, index, gold) +
         '</div>';
     }
 
@@ -478,7 +481,7 @@
       return Object.keys(counts).map(k => {
         const n = counts[k];
         const label = AC.BEAST_LABEL[k] || k;
-        const countHtml = n > 1 ? '<span class="adv-trade-cost-count" aria-hidden="true">' + n + '</span>' : '';
+        const countHtml = n > 1 ? '<span class="adv-trade-cost-count">×' + n + '</span>' : '';
         return '<span class="adv-trade-cost-token" title="' + label + (n > 1 ? ' ×' + n : '') + '">' +
           '<img class="adv-trade-cost-icon" src="' + (AC.BEAST_ICON[k] || '') + '" alt="' + label + '">' +
           countHtml + '</span>';
@@ -496,17 +499,15 @@
       const offer = (item, index, isTrophy) => {
         const isSel = isTrophy ? trophyIndex === index : selected === index;
         const attr = isTrophy ? 'data-blacksmith-trophy' : 'data-blacksmith-slot';
-        const category = isTrophy ? '锻造白卡' : '配饰';
         const classes = 'adv-shop-slot adv-blacksmith-slot ' + (isTrophy ? 'adv-shop-slot-trophy' : 'adv-shop-slot-accessory') +
           (item ? ' filled' : ' empty') + (isSel ? ' selected' : '');
         const art = item && (isTrophy ? this._trophyCardMarkup(item.name, 54, 78) :
           item.icon ? '<img class="adv-shop-slot-icon" src="' + item.icon + '" alt="">' : '');
         const body = '<button type="button" class="adv-shop-slot-body" title="' + (item && item.description ? String(item.description).replace(/"/g, '&quot;') : '') + '">' +
-          '<div class="adv-shop-slot-tag">' + category + '</div>' +
-          '<div class="adv-blacksmith-art">' + (art || '<span class="adv-shop-slot-empty-label">已售罄</span>') + '</div>' +
-          '<div class="adv-shop-slot-name">' + (item ? item.displayName : '空槽位') + '</div>' +
-          '<div class="adv-shop-slot-desc">' + (item ? item.description || '' : '刷新此槽可重新进货') + '</div>' +
+          '<div class="adv-offer-heading"><div class="adv-blacksmith-art">' + (art || '') + '</div><div>' +
+          '<div class="adv-shop-slot-name">' + (item ? item.displayName : '已售罄') + '</div>' +
           (item ? '<div class="adv-shop-slot-trade">' + this._beastCostIconsHtml(item.beastCost) + '</div>' : '') +
+          '</div></div><div class="adv-shop-slot-desc">' + (item ? item.description || '' : '刷新可补货') + '</div>' +
           '</button>';
         return '<div class="' + classes + '" ' + attr + '="' + index + '">' + body +
           this._blacksmithSlotActions(index, snap, slots, isTrophy) + '</div>';
@@ -514,7 +515,7 @@
       const slotsHtml = Array.from({length:3}, (_, i) => offer(slots[i], i, false)).join('');
       const trophyHtml = Array.from({length:3}, (_, i) => offer(trophies[i], i, true)).join('');
       const accessories = snap.accessories || [];
-      let recycleHtml = '<div class="adv-recycle-section"><div class="adv-recycle-title">回收配饰（+10金币/件）</div>';
+      let recycleHtml = '<div class="adv-recycle-section"><div class="adv-recycle-title">配饰回收 · 每件10金币</div>';
       if (accessories.length) {
         recycleHtml += '<div class="adv-recycle-list">';
         const seen = {};
@@ -527,7 +528,6 @@
           recycleHtml += '<button type="button" class="adv-recycle-slot" data-recycle-index="' + i + '" title="' + (acc.description || '') + '">' +
             (acc.icon ? '<img class="adv-shop-slot-icon" src="' + acc.icon + '" alt="">' : '') +
             '<div class="adv-shop-slot-name">' + acc.displayName + (count > 1 ? ' ×' + count : '') + '</div>' +
-            '<div class="adv-recycle-price">+10金币</div>' +
             '</button>';
         }
         recycleHtml += '</div>';
@@ -539,7 +539,7 @@
       const isTrophySelected = trophyIndex >= 0;
 
       page.innerHTML =
-        this._shopkeeperHeader('铁匠铺', 'blacksmith.webp', null, { id: 'adv-leave-blacksmith', label: '离开铁匠铺' }) +
+        this._shopkeeperHeader('铁匠铺', 'blacksmith.webp', { id: 'adv-leave-blacksmith', label: '离开铁匠铺' }) +
         '<section class="adv-blacksmith-stall"><div class="adv-blacksmith-stall-title">配饰兑换</div><div class="adv-shop-slots adv-blacksmith-slots">' + slotsHtml + '</div></section>' +
         '<section class="adv-blacksmith-stall adv-blacksmith-trophy-stall"><div class="adv-blacksmith-stall-title">白卡锻造</div><div class="adv-shop-slots adv-blacksmith-slots">' + trophyHtml + '</div></section>' +
         this._mobileOfferDescription(isTrophySelected ? trophies[trophyIndex] : slots[selected]) +
@@ -548,8 +548,8 @@
       return page;
     }
     
-    _shopkeeperHeader(title, icon, label, leave) {
-      const subtitle = label ? '<div class="adv-shopkeeper-name">' + label + '</div>' : '';
+    _shopkeeperHeader(title, icon, leave) {
+      const subtitle = '<div class="adv-refresh-cost">每次刷新' + this._goldPriceHtml(REFRESH_COST) + '</div>';
       const header =
         '<div class="adv-shopkeeper-header">' +
         '<img class="adv-shopkeeper-portrait" src="../icons/npc_icons/' + icon + '" alt="' + title + '" width="64" height="64">' +

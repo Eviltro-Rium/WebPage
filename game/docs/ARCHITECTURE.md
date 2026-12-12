@@ -310,6 +310,8 @@ close()
 
 ### 7.2 冒险 UI 与战斗 UI 的关系
 
+冒险地图和房间战斗共用页面背景 `#castle-bg`。`AdventureUI._updateBackground` 选择本地 PNG，并调用 `game/adventure/js/ui/scene_motion.js` 的 `AdventureSceneMotion.show` 更新透明动画层。该层只使用场景名称与可见时间，不读取战斗状态或消耗游戏随机数。进入测试配装页时调用 `stop` 释放画布与监听器。
+
 冒险 UI 负责地图页面，进入房间后暂时隐藏 `adventure-container`，显示共享 `game-container`。战斗结束由 Controller 先收口战斗快照，再交给 `AdventureEngine.applyBattleResult()` 和结算页面；不要在地图 UI 中再次调用 `playerPlayCard`、`npcDefendTurn` 等战斗方法。
 
 ## 8. 在线对决架构

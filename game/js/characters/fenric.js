@@ -4,7 +4,7 @@
     name: 'Fenric',
     hp: 65,
     type: '战士',
-    passive: '受到的技能伤害超过7点时会截断为7点',
+    passive: '每次受到的技能伤害最多7点',
     incomingSkillDamageCap: 7,
     init() { return {}; },
     turnStart(eng, ch) {},

@@ -4,7 +4,7 @@
     name: 'Knight',
     hp: 70,
     type: '法师',
-    passive: '进攻前清除混沌；打出数字/白道具牌获得对应颜色混沌',
+    passive: '数字牌和白色道具牌可积累对应颜色的混沌，进攻回合开始前清空',
     init() { return { chaos_red: false, chaos_yellow: false, chaos_blue: false, chaos_green: false }; },
     turnStart(eng, ch, w) {
       const had = !!(ch.chaos_red || ch.chaos_yellow || ch.chaos_blue || ch.chaos_green);

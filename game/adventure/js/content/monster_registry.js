@@ -1085,8 +1085,8 @@
       if (card.magic || card.greenMagic || card.magicColor) {
         const isBoss = !!(AdvR.getBoss(String(charName || '').replace(/^AI\d*\s+/, '')));
         return card.greenMagic || card.magicColor === 'green'
-          ? '恢复' + (isBoss ? 5 : 3) + '[生命]，清除自身所有负面状态，可搭桥继续出牌'
-          : '恢复' + (isBoss ? 5 : 3) + '[生命]，清除玩家所有正面buff，可搭桥继续出牌';
+          ? '恢复' + (isBoss ? 5 : 3) + '[生命]，清除自身所有负面状态，可继续出牌'
+          : '恢复' + (isBoss ? 5 : 3) + '[生命]，清除玩家正面状态，可继续出牌';
       }
       if (typeof window.getItemDesc === 'function') {
         return window.getItemDesc(card) || '';
@@ -1097,11 +1097,11 @@
     let mod = AdvR.getMonster(name) || AdvR.getBoss(name);
     if (!mod) {
       return typeof window.getSkillDesc === 'function'
-        ? (window.getSkillDesc(name, card, isDefend) || '')
+        ? (window.getSkillDesc(name, card, isDefend, { isAdventure: true }) || '')
         : '';
     }
     if (opts.stage) mod = applyStageMods(mod, opts.stage);
-    if (isDefend && typeof mod.defendEscape === 'function' && mod.defendEscape(card)) return '立刻脱离战斗，无奖励，房间标记已探索';
+    if (isDefend && typeof mod.defendEscape === 'function' && mod.defendEscape(card)) return '立即逃离，无奖励';
     if (isPassNumber(mod, card)) {
       return isDefend ? '无防御效果' : '无进攻效果';
     }
@@ -1118,8 +1118,8 @@
       if (v === 0) {
         const immune = typeof mod.defendImmune === 'function' && mod.defendImmune(card);
         return immune
-          ? '免疫所有伤害，反击相同点伤害（守护/飞翔结算前），清除自身所有负面状态'
-          : '反击相同点伤害（守护/飞翔结算前），清除自身所有负面状态';
+          ? '免疫所有伤害，反击相同点伤害，清除自身所有负面状态'
+          : '反击相同点伤害，清除自身所有负面状态';
       }
       return '无防御效果';
     }
@@ -1172,9 +1172,9 @@
       if (typeof mod.defendImmune === 'function' && mod.defendImmune(card)) {
         if (typeof mod.defendImmuneBuff === 'function' && mod.defendImmuneBuff(card)) {
           if (mod.name === 'ForestPanda' || mod.name === 'CastleCrow') {
-            parts.push('免疫所有伤害和即将被施加的debuff，清除自身所有debuff');
+            parts.push('清除自身负面状态，免疫本次伤害和负面状态');
           } else {
-            parts.push('免疫所有伤害和debuff');
+            parts.push('免疫本次伤害和负面状态');
           }
         } else {
           parts.push('免疫所有伤害');
@@ -1182,8 +1182,8 @@
       }
       if (typeof mod.defendRollImmune === 'function' && mod.defendRollImmune(card)) {
         parts.push(mod.name === 'CastleGhost'
-          ? (opts.stage >= 4 ? '投12面骰，1-6免疫伤害和buff' : '投12面骰，1-4免疫伤害和buff')
-          : '投12面骰判定免疫伤害和buff');
+          ? (opts.stage >= 4 ? '投12面骰，1-6免疫伤害和状态' : '投12面骰，1-4免疫伤害和状态')
+          : '投12面骰判定免疫伤害和状态');
       }
       if (typeof mod.defendHeal === 'function') {
         const healAmt = mod.defendHeal(card);
@@ -1220,7 +1220,7 @@
         if (mod.name === 'CastleFirefly') {
           const v = card && card.value;
           if (v >= 1 && v <= 2) {
-            parts.push((opts.stage >= 4 ? '格挡1+道具数量点伤害' : '格挡向上取整(1+道具数量×1/2)点伤害'));
+            parts.push((opts.stage >= 4 ? '格挡1+玩家道具数🛡️' : '格挡1+玩家道具数÷2🛡️'));
           }
         } else if (mod.name === 'ForestPanda') {
           const base = Math.max(0, Number(mod.defendBlock(card, 8, { lush: 0 })) || 0);
@@ -1256,7 +1256,7 @@
           const c8 = mod.defendCounter(card, 8);
           const c4 = mod.defendCounter(card, 4);
           if (c8 > 0 || c4 > 0) {
-            if (c8 === 8 && c4 === 4) parts.push('反击相同点伤害（守护/飞翔结算前）');
+            if (c8 === 8 && c4 === 4) parts.push('反击相同点伤害');
             else if (c8 !== c4 && c8 === Math.ceil(8 / 2) && c4 === Math.ceil(4 / 2)) parts.push('反击一半伤害（向上取整）');
             else parts.push('反击' + c8 + '点伤害');
           }
@@ -1355,7 +1355,7 @@
         return '造成' + (2 + stageBonus) + '点[伤害]，获得[潜水]';
       }
       if (v >= 3 && v <= 4) {
-        return '对场上所有其他角色造成' + (4 + stageBonus) + '点[伤害]（不可防御），防御结束后对对手施加1层[失温]';
+        return '所有其他角色各受' + (4 + stageBonus) + '点[伤害]（不可防御），防御后对玩家施加[失温]';
       }
       return '无进攻效果';
     }
@@ -1364,21 +1364,21 @@
       const v = card.value;
       const stageBonus = (Number(opts.stage) || 1) >= 3 ? 1 : 0;
       if (v >= 1 && v <= 2) {
-        return '造成' + (2 + stageBonus) + '🗡️；玩家恰好1层[中毒]时额外抽1🃏';
+        return '造成' + (2 + stageBonus) + '🗡️；玩家恰有1层[中毒]时，自身抽1🃏';
       }
       if (v >= 3 && v <= 4) {
-        return '先施加[中毒]，再按施加后层数×3🗡️（上限2，最多6）';
+        return '先施加[中毒]，再造成[中毒]层数×3🗡️';
       }
       if (v === 0) {
         return stageBonus
-          ? '先施加[中毒]，再按施加后层数×3🗡️（上限2，最多6）+1（不可防御）'
-          : '先施加[中毒]，再按施加后层数×3🗡️（上限2，最多6；不可防御）';
+          ? '先施加[中毒]，再造成[中毒]层数×3+1🗡️（不可防御）'
+          : '先施加[中毒]，再造成[中毒]层数×3🗡️（不可防御）';
       }
       return '无进攻效果';
     }
-    // CastleGhost 4/5/6: keep full branch text (castle.md), not live hand-size substitution.
+    // 幽魂进攻3、4展示出牌后的条件，不按当前手牌数提前判定。
     if (mod.name === 'CastleGhost' && card.isNumberCard && card.value >= 3 && card.value <= 4) {
-      return '若打出后手上正好剩1张牌，按剩余手牌点数的+5造成[伤害]；否则本轮空过';
+      return '出牌后正好剩1张时，5+余牌点数🗡️；否则空过';
     }
     // CastleFox / FrozenOceanSamoyed: hand-size damage as formula (not live count).
     if ((mod.name === 'CastleFox' || mod.name === 'FrozenOceanSamoyed') && card.isNumberCard) {
@@ -1389,14 +1389,14 @@
           const dmg = v + 1 + (stage >= 3 ? 1 : 0);
           return '造成' + dmg + '点[伤害]（不可防御）';
         }
-        if (v >= 3 && v <= 4) return '按防御前的对手手牌数造成[伤害]';
+        if (v >= 3 && v <= 4) return '玩家防御前手牌数🗡️';
         return '无进攻效果';
       }
       if (v >= 1 && v <= 2) {
-        return '按防御前的对手手牌数造成[伤害]' + (stage >= 3 ? '（不可防御）' : '');
+        return '玩家防御前手牌数🗡️' + (stage >= 3 ? '（不可防御）' : '');
       }
       if (v >= 3 && v <= 4) {
-        return '造成5点[伤害]；玩家先选择1张手牌弃掉再防御（无手牌则不弃）';
+        return '造成5点[伤害]；玩家自选弃掉1🃏再防御';
       }
       return '无进攻效果';
     }
@@ -1421,8 +1421,7 @@
       }
       if (v === 0) {
         const base = 2 + stageBonus;
-        const cap = base + 2 * 3;
-        return '先施加[流血]，再按施加后层数造成' + base + '+2×层数🗡️（上限3，最多' + cap + '）';
+        return '先施加[流血]，再造成' + base + '+2×[流血]层数🗡️';
       }
       return '无进攻效果';
     }
@@ -1431,7 +1430,7 @@
       const v = card.value;
       const stage3 = (Number(opts.stage) || 1) >= 3;
       if (v >= 1 && v <= 2) {
-        return '造成对手buff总层数点[伤害]';
+        return '造成玩家正负状态总层数点[伤害]';
       }
       if (v >= 3 && v <= 4) {
         const bleed = stage3 ? 2 : 1;
@@ -1443,7 +1442,7 @@
     if (mod.name === 'FrozenOceanOctopus' && card.isNumberCard) {
       const v = card.value;
       if (v >= 1 && v <= 2) {
-        return '抽取玩家牌库1张牌判定：普通颜色造成4点[伤害]并放回牌库底，黑/白牌造成5点[伤害]并置入玩家弃牌堆';
+        return '玩家牌库顶判定，彩色4🗡️，黑白5🗡️';
       }
       if (v >= 3 && v <= 4) {
         return '造成6点[伤害]，获得[潜水]';
@@ -1455,13 +1454,13 @@
     if (mod.name === 'FrozenKraken' && card.isNumberCard) {
       const v = card.value;
       if (v >= 1 && v <= 2) {
-        return '抽取玩家牌库1张牌判定：彩色牌造成对应数字点[伤害]，黑白牌不造成伤害；伤害为0时置入玩家弃牌堆、跳过防御、获得[潜水]、施加[冰封]，否则放回牌库底';
+        return '玩家牌库顶判定，彩色按对应数字攻击；黑白算0🗡️，零伤跳过防御、获[潜水]并施加[冰封]';
       }
       if (v >= 3 && v <= 4) {
-        return '按防御前的对手手牌数造成[伤害]，获得[暴击]，施加1层[失温]';
+        return '玩家防御前手牌数🗡️，获得[暴击]，施加1层[失温]';
       }
       if (v === 0) {
-        return '施加1层[失温]，清除自身所有负面效果，造成3+清除层数点[伤害]（<5不可防御）';
+        return '施加1层[失温]，清除自身负面状态，3+清除层数🗡️（不足5不可防御）';
       }
       return '无进攻效果';
     }
@@ -1481,7 +1480,7 @@
     if (mod.name === 'DesertScarab' && card.isNumberCard) {
       const v = card.value;
       if (v >= 1 && v <= 2) {
-        return '造成' + mod.attackDamage(card, ctx) + '点[伤害]，按技能牌颜色施加：🔴→2层[灼伤]、🟡→[荆棘]、🔵→[冰封]、🟢→[中毒]';
+        return '造成' + mod.attackDamage(card, ctx) + '点[伤害]，按牌色施加：🔴→2层[灼伤]、🟡→[荆棘]、🔵→[冰封]、🟢→[中毒]';
       }
       if (v >= 3 && v <= 4) {
         return '造成' + mod.attackDamage(card, ctx) + '点[伤害]，获得1层[飞翔]';
@@ -1533,10 +1532,10 @@
         return '造成3+[流血]层数点[伤害]' + yellowNote;
       }
       if (v >= 3 && v <= 4) {
-        return '施加1层[流血]，获得[暴击]，按防御前的对手手牌数造成[伤害]' + yellowNote;
+        return '施加1层[流血]，获得[暴击]，玩家防御前手牌数🗡️' + yellowNote;
       }
       if (v === 0) {
-        return '翻开牌库顶1🃏：数字牌（非0）→点数×2点[伤害]' + yellowNote + '；否则2层[流血]+[荆棘]，抽1🃏';
+        return '翻开牌库顶1🃏：非零数字牌→点数×2点[伤害]' + yellowNote + '；否则2层[流血]+[荆棘]，抽1🃏';
       }
       return '无进攻效果';
     }
@@ -1544,7 +1543,7 @@
     if (mod.name === 'Anubis' && card.isNumberCard) {
       const v = card.value;
       if (v >= 1 && v <= 2) {
-        return '造成' + 4 + '点[伤害]，按技能牌颜色：🔴施加2层[灼伤]、🟡施加[流沙]、🔵施加[失温]、🟢获得[茂盛]';
+        return '造成' + 4 + '点[伤害]，按牌色：🔴施加2层[灼伤]、🟡施加[流沙]、🔵施加[失温]、🟢获得[茂盛]';
       }
       if (v >= 3 && v <= 4) {
         return '造成' + 6 + '点[伤害]，若技能牌为🟡则不可防御';
@@ -1566,7 +1565,7 @@
       }
       if (v === 0) {
         const bonus = mod.attackDamage(card, { playerPositiveBuffStacks: 1 }) - 3;
-        return '双方获得[茂盛]，造成3×对手正面buff层数' + (bonus > 0 ? '+' + bonus : '') + '点[伤害]（≤3不可防御）';
+        return '双方获得[茂盛]，玩家每层正面状态→3🗡️' + (bonus > 0 ? '，总伤害+' + bonus : '') + '（≤3不可防御）';
       }
       return '无进攻效果';
     }
@@ -1590,7 +1589,7 @@
         return '造成' + (3 + stageBonus) + '点[伤害]，若技能牌为🟡施加2层[沙盲]，否则获得[飞翔]';
       }
       if (v >= 3 && v <= 4) {
-        return '造成' + (5 + stageBonus) + '点[伤害]，清除玩家所有正面buff';
+        return '造成' + (5 + stageBonus) + '点[伤害]，清除玩家正面状态';
       }
       return '无进攻效果';
     }
@@ -1598,7 +1597,8 @@
     let dmg = 0;
     let scaleDmgDesc = null;
     if (typeof mod.attackRevealDraw === 'function' && mod.attackRevealDraw(card)) {
-      parts.push('从牌堆抽1张牌展示，造成对应数字的伤害');
+      const bonus = mod.attackRevealDrawBonus?.() || 0;
+      parts.push('翻自身牌库顶，数字牌造成点数' + (bonus ? '+' + bonus : '') + '🗡️，魔法牌收入手牌');
     }
     const drainAmount = typeof mod.attackDrain === 'function'
       ? Math.max(0, Number(mod.attackDrain(card, ctx)) || 0)
@@ -1614,12 +1614,12 @@
       const dmgHand1 = mod.attackDamage(card, ctxHand1) || 0;
       if (dmg !== dmgBleed1) {
         const per = dmgBleed1 - dmg;
-        scaleDmgDesc = (dmg > 0 ? '造成' + dmg + '+' : '造成') + '玩家[流血]层数×' + per + '点[伤害]';
+        scaleDmgDesc = (dmg > 0 ? '造成' + dmg + '+' : '造成') + '玩家[流血]层数' + (per === 1 ? '' : '×' + per) + '点[伤害]';
       } else if (dmg !== dmgPoison1) {
         const per = dmgPoison1 - dmg;
         scaleDmgDesc = (dmg > 0 ? '造成' + dmg + '+' : '造成') + '玩家[中毒]层数' + (per === 1 ? '' : '×' + per) + '点[伤害]';
       } else if (dmg !== dmgHand1) {
-        scaleDmgDesc = '按防御前的对手手牌数造成[伤害]';
+        scaleDmgDesc = '玩家防御前手牌数🗡️';
       }
     } else if (card.isNumberCard) dmg = card.value || 0;
     if (scaleDmgDesc) {
@@ -1653,7 +1653,7 @@
       if (gc > 0) parts.push('获得' + gc + '层[暴击]');
     }
     if (typeof mod.attackClearPositive === 'function' && mod.attackClearPositive(card)) {
-      parts.push('清除玩家所有正面buff');
+      parts.push('清除玩家正面状态');
     }
     if (typeof mod.attackBleed === 'function') {
       const b = mod.attackBleed(card);
@@ -1717,7 +1717,7 @@
       if (h > 0) parts.push('恢复' + h + '点生命');
     }
     if (typeof mod.attackDiscardBeforeDefend === 'function' && mod.attackDiscardBeforeDefend(card)) {
-      parts.push('玩家先选择1张手牌弃掉再防御（无手牌则不弃）');
+      parts.push('玩家自选弃掉1🃏再防御');
     }
     if (typeof mod.attackStealItem === 'function' && mod.attackStealItem(card)) {
       parts.push('玩家随机丢失1个道具');
@@ -1737,10 +1737,10 @@
       }
     }
     if (typeof mod.attackTransferDebuff === 'function' && mod.attackTransferDebuff(card)) {
-      parts.push('将自身debuff转移给对手');
+      parts.push('将自身负面状态转给对手');
     }
     if (typeof mod.attackClearAllBuffs === 'function' && mod.attackClearAllBuffs(card)) {
-      parts.push('清除双方所有buff');
+      parts.push('清除双方正负状态');
     }
     return parts.length ? parts.join('，') : '无进攻效果';
   }

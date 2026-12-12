@@ -3,7 +3,7 @@
     name: 'RedFlag',
     hp: 60,
     type: '战士',
-    passive: '对手因[失温]实际弃牌时，抽1张牌',
+    passive: '对手因失温弃牌时，抽1张牌',
     init() { return {}; },
     turnStart() {},
     attackEffectTiming: { 3: 'afterDamage' },

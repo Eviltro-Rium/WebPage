@@ -97,7 +97,7 @@
     },
     skillDescription(c, defend) {
       if (defend) return low(c) ? '格挡至多' + this.defendBlock(c, 99) + '🛡️，获得[守护]，施加[灼伤]' : '无防御效果';
-      if (low(c)) return this.attackDamage(c) + '🗡️，施加[中毒]（自身免疫中毒伤害）';
+      if (low(c)) return this.attackDamage(c) + '🗡️，施加[中毒]';
       if (high(c)) return this.attackDamage(c) + '🗡️，获得2层[守护]';
       return '无进攻效果';
     }
@@ -169,7 +169,7 @@
       4: () => ({ defendDeckCompare: c => low(c) ? { operator: '>=' } : null })
     },
     skillDescription(c, defend) {
-      if (defend) return low(c) ? '施加[沙盲]，双方各翻开自己牌库顶1🃏；怪物点数' + (this.defendDeckCompare(c).operator === '>=' ? '≥' : '>') + '玩家点数时免疫本次伤害（判定牌放回原牌库）' : '无防御效果';
+      if (defend) return low(c) ? '施加[沙盲]，比牌顶点数；自身' + (this.defendDeckCompare(c).operator === '>=' ? '≥' : '>') + '玩家时免伤' : '无防御效果';
       if (low(c)) return this.attackDamage(c) + '🗡️，获得2层[守护]';
       if (high(c)) return this.attackDamage(c) + '🗡️，施加2层[沙盲]';
       return '无进攻效果';
@@ -235,7 +235,7 @@
       }
       if (low(c)) return damageText(this, c) + '，施加[灼伤]';
       if (high(c)) return damageText(this, c) + '（不可防御），获得[熔脉]，施加[灼伤]';
-      if (zero(c)) return '先施加2层[灼伤]和[炙热]，获得[熔脉]，再立刻进行一次[灼伤]结算';
+      if (zero(c)) return '施加2层[灼伤]和[炙热]，获[熔脉]，立即结算[灼伤]';
       return '无进攻效果';
     }
   });
@@ -310,10 +310,11 @@
     },
     skillDescription(c, defend) {
       if (defend) {
-        if (low(c)) return '反击' + this.defendCounter(c) + '🗡️，施加[炙热]';
+        const heal = this.defendHeal?.(c) || 0;
+        const recovery = heal ? '，回' + heal + '❤️' : '';
+        if (low(c)) return '反击' + this.defendCounter(c) + '🗡️，施加[炙热]' + recovery;
         if (zero(c)) {
-          return '免疫所有伤害和即将被施加的debuff，清除自身所有debuff，获得[飞翔]'
-            + ((this.defendHeal && this.defendHeal(c) > 0) ? '，恢复' + this.defendHeal(c) + '❤️' : '');
+          return '清除自身负面状态，免疫本次伤害和负面状态，获[飞翔]' + recovery;
         }
         return '无防御效果';
       }

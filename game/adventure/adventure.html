@@ -8,19 +8,20 @@
     <link rel="icon" href="../../favicon-ryan.webp" type="image/webp">
     <link rel="apple-touch-icon" href="../../favicon-ryan.webp">
     <link rel="stylesheet" href="../css/game.css?v=20261212-judgment-read">
-    <link rel="stylesheet" href="css/adventure.css?v=20261117-settle-trophy-sidebar">
+    <link rel="stylesheet" href="css/adventure.css?v=20261213-market">
     <style>
         /* Keep the initial/test screens on the shared game-home background.
            Adventure scene artwork is assigned only when a real map starts. */
         #castle-bg { position: fixed; inset: 0; z-index: 0; background: var(--bg-gradient); display: none; image-rendering: pixelated; transition: background 0.6s ease; }
+        #castle-bg canvas { width: 100%; height: 100%; display: block; object-fit: cover; pointer-events: none; }
         #castle-bg::after { content: ""; position: absolute; inset: 0; background: #10132e30; }
         #adventure-container, #game-container { position: relative; z-index: 1; }
 
     </style>
-    <link rel="stylesheet" href="../css/pixel-ui.css?v=20261212-battle-layout">
+    <link rel="stylesheet" href="../css/pixel-ui.css?v=20261212-item-select">
 </head>
 <body>
-    <div id="castle-bg"></div>
+    <div id="castle-bg" aria-hidden="true"></div>
     <a class="game-home-link" id="adv-home-btn" href="../index.html?v=20261027-recovered">← 返回主页</a>
     <div class="adv-menu-bar" id="adv-menu-bar" hidden>
         <div class="hud-side-tools">
@@ -37,18 +38,18 @@
     </div>
 
     <script src="../js/characters/registry.js?v=20261101-overall-repair"></script>
-    <script src="../js/characters/ryan.js?v=20261116-ryan-zero"></script>
-    <script src="../js/characters/leon.js?v=20261101-overall-repair"></script>
+    <script src="../js/characters/ryan.js?v=20261213-skill-copy"></script>
+    <script src="../js/characters/leon.js?v=20261213-skill-copy"></script>
     <script src="../js/characters/chan.js?v=20261115-character-rules"></script>
-    <script src="../js/characters/saiki.js?v=20261116-defense-effect-order"></script>
-    <script src="../js/characters/blaze.js?v=20261115-character-rules"></script>
-    <script src="../js/characters/serenity.js?v=20261115-character-rules"></script>
+    <script src="../js/characters/saiki.js?v=20261213-skill-copy"></script>
+    <script src="../js/characters/blaze.js?v=20261213-skill-copy"></script>
+    <script src="../js/characters/serenity.js?v=20261213-skill-copy"></script>
     <script src="../js/characters/moze.js?v=20261115-character-rules"></script>
-    <script src="../js/characters/knight.js?v=20261116-npc-settlement-order"></script>
-    <script src="../js/characters/otto.js?v=20261118-defend-guard"></script>
-    <script src="../js/characters/vixraps.js?v=20261117-vixraps-5-scorch"></script>
-    <script src="../js/characters/fenric.js?v=20261117-fenric-zero-harden"></script>
-    <script src="../js/characters/red_flag.js?v=20261123-redflag-choices"></script>
+    <script src="../js/characters/knight.js?v=20261213-skill-copy"></script>
+    <script src="../js/characters/otto.js?v=20261213-skill-copy"></script>
+    <script src="../js/characters/vixraps.js?v=20261213-skill-copy"></script>
+    <script src="../js/characters/fenric.js?v=20261213-skill-copy"></script>
+    <script src="../js/characters/red_flag.js?v=20261213-skill-copy"></script>
     <script src="../js/ai/registry.js?v=20261101-overall-repair"></script>
     <script src="../js/ai/knight_ai.js?v=20261115-character-rules"></script>
     <script src="../js/ai/leon_ai.js?v=20261115-character-rules"></script>
@@ -90,28 +91,28 @@
     <script src="../js/combat/engine_lord.js?v=20261123-redflag-choices"></script>
     <script src="../js/combat/bridge.js?v=20261101-overall-repair"></script>
     <script src="../js/combat/session.js?v=20261101-overall-repair"></script>
-    <script src="../js/ui/skills.js?v=20261128-foresee"></script>
+    <script src="../js/ui/skills.js?v=20261213-skill-copy"></script>
     <script src="../js/ui/dialogs.js?v=20261128-foresee"></script>
-    <script src="../js/ui/card_style.js?v=20261211-card-smooth-oval"></script>
+    <script src="../js/ui/card_style.js?v=20261212-card-corners"></script>
     <script src="../js/ui/ui_core.js?v=20261128-foresee"></script>
       <script src="../js/ui/render/runtime.js?v=20261115-instant-consumables"></script>
 <script src="../js/ui/render/particles.js?v=20261211-pixel-polish"></script>
     <script src="../js/ui/render/home_screen.js?v=20261212-pixel-trail"></script>
-    <script src="../js/ui/render/combat_screen.js?v=20261212-battle-layout"></script>
+    <script src="../js/ui/render/combat_screen.js?v=20261212-judgment-panel"></script>
     <script src="../js/ui/render/status_render.js?v=20261101-overall-repair"></script>
     <script src="../js/ui/hand_discard_picker.js?v=20261101-overall-repair"></script>
-    <script src="../js/ui/render/hand_render.js?v=20261116-npc-stage"></script>
-    <script src="../js/ui/render/adventure_bar.js?v=20261212-battle-layout"></script>
-    <script src="../js/ui/render/zone_render.js?v=20261212-battle-layout"></script>
+    <script src="../js/ui/render/hand_render.js?v=20261213-skill-copy"></script>
+    <script src="../js/ui/render/adventure_bar.js?v=20261212-item-tip"></script>
+    <script src="../js/ui/render/zone_render.js?v=20261212-judgment-panel"></script>
     <script src="../js/ui/feedback.js?v=20261212-pixel-feedback"></script>
     <script src="../js/ui/renderer.js?v=20261212-judgment-read"></script>
-    <script src="../js/ui/events.js?v=20261212-battle-layout"></script>
-    <script src="../js/ui/controls.js?v=20261212-battle-layout"></script>
+    <script src="../js/ui/events.js?v=20261212-judgment-panel"></script>
+    <script src="../js/ui/controls.js?v=20261213-skill-copy"></script>
     <script src="../js/ui/mode_1v2.js?v=20261212-battle-layout"></script>
     <script src="../js/ui/mode_lord.js?v=20261212-battle-layout"></script>
 
     <script src="js/content/registry.js?v=20261101-overall-repair"></script>
-    <script src="js/content/stage_guide.js?v=20261116-deck-encounters"></script>
+    <script src="js/content/stage_guide.js?v=20261213-skill-copy"></script>
     <script src="js/content/currency.js?v=20261102-room-reward-cap"></script>
     <script src="js/content/room.js?v=20261101-overall-repair"></script>
     <script src="js/content/monster.js?v=20261101-overall-repair"></script>
@@ -119,10 +120,10 @@
     <script src="js/monsters/forest.js?v=20261115-forest-doc"></script>
     <script src="js/monsters/ocean.js?v=20261115-ocean-doc"></script>
     <script src="js/monsters/desert.js?v=20261116-npc-stage"></script>
-    <script src="js/monsters/volcano.js?v=20261115-npc-settlement"></script>
+    <script src="js/monsters/volcano.js?v=20261213-skill-copy"></script>
     <script src="js/content/boss.js?v=20261101-overall-repair"></script>
-    <script src="js/monsters/corrupted_ryan.js?v=20261101-overall-repair"></script>
-    <script src="js/content/monster_registry.js?v=20261122-npc-hand-damage"></script>
+    <script src="js/monsters/corrupted_ryan.js?v=20261213-skill-copy"></script>
+    <script src="js/content/monster_registry.js?v=20261213-skill-copy"></script>
     <script src="js/items/item_defs.js?v=20261118-vibe-cloak-webp"></script>
     <script src="js/items/combat_effects.js?v=20261118-trophy-pack-cap"></script>
     <script src="js/items/map_effects.js?v=20261101-overall-repair"></script>
@@ -146,9 +147,10 @@
     <script src="js/ui/card_render.js?v=20261101-overall-repair"></script>
     <script src="js/battle/adventure_battle_session.js?v=20261211-d12-settlement"></script>
     <script src="js/battle/adventure_battle_controller.js?v=20261211-d12-settlement"></script>
-    <script src="js/ui/adventure_ui.js?v=20261212-pixel-scenes"></script>
+    <script src="js/ui/scene_motion.js?v=20261212-scene-motion"></script>
+    <script src="js/ui/adventure_ui.js?v=20261212-scene-motion"></script>
     <script src="js/ui/adventure_ui_map_view.js?v=20261102-map-branches"></script>
-    <script src="js/ui/adventure_ui_panels.js?v=20261118-trophy-pack-cap"></script>
+    <script src="js/ui/adventure_ui_panels.js?v=20261213-market"></script>
     <script src="js/ui/adventure_ui_sacrifice.js?v=20261101-overall-repair"></script>
     <script src="js/ui/adventure_ui_glitch.js?v=20261101-magician-ui"></script>
     <script src="js/ui/adventure_ui_views.js?v=20261118-trophy-pack-cap"></script>
@@ -353,7 +355,8 @@
                         const hasDefSlot = ch.isNpc
                             ? (['1', '2', '0'].includes(row.label) || (canDefendHigh && ['3', '4'].includes(row.label)))
                             : (row.defKey >= 0);
-                        if (dynAtk) atkDesc = dynAtk[rv] ? colorize(dynAtk[rv]) : '—';
+                        if (!ch.isNpc) atkDesc = colorize(getSkillDesc(ch.name, { value: rv }, false, { isAdventure: true }));
+                        else if (dynAtk) atkDesc = dynAtk[rv] ? colorize(dynAtk[rv]) : '—';
                         else atkDesc = atk[row.atkKey] ? colorize(stripPrefix(atk[row.atkKey])) : '—';
                         if (dynDef) defDesc = hasDefSlot ? (dynDef[rv] ? colorize(dynDef[rv]) : '无防御效果') : '';
                         else defDesc = hasDefSlot && def[row.defKey] ? colorize(stripPrefix(def[row.defKey])) : (hasDefSlot ? '无防御效果' : '');

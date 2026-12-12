@@ -818,10 +818,12 @@
 
 /* ===== 商店 ===== */
 .adv-shop-page {
+  align-self: start;
+  container-type: inline-size;
   background: rgba(20, 18, 34, 0.72);
   border: 1px solid rgba(120, 110, 180, 0.25);
   border-radius: 12px;
-  padding: 20px 18px;
+  padding: 14px;
   min-height: 280px;
   display: flex;
   flex-direction: column;
@@ -853,9 +855,8 @@
 }
 .adv-shop-slots {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  flex: 1;
 }
 .adv-shop-slot-body {
   display: flex;
@@ -878,94 +879,85 @@
   outline: 2px solid #c4b5fd;
   outline-offset: 2px;
 }
+/* 商品与费用分层。金币只放在深色表面，购买或刷新都不换行。 */
 .adv-slot-actions {
   display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
-  align-items: stretch;
   gap: 6px;
   width: 100%;
   margin-top: auto;
-  padding-top: 8px;
 }
-.adv-slot-actions .adv-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 40px;
-  padding: 6px 8px;
-  font-size: .72rem;
-  line-height: 1.25;
-}
-.adv-slot-actions .adv-gold-price-token { font-size: inherit; }
-.adv-shop-slot {
-  min-height: 140px; padding: 12px 10px;
-  border-radius: 10px;
-  border: 2px solid rgba(168, 85, 247, 0.25);
-  background: #28213b;
-  color: #e8e8f0;
-  cursor: default;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-  gap: 6px; text-align: center;
-  font-family: inherit;
-  transition: border-color 0.12s, box-shadow 0.12s, background 0.12s;
-}
-.adv-shop-slot:hover { border-color: rgba(196, 181, 253, 0.55); }
-.adv-shop-slot.selected {
-  border-color: #fbbf24;
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.35);
-  background: #382d21;
-}
-.adv-shop-slot.empty { border-style: dashed; color: #a9a2ba; }
-.adv-shop-slot-icon { width: 40px; height: 40px; object-fit: contain; }
-.adv-shop-slot-name { font-weight: 700; font-size: 0.85rem; color: #e9d5ff; }
-.adv-shop-slot-desc { font-size: 0.68rem; color: rgba(196, 181, 253, 0.7); line-height: 1.3; }
-.adv-shop-slot-price { font-size: 0.75rem; color: #fbbf24; font-weight: 600; margin-top: auto; padding-top: 8px; width: 100%; display: flex; justify-content: center; }
-.adv-gold-price-token { display: inline-flex; align-items: center; gap: 4px; }
-.adv-gold-price-count { font-size: 0.82rem; font-weight: 700; color: #fde68a; line-height: 1; }
-.adv-gold-price-icon { width: 18px; height: 18px; object-fit: contain; display: block; }
-.adv-shop-page .adv-shop-slot {
+.adv-shop-page .adv-slot-actions .adv-btn {
+  display: inline-flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  padding: 5px 4px;
+  white-space: nowrap;
+  font-size: 15px;
+  box-shadow: none;
 }
-.adv-shop-page .adv-shop-slot-tag {
-  align-self: center;
+.adv-shop-page .adv-slot-actions .adv-slot-refresh {
+  flex: 0 0 32%;
+  color: #d3d6ed;
 }
-.adv-shop-page .adv-shop-slot-name,
-.adv-shop-page .adv-shop-slot-desc,
-.adv-shop-page .adv-shop-slot-hint,
-.adv-shop-page .adv-shop-slot-empty-label {
+.adv-shop-page .adv-slot-actions .adv-btn:not(:disabled) {
+  background: #30385d;
+  border-color: #535f85;
+}
+.adv-shop-page .adv-slot-actions .adv-btn:not(:disabled):hover { background: #414c78; }
+.adv-shop-page .adv-slot-actions :is(.adv-slot-buy, .adv-slot-trade):not(:disabled) {
+  background: #16474d;
+  border-color: #42978d;
+  color: #dbfff4;
+}
+.adv-shop-page .adv-slot-actions :is(.adv-slot-buy, .adv-slot-trade):not(:disabled):hover {
+  background: #205e60;
+  border-color: #88efd7;
+}
+.adv-shop-page .adv-slot-actions .adv-btn:disabled { color: #a2a7c2; background: #272b46; border-color: #383f61; }
+.adv-slot-buy:disabled .adv-gold-price-count { color: #ffbcab; }
+.adv-shop-slot {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--ui-line);
+  color: var(--text-main);
+  text-align: left;
+}
+.adv-shop-page .adv-shop-slot { background: #222849; box-shadow: none; }
+.adv-shop-page .adv-shop-slot:hover { background: #293153; border-color: #858fc6; box-shadow: none; }
+.adv-shop-page .adv-shop-slot.selected { background: #2d3455; border-color: #81e4ce; box-shadow: inset 3px 0 #81e4ce; }
+.adv-shop-slot.empty { border-style: dashed; }
+.adv-shop-slot.empty .adv-shop-slot-body { align-items: center; justify-content: center; gap: 4px; }
+.adv-offer-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   width: 100%;
-  text-align: center;
+  min-height: 48px;
+  overflow-wrap: anywhere;
 }
+.adv-offer-heading > div { min-width: 0; }
+.adv-shop-page .adv-shop-slot-tag { padding: 0; font-size: 12px; color: #acb4dc; background: none; }
+.adv-shop-page .adv-shop-slot-name { font: 17px/1.4 var(--pixel-cn); }
+.adv-shop-page .adv-shop-slot-desc { width: 100%; margin-top: 8px; color: #c7cde7; font-size: 13px; line-height: 1.5; }
+.adv-shop-slot-icon { width: 44px; height: 44px; object-fit: contain; }
+.adv-gold-price-token, .adv-refresh-cost { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.adv-refresh-cost { font-size: 13px; color: #c7cde7; gap: 6px; }
+.adv-gold-price-count { font: 700 15px/1 var(--font-body); font-variant-numeric: tabular-nums; }
+.adv-gold-price-icon { width: 17px; height: 17px; object-fit: contain; image-rendering: pixelated; }
 .adv-shop-page-actions .adv-btn { display: inline-flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; }
-.adv-shop-slot-trade-empty-label { font-size: 0.72rem; color: rgba(251, 191, 36, 0.85); margin-left: 2px; }
 .adv-merchant-price { display: inline-flex; margin-top: 6px; }
-.adv-shop-slot-trade {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
-  gap: 6px; margin-top: 6px; padding-top: 8px; border-top: 1px solid rgba(168, 85, 247, 0.25);
-  width: 100%; box-sizing: border-box;
-}
-.adv-shop-slot-trade-empty { font-size: 0.65rem; color: rgba(196, 181, 253, 0.55); border-top: none; padding-top: 0; margin-top: auto; }
-.adv-shop-slot-trade-text { font-size: 0.68rem; color: #fbbf24; font-weight: 600; margin-left: 2px; }
-.adv-trade-cost-token { position: relative; display: inline-flex; flex: 0 0 auto; }
-.adv-trade-cost-count {
-  position: absolute; right: -5px; bottom: -3px; min-width: 11px; height: 11px; padding: 0 2px;
-  border-radius: 6px; background: rgba(15, 10, 30, 0.92); border: 1px solid rgba(251, 191, 36, 0.45);
-  font-size: 0.52rem; line-height: 9px; font-weight: 700; color: #fde68a; text-align: center;
-}
-.adv-trade-cost-icon { width: 18px; height: 18px; object-fit: contain; display: block; }
-.adv-blacksmith-page .adv-shop-slots { grid-template-columns: repeat(3, 1fr); }
-.adv-shop-slot-empty-label { font-size: 0.95rem; color: rgba(255,255,255,0.45); font-weight: 600; letter-spacing: 0.04em; }
-.adv-shop-slot-hint { font-size: 0.65rem; color: rgba(251, 191, 36, 0.65); }
-.adv-shop-slot-accessory { border-color: rgba(168, 85, 247, 0.35); }
-.adv-shop-slot-accessory.selected { border-color: #a855f7; box-shadow: 0 0 12px rgba(168, 85, 247, 0.3); }
-.adv-shop-slot-beast { border-color: rgba(251, 191, 36, 0.35); }
-.adv-shop-slot-beast.selected { border-color: #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, 0.28); }
-.adv-shop-slot-tag {
-  display: inline-block; font-size: 0.6rem; font-weight: 700;
-  color: #c084fc; background: rgba(168, 85, 247, 0.15);
-  border-radius: 4px; padding: 1px 6px; margin-bottom: 4px;
-}
+.adv-shop-slot-trade { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 5px; }
+.adv-trade-cost-token { display: inline-flex; align-items: center; gap: 2px; }
+.adv-trade-cost-count { color: #ecedff; font-size: 13px; font-weight: 700; }
+.adv-trade-cost-icon { width: 17px; height: 17px; object-fit: contain; image-rendering: pixelated; }
+.adv-shop-slot-empty-label { font-size: .95rem; color: var(--text-muted); }
 .adv-shop-page-hint { font-size: 0.75rem; color: rgba(196, 181, 253, 0.65); }
 .adv-recycle-section {
   margin: 10px 0; padding: 10px;
@@ -1019,15 +1011,33 @@
 .adv-trophy-pack-card small { display: block; color: rgba(255,238,180,.68); font-size: .68rem; line-height: 1.3; margin-top: 2px; }
 .adv-trophy-pack-discard { flex: 0 0 auto; padding: 4px 9px; font-size: .7rem; }
 .adv-trophy-pack-empty { color: rgba(255,255,255,.5); text-align: center; padding: 18px 8px; }
-.adv-blacksmith-stall { margin-top: 4px; padding: 12px; border: 1px solid rgba(196,181,253,.28); border-radius: 12px; background: rgba(30,25,50,.34); }
-.adv-blacksmith-stall-title { color: #e9d5ff; font-size: .86rem; font-weight: 700; margin-bottom: 10px; }
-.adv-blacksmith-page .adv-blacksmith-slot { min-height: 240px; width: 100%; justify-content: flex-start; align-items: stretch; border-color: rgba(168,85,247,.35); background: #28213b; }
-.adv-blacksmith-page .adv-blacksmith-slot.selected { border-color: #c4b5fd; box-shadow: 0 0 0 1px #a78bfa, 0 4px 16px rgba(139,92,246,.2); background: #402a5c; }
-.adv-blacksmith-slot .adv-shop-slot-tag { color: #ddd6fe; background: rgba(168,85,247,.16); }
-.adv-blacksmith-art { height: 84px; display: flex; align-items: center; justify-content: center; }
-.adv-blacksmith-art .adv-shop-slot-icon { width: 60px; height: 60px; }
-.adv-blacksmith-slot .adv-shop-slot-desc { min-height: 2.6em; }
-.adv-blacksmith-slot .adv-shop-slot-trade { margin-top: auto; padding-top: 8px; min-height: 32px; align-content: center; }
+.adv-shop-page .adv-blacksmith-stall, .adv-shop-page .adv-recycle-section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.adv-blacksmith-stall-title, .adv-shop-page .adv-recycle-title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font: 16px/1.4 var(--pixel-cn);
+  color: #dae0ff;
+  margin-bottom: 7px;
+}
+.adv-blacksmith-stall-title::after, .adv-recycle-title::after {
+  content: "";
+  height: 1px;
+  background: var(--ui-line);
+  flex: 1;
+}
+.adv-blacksmith-art { flex: none; }
+.adv-blacksmith-art .card-canvas { width: 42px !important; height: 61px !important; display: block; }
+.adv-shop-page .adv-recycle-slot { flex-direction: row; gap: 8px; padding: 5px 10px; border-radius: 0; }
+.adv-shop-page .adv-recycle-slot .adv-shop-slot-icon { width: 28px; height: 28px; }
+.adv-shop-page .adv-recycle-slot .adv-shop-slot-name { font-size: 14px; }
+
 .adv-scene-trophy-card-canvas { display: block; flex: 0 0 auto; width: auto; height: auto; }
 .adv-settle-trophy-row { align-items: center; }
 .adv-settle-trophy-row .adv-scene-trophy-card-canvas { margin-right: 3px; }
@@ -1158,9 +1168,6 @@
 
   /* Other map-page panels share the same single-column shell. Keep their
      cards readable on narrow screens as well, without changing desktop UI. */
-  .adv-shop-slots,
-  .adv-blacksmith-page .adv-shop-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-  .adv-shop-slot { min-height: 124px; padding: 9px 7px; }
   .adv-shop-page, .adv-reward-page { padding: 16px 12px; }
   .adv-settle-box { min-width: 0; width: 100%; }
 }
@@ -1172,8 +1179,6 @@
   .adv-room-icon { width: 60%; height: 60%; }
   .adv-cell.has-door-cost .adv-room-icon { width: 50%; height: 50%; }
   .adv-actions { grid-template-columns: 1fr; }
-  .adv-shop-slots,
-  .adv-blacksmith-page .adv-shop-slots { grid-template-columns: 1fr; }
 }
 
 .adv-buff-taunt { color: #fbbf24; background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.45); }
@@ -1254,27 +1259,20 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
   .adventure-wrap { gap: 8px; padding: 8px 8px max(12px, env(safe-area-inset-bottom)); }
   .adventure-header { padding: 8px 10px; }
   .adv-shop-page, .adv-blacksmith-page, .adv-reward-page { gap: 8px; padding: 10px; min-height: 0; }
-  .adv-shop-page .adv-shop-slots,
-  .adv-blacksmith-page .adv-shop-slots { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; flex: none; }
-  .adv-shop-page .adv-shop-slot,
-  .adv-blacksmith-page .adv-blacksmith-slot { min-height: 132px; padding: 7px 4px; gap: 4px; }
+  .adv-shop-slots { gap: 6px; }
+  .adv-shop-page .adv-shop-slot { min-height: 132px; padding: 8px 5px; gap: 7px; }
   .adv-shop-slot .adv-shop-slot-desc { display: none; }
   .adv-shop-slot-name { font-size: .76rem; overflow-wrap: anywhere; }
-  .adv-shop-slot-tag { font-size: .62rem; padding: 1px 5px; }
-  .adv-shop-slot-icon { width: 34px; height: 34px; }
-  .adv-blacksmith-stall { padding: 7px; margin: 0; }
+  .adv-shop-page .adv-shop-slot-tag { display: none; }
+  .adv-shop-slot-icon { width: 36px; height: 36px; }
   .adv-blacksmith-stall-title { margin-bottom: 6px; font-size: .78rem; }
-  .adv-blacksmith-slot .adv-blacksmith-art { height: 62px; min-height: 62px; }
-  .adv-blacksmith-art .adv-shop-slot-icon { width: 44px; height: 44px; }
-  .adv-blacksmith-art .card-canvas { width: 40px !important; height: 58px !important; }
-  .adv-blacksmith-slot .adv-shop-slot-trade { gap: 5px; padding-top: 6px; min-height: 28px; }
   .adv-mobile-offer-description { display: block; padding: 8px; min-height: 44px; font-size: .78rem; line-height: 1.5; color: #ddd6fe; background: #211a36; border-radius: 8px; overflow-wrap: anywhere; }
   .adv-shop-page-hint { font-size: .68rem; line-height: 1.4; }
   .adv-shop-page-actions { position: sticky; bottom: 0; z-index: 20; margin-top: 0; padding: 8px 0 max(8px, env(safe-area-inset-bottom)); background: #161c30; border-top: 1px solid #8b72ac66; display: flex; flex-wrap: wrap; gap: 5px; }
   .adv-shop-page-actions .adv-btn { flex: 1 1 auto; min-height: 44px; padding: 7px; font-size: .75rem; }
   .adv-recycle-section { margin-top: 0; padding-top: 8px; }
   .adv-recycle-list { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
-  .adv-recycle-slot { flex: 0 0 94px; min-height: 80px; padding: 6px; }
+  .adv-recycle-slot { flex: none; min-height: 42px; }
   .adv-inventory-toggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; margin-top: 6px; padding: 6px 8px; border: 1px solid #a78bfa66; border-radius: 8px; color: #ddd6fe; background: #302541; font: inherit; font-size: .78rem; text-align: left; }
   .adv-inventory-toggle[aria-expanded="false"] + .adv-inventory-content { display: none; }
   .adv-inventory-toggle[aria-expanded="true"] span { transform: rotate(180deg); }
@@ -1286,21 +1284,17 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
   .adv-settle-sidebar { height: 112px; max-height: 20dvh; padding: 8px 0 0; }
   .adv-sidebar-title { font-size: .8rem; padding-bottom: 4px; margin-bottom: 6px; }
 }
-@media (max-width: 350px) {
-  .adv-shop-page .adv-shop-slots,
-  .adv-blacksmith-page .adv-shop-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 
 /* The shopkeeper and smith share the NPC portrait frame. */
-.adv-shop-page-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; width: 100%; }
+.adv-shop-page-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; }
 .adv-shop-page-top .adv-shopkeeper-header { flex: 1 1 auto; min-width: 0; }
-.adv-shop-page-leave { flex: 0 0 auto; align-self: flex-start; min-height: 40px; white-space: nowrap; }
+.adv-shop-page-leave { flex: 0 0 auto; min-height: 40px; white-space: nowrap; }
 .adv-shopkeeper-header { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.adv-shopkeeper-portrait { width: 80px; height: 80px; flex: 0 0 80px; object-fit: contain; image-rendering: pixelated; border: 1px solid rgba(196,181,253,.38); border-radius: 12px; background: rgba(30,25,50,.7); }
+.adv-shopkeeper-portrait { width: 56px; height: 56px; flex: 0 0 56px; object-fit: contain; image-rendering: pixelated; border: 1px solid rgba(196,181,253,.38); border-radius: 12px; background: rgba(30,25,50,.7); }
 .adv-shopkeeper-heading { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .adv-shopkeeper-name { font-size: .78rem; color: #c4b5fd; }
 @media (max-width: 760px) {
-  .adv-shopkeeper-portrait { width: 64px; height: 64px; flex-basis: 64px; border-radius: 10px; }
+  .adv-shopkeeper-portrait { width: 48px; height: 48px; flex-basis: 48px; border-radius: 10px; }
   .adv-shopkeeper-header { gap: 8px; }
   .adv-shopkeeper-heading { gap: 3px; }
   .adv-shop-page-leave { min-height: 44px; padding: 7px 10px; font-size: .75rem; }
@@ -1356,20 +1350,7 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
 .adv-shop-page-title, .adv-reward-page-title, .adv-shop-slot-price,
 .adv-gold-price-count, .adv-shop-slot-trade-text { color: var(--ui-gold); }
 .adv-shopkeeper-portrait { background: var(--ui-raised); border-color: var(--ui-border); }
-.adv-shop-slot {
-  background: var(--ui-surface); border: 1px solid var(--ui-border);
-  border-radius: 12px; padding: 16px 12px; gap: 8px; box-shadow: none;
-}
-.adv-shop-slot:hover { border-color: #a88bc6; }
-.adv-shop-slot.selected { background: var(--ui-selected); border-color: var(--ui-focus); box-shadow: 0 0 0 1px var(--ui-focus); }
-.adv-shop-slot.empty { background: #211c28; color: var(--text-soft); }
-.adv-shop-slot-name { color: var(--text-main); font-size: .9rem; }
-.adv-shop-slot-desc { color: var(--text-muted); font-size: .8rem; line-height: 1.6; }
-.adv-shop-slot-tag { background: var(--ui-raised); color: var(--text-muted); font-size: .7rem; padding: 3px 8px; border-radius: 6px; }
-.adv-shop-slot-hint, .adv-shop-slot-trade-empty { color: var(--text-soft); font-size: .75rem; }
-.adv-shop-slot-trade { border-color: var(--ui-line); }
-.adv-shop-slot-trade-text { font-size: .75rem; }
-.adv-shop-slot-icon { width: 48px; height: 48px; }
+.adv-shop-slot-hint { color: var(--text-soft); font-size: .75rem; }
 .adv-reward-page .adv-settle-rewards, .adv-recycle-section, .adv-merchant-product {
   background: var(--ui-surface); border-color: var(--ui-line);
 }
@@ -1385,7 +1366,7 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
 .adv-btn:disabled, .adv-shop-page-actions .adv-btn:disabled {
   background: var(--ui-disabled); border-color: var(--ui-line); color: #afa2bd; opacity: 1;
 }
-.adv-slot-actions .adv-btn { min-height: 44px; font-size: .78rem; }
+
 .adv-btn:focus-visible, .adv-shop-slot-body:focus-visible, .adv-settle-sidebar:focus-visible {
   outline: 2px solid var(--ui-focus); outline-offset: 3px;
 }
@@ -1404,17 +1385,35 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
 .adv-cell.current { animation: none; box-shadow: none; }
 .adv-cell.current::before { border-color: var(--ui-focus); filter: none; }
 @media (max-width: 640px) {
-  .adv-shop-slot { padding: 12px 10px; }
-  .adv-shop-slot-desc { font-size: .78rem; }
-  .adv-shop-slot-icon { width: 40px; height: 40px; }
+  .adv-shop-slot-icon { width: 36px; height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .adv-btn, .adv-shop-slot, .adv-cell { transition: none; }
 }
 
 .adv-action-hint { padding: 4px 10px; color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
-@media (max-width: 960px) {
-  .adv-shop-page .adv-shop-slots, .adv-blacksmith-page .adv-shop-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .adv-slot-actions .adv-btn { padding-inline: 4px; }
+@container (max-width: 570px) {
+  .adv-shop-page:not(.adv-blacksmith-page) .adv-shop-slots { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adv-shop-page .adv-blacksmith-slots { gap: 6px; }
+  .adv-blacksmith-page .adv-blacksmith-slot { padding-inline: 4px; }
+  .adv-offer-heading { flex-direction: column; justify-content: center; gap: 4px; text-align: center; }
+  .adv-shop-slot-trade { justify-content: center; gap: 5px; }
+  .adv-shop-page .adv-shop-slot-name { font-size: 15px; }
+  .adv-shop-page .adv-slot-actions .adv-btn { gap: 4px; padding-inline: 2px; min-height: 42px; font-size: 14px; }
+  .adv-shop-page .adv-slot-actions .adv-slot-refresh { flex-basis: 35%; }
+  .adv-blacksmith-page .adv-slot-actions { gap: 4px; }
+}
+@container (max-width: 395px) {
+  .adv-blacksmith-page .adv-slot-actions { flex-direction: column; }
+  .adv-blacksmith-page .adv-slot-actions .adv-slot-refresh { flex: auto; }
+  .adv-blacksmith-page .adv-shop-slot-name { font-size: 14px; }
+  .adv-shop-slot-trade { gap: 4px; }
+  .adv-trade-cost-icon { width: 15px; height: 15px; }
+}
+@container (max-width: 312px) {
+  .adv-slot-actions { flex-direction: column; }
+  .adv-shop-page .adv-slot-actions .adv-slot-refresh { flex: auto; }
+  .adv-shop-page-top { gap: 5px; }
+  .adv-shop-page .adv-shop-page-leave { padding-inline: 6px; font-size: 14px; }
 }
 .adv-settle-box #adv-settle-claim:disabled { background: var(--ui-disabled); color: #afa2bd; }
