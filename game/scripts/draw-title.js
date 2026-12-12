@@ -1,38 +1,7 @@
 /* 用 node game/scripts/draw-title.js 重绘标题画面。静态页面只读取 PNG。 */
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
-const zlib = require('node:zlib');
-const W = 480, H = 270;
-const pixels = Buffer.alloc(W * H * 3);
-let seed = 12333;
-function rand(n) {
-  seed = seed * 16807 % 2147483647;
-  return Math.floor(seed / 2147483647 * n);
-}
-function mix(a, b, t) {
-  const blend = shift => Math.round(((a >> shift) & 255) * (1 - t) + ((b >> shift) & 255) * t);
-  return blend(16) << 16 | blend(8) << 8 | blend(0);
-}
-function dot(x, y, color) {
-  x = Math.floor(x);
-  y = Math.floor(y);
-  if (x < 0 || x >= W || y < 0 || y >= H) return;
-  pixels.writeUIntBE(color, (y * W + x) * 3, 3);
-}
-function box(x, y, w, h, color) {
-  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) dot(x + i, y + j, color);
-}
-function oval(x, y, rx, ry, color) {
-  for (let i = -ry; i <= ry; i++) {
-    const span = Math.round(rx * Math.sqrt(1 - (i / ry) ** 2));
-    box(x - span, y + i, 2 * span + 1, 1, color);
-  }
-}
-function stroke(x, y, dx, dy, color) {
-  const n = Math.max(Math.abs(dx), Math.abs(dy), 1);
-  for (let i = 0; i <= n; i++) dot(x + i * dx / n, y + i * dy / n, color);
-}
+const { W, H, rand, mix, dot, box, oval, stroke, cloud, pine, tower, save } =
+  require('./pixel-art').createCanvas(12333);
 
 // 夜幕、流星与月海。暖光只沿地平线和月亮周围扩散。
 const sky = [0x141538, 0x252456, 0x404085, 0x7355a3, 0xc571ae, 0xfb938d, 0xffca89, 0xffebae];
@@ -64,17 +33,6 @@ oval(338, 80, 38, 38, 0xfff4c1);
 for (let i = 0; i < 58; i++) {
   const x = rand(64) - 32, y = rand(64) - 32;
   if (x*x + y*y < 1030 && (x < -8 || y > 0)) oval(338+x, 81+y, 1+rand(5), 1+rand(3), 0xffebaf);
-}
-function cloud(x, y, size, base, lit) {
-  for (let i = 0; i < size; i++) {
-    const dx = rand(size * 4) - size * 2;
-    const r = Math.ceil((size * 2 - Math.abs(dx)) * (3 + rand(6)) / 27) + 1;
-    const top = y - rand(r);
-    oval(x + dx, top - 1, r * 2, r, lit);
-    oval(x + dx, top, r * 2 + 1, r, base);
-  }
-  box(x - size * 3, y + 2, size * 5, 2, base);
-  box(x - size * 3 - 6, y + 6, size * 2, 1, lit);
 }
 for (const [x, y, size] of [[42,68,29],[212,89,17],[267,74,11],[458,77,24],[407,89,12]]) {
   cloud(x, y, size, 0x8755a3, 0xde7ead);
@@ -110,15 +68,6 @@ for (let y = 178; y < 242; y++) {
     box(x, y, rand(11) + 1, 1, shine ? mix(0xffde96, 0xeb76a3, t) : mix(tile, 0x7f64ae, rand(8) / 10));
   }
 }
-function pine(x, y, h, dark, light) {
-  box(x, y-h, 1, h, dark);
-  for (let j = 2; j < h - 1; j++) {
-    const w = Math.floor((j / 5 + 1) * (0.54 + (j % 6) / 10));
-    box(x - w, y-h+j, w*2 + 1, 1, dark);
-    if (rand(3)) box(x-w, y-h+j, rand(w+1), 1, light);
-    if (rand(2)) dot(x+w+1, y-h+j+1, dark);
-  }
-}
 for (let x = 0; x < W; x++) {
   const bank = 178 + Math.abs(x - 315) * 0.29 + 2 * Math.sin(x * 0.12) + rand(2);
   box(x, 175, 1, bank - 175, 0x393666);
@@ -127,48 +76,6 @@ for (let x = 0; x < W; x++) {
 
 // 山城。分面屋顶、砖墙、垛口和窗口分层绘制。
 const ink = 0x191939;
-function tower(x, y, w, h, roof, flag) {
-  const l = x - w, top = y - h;
-  box(l, top, w*2+1, h, ink);
-  box(l+1, top+1, w*2-1, h-1, 0x463568);
-  box(l+1, top+1, w-1, h-1, 0x805486);
-  box(l, top+1, 1, h-1, 0xffac88);
-  for (let i = 0; i < h; i++) {
-    box(l + rand(w*2-1), top + rand(h), 2, 1, rand(2) ? 0x563872 : 0x674579);
-  }
-  for (let j = top + 4; j < y-4; j += 10) {
-    for (let i = l+2; i <= x+w-3; i+=5) {
-      box(i, j, 3, 5, ink);
-      dot(i+1, j-1, ink);
-      if (rand(4)) {
-        box(i+1, j, 1, 4, 0xffaa58);
-        box(i+1, j+1, 1, 2, 0xffed9d);
-      }
-    }
-    box(l, j+6, w*2+1, 1, 0x332656);
-  }
-  if (roof) {
-    for (let j = 0; j <= roof; j++) {
-      const a = Math.round((w+3) * Math.pow(j/roof, 1.4));
-      box(x-a, top-roof+j, a*2+1, 1, ink);
-      box(x-a, top-roof+j, a, 1, 0x603e7d);
-      if (a > 1) dot(x-a, top-roof+j, 0xff9873);
-    }
-    box(x-w-3, top+1, w*2+7, 2, ink);
-  } else {
-    for (let i = l; i <= x+w; i+=4) box(i, top-3, 2, 4, 0x463568);
-  }
-  if (flag) {
-    const fy = top - roof - 11;
-    box(x, fy, 1, 13, ink);
-    dot(x, fy-1, 0xffde78);
-    for (let i = 1; i < 16; i++) {
-      const yy = fy + Math.round(Math.sin(i/2.6)*1.5);
-      box(x+i, yy, 1, i < 9 ? 6 : 6 - (i-9)*0.7, 0xc32f58);
-      box(x+i, yy, 1, 2, 0xff754a);
-    }
-  }
-}
 tower(363, 141, 7, 39, 23);
 tower(388, 139, 5, 42, 21);
 tower(375, 138, 9, 51, 28, true);
@@ -314,26 +221,4 @@ box(313, 213, 1, 2, 0x824049);
 oval(311, 222, 4, 3, navy);
 oval(311, 221, 3, 2, white);
 
-// 写入标准 RGB PNG，避免给静态站点增加运行时依赖。
-function uint(value) {
-  const bytes = Buffer.alloc(4);
-  bytes.writeUInt32BE(value >>> 0);
-  return bytes;
-}
-function chunk(type, data) {
-  const body = Buffer.concat([Buffer.from(type), data]);
-  let crc = -1;
-  for (const byte of body) {
-    crc ^= byte;
-    for (let i = 0; i < 8; i++) crc = (crc >>> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
-  }
-  return Buffer.concat([uint(data.length), body, uint(~crc)]);
-}
-const lines = Buffer.alloc((W*3+1)*H);
-for (let y = 0; y < H; y++) pixels.copy(lines, y*(W*3+1)+1, y*W*3, (y+1)*W*3);
-fs.writeFileSync(path.join(__dirname, '../backgrounds/Trail.png'), Buffer.concat([
-  Buffer.from('89504e470d0a1a0a','hex'),
-  chunk('IHDR', Buffer.concat([uint(W), uint(H), Buffer.from([8,2,0,0,0])])),
-  chunk('IDAT', zlib.deflateSync(lines)),
-  chunk('IEND', Buffer.alloc(0))
-]));
+save('Trail');

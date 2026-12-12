@@ -240,6 +240,7 @@ close()
 | `adventure/js/battle/adventure_battle_session.js` | `sessionStorage` 战斗快照边界；引擎不直接访问 storage |
 | `adventure/js/save/adventure_save.js` | 地图存档（localStorage），与战斗快照生命周期分离 |
 | `adventure/js/ui/adventure_ui.js` | 冒险状态协调、动作处理、存档和战斗交接 |
+| `scripts/pixel-art.js`、`scripts/draw-adventure.js`、`scripts/draw-title.js` | 离线绘制场景与标题。浏览器只加载 `backgrounds/` 中的静态 PNG，绘制脚本不加入页面清单 |
 | `adventure/js/ui/adventure_ui_map_view.js` | 地图/标题渲染；地图以纯投影数据输入，交互属性由控制器委派 |
 | `adventure/js/ui/adventure_ui_panels.js` | 侧栏、背包、商店、铁匠铺、奖励和弃置页的渲染方法 |
 | `adventure/js/ui/adventure_ui_glitch.js` / `adventure_ui_sacrifice.js` | 故障房与献祭房的界面流程 |

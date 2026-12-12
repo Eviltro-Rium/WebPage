@@ -87,8 +87,11 @@ node game/scripts/check.js --all
 
 单机、冒险与在线入口都在基础样式和模式专属样式之后加载 `game/css/pixel-ui.css`。在这里调整蓝紫色面板、金色主操作、按键反馈和键盘焦点。可用手牌使用固定描边，选中后抬起并切换为金框。冒险地图用青色角标标出当前位置，金色边框标出可前往的房间。修改共享样式后同步更新三个入口的缓存参数。
 
+- 判定牌翻开后，`game/js/ui/events.js` 的 `judgmentReadTime` 单独计算说明停留时间。前 8 个非空白字符使用基础时长，普通播放为 1.6～5.5 秒，快速播放（含联机批量加速）为 1.35～3.8 秒。说明随牌面自动换行，换牌时清空上次说明，判定结束仍由 `judgmentEnd` 收牌。调整布局时用熔岩蛞蝓的双牌判定检查窄屏显示。
 - 标题和按钮使用本地 Silkscreen 与 Fusion Pixel 中文字体，长段说明使用系统字体。字体及其 OFL 许可放在 `game/css/fonts/`。中文字体来自 `@fontsource/fusion-pixel-12px-proportional-sc@5.3.1`。
 - 标题背景直接读取 `game/backgrounds/Trail.png`。调整构图时修改 `game/scripts/draw-title.js`，从仓库根目录运行 `node game/scripts/draw-title.js` 重新生成 480 × 270 像素的图片。页面运行时无需构建或联网。
+- 冒险场景与标题共用 `game/scripts/pixel-art.js` 的绘制工具。在根目录运行 `node game/scripts/draw-adventure.js` 可重新生成 `game/backgrounds/` 下的 Castle、Forest、Desert、Frozen_Ocean、Volcano 五张 PNG。调整共用绘制工具后应同时复核标题与场景。
+- `AdventureUI._updateBackground(scene)` 仅在场景改变时切换图片。地图和战斗共用 `#castle-bg`，居中裁切，像素化放大并叠加暗色遮罩。更新图片时同步更新该方法中的图片版本和 `adventure.html` 的脚本版本。
 - 窄屏主菜单将风景放在操作区上方。检查战斗布局时同时查看单对手和双对手的牌背、操作栏及手牌横向滚动，保留卡牌与房间图标的原有语义色。
 - 角色技能按钮使用原生 📖，与菜单按钮共用 44 × 44 像素的点击区域。冒险页在宽度不超过 1280 像素时为两个按钮预留标题栏空间，避免遮住地图。
 - 战斗飘字由 `game/js/ui/feedback.js` 挂在目标血条下，每个目标最多同时显示六条。多条反馈按内容高度排列，双对手分列显示。开启减少动态效果时保留文字，计时结束后再移除。

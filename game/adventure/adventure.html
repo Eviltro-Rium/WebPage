@@ -7,12 +7,13 @@
     <title>地牢冒险 · Furry Trial</title>
     <link rel="icon" href="../../favicon-ryan.webp" type="image/webp">
     <link rel="apple-touch-icon" href="../../favicon-ryan.webp">
-    <link rel="stylesheet" href="../css/game.css?v=20261212-pixel-feedback">
+    <link rel="stylesheet" href="../css/game.css?v=20261212-judgment-read">
     <link rel="stylesheet" href="css/adventure.css?v=20261117-settle-trophy-sidebar">
     <style>
         /* Keep the initial/test screens on the shared game-home background.
            Adventure scene artwork is assigned only when a real map starts. */
-        #castle-bg { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; background: var(--bg-gradient); display: none; transition: background 0.6s ease; }
+        #castle-bg { position: fixed; inset: 0; z-index: 0; background: var(--bg-gradient); display: none; image-rendering: pixelated; transition: background 0.6s ease; }
+        #castle-bg::after { content: ""; position: absolute; inset: 0; background: #10132e30; }
         #adventure-container, #game-container { position: relative; z-index: 1; }
 
     </style>
@@ -103,8 +104,8 @@
     <script src="../js/ui/render/adventure_bar.js?v=20261115-opponent-dialog"></script>
     <script src="../js/ui/render/zone_render.js?v=20261211-d12-settlement"></script>
     <script src="../js/ui/feedback.js?v=20261212-pixel-feedback"></script>
-    <script src="../js/ui/renderer.js?v=20261211-pixel-polish"></script>
-    <script src="../js/ui/events.js?v=20261211-d12-settlement"></script>
+    <script src="../js/ui/renderer.js?v=20261212-judgment-read"></script>
+    <script src="../js/ui/events.js?v=20261212-judgment-read"></script>
     <script src="../js/ui/controls.js?v=20261128-foresee"></script>
     <script src="../js/ui/mode_1v2.js?v=20261128-judgment-only"></script>
     <script src="../js/ui/mode_lord.js?v=20261128-judgment-only"></script>
@@ -145,7 +146,7 @@
     <script src="js/ui/card_render.js?v=20261101-overall-repair"></script>
     <script src="js/battle/adventure_battle_session.js?v=20261211-d12-settlement"></script>
     <script src="js/battle/adventure_battle_controller.js?v=20261211-d12-settlement"></script>
-    <script src="js/ui/adventure_ui.js?v=20261118-trophy-pack-cap"></script>
+    <script src="js/ui/adventure_ui.js?v=20261212-pixel-scenes"></script>
     <script src="js/ui/adventure_ui_map_view.js?v=20261102-map-branches"></script>
     <script src="js/ui/adventure_ui_panels.js?v=20261118-trophy-pack-cap"></script>
     <script src="js/ui/adventure_ui_sacrifice.js?v=20261101-overall-repair"></script>

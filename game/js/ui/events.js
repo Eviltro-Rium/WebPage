@@ -19,6 +19,12 @@
         return (tag ? '[' + tag + ']' : '') + '❤️' + amt;
     };
     const scorchKeep = (evt) => !!(evt && (evt.scorch || /炙热\]?不消退/.test(String(evt.desc || ''))));
+    // 判定说明需和牌面一起读，加速播放时也保留独立的阅读时间。
+    const judgmentReadTime = (text, fast) => {
+        const length = Array.from(String(text).replace(/[\s\uFE0F]/g, '')).length;
+        const extra = Math.max(0, length - 8);
+        return fast ? Math.min(3800, 1350 + extra * 85) : Math.min(5500, 1600 + extra * 120);
+    };
 
     Object.assign(GameUI.prototype, {
 _handAdditionCount(evt, who) {
@@ -496,9 +502,8 @@ async _playTrophyDropAnimation(names, onArrive) {
 
 async _playEvents(events, fast = false) {
     const runtime = global.FurryGame && global.FurryGame.CombatRuntime;
-    const wait = ms => runtime
-        ? runtime.wait((fast || this._onlineAnimationFast) ? Math.max(60, Math.round(ms * 0.22)) : ms)
-        : new Promise(resolve => setTimeout(resolve, (fast || this._onlineAnimationFast) ? Math.max(60, Math.round(ms * 0.22)) : ms));
+    const pause = ms => runtime ? runtime.wait(ms) : new Promise(resolve => setTimeout(resolve, ms));
+    const wait = ms => pause((fast || this._onlineAnimationFast) ? Math.max(60, Math.round(ms * 0.22)) : ms);
     const orderedEvents = [];
     for (const evt of this._animationOrder(events)) {
         const previous = orderedEvents[orderedEvents.length - 1];
@@ -671,14 +676,15 @@ async _playEvents(events, fast = false) {
             }
             const revealCards = (evt.cards && evt.cards.length) ? evt.cards : [evt.card];
             await this._playRevealAnimation(revealCards, evt.fromOwner || evt.who, evt.from, evt.handIndex);
-            this._showZoneDesc('reveal-desc', evt.desc || '判定');
+            const desc = evt.desc || '判定';
+            this._showZoneDesc('reveal-desc', desc);
             // The judged card already left (or joined) the hand in state; keep
             // not-yet-flown draws masked so they never pop in early.
             if (evt.who === 'player' || evt.from === 'deck') {
                 const revealMask = typeof this._pendingDrawMask === 'function' ? this._pendingDrawMask('player') : 0;
                 this._renderPlayerHand({ hideTrailing: revealMask });
             }
-            await wait(1200);
+            await pause(judgmentReadTime(desc, fast || this._onlineAnimationFast));
         } else if (evt.type === 'diceRoll' && Number.isFinite(Number(evt.value))) {
             const value = Number(evt.value);
             const isLoot = evt.purpose === 'trophyDrop';

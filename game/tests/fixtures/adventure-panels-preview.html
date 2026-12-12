@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="../css/game.css?v=20261030-mobile-compact-2"><link rel="stylesheet" href="css/adventure.css?v=20261030-shopkeeper-header"></head>
 <body><nav style="padding:12px;text-align:center"><button id="preview-shop">商店预览</button> <button id="preview-blacksmith">铁匠铺预览</button></nav><div id="panels"></div>
 <script src="../js/ui/render/runtime.js"></script><script src="js/content/registry.js"></script><script src="js/content/currency.js"></script><script src="js/content/room.js"></script><script src="js/items/item_defs.js"></script><script src="js/deck/adventure_deck.js"></script><script src="../js/ui/card_style.js"></script>
-<script src="js/ui/adventure_ui.js?v=20261030-mobile-compact-2"></script><script src="js/ui/adventure_ui_map_view.js"></script><script src="js/ui/adventure_ui_panels.js?v=20261030-shopkeeper-header"></script><script src="js/ui/adventure_ui_views.js"></script>
+<script src="js/ui/adventure_ui.js?v=20261212-pixel-scenes"></script><script src="js/ui/adventure_ui_map_view.js"></script><script src="js/ui/adventure_ui_panels.js?v=20261030-shopkeeper-header"></script><script src="js/ui/adventure_ui_views.js"></script>
 <script>
 window.AdventurePhase=Object.fromEntries(['MAP','SHOP','BLACKSMITH','REWARD','COMBAT','PLAYER_PLAY','PLAYER_DEFEND','NPC_TURN','CLEAR','GAME_OVER'].map(name=>[name,'ADVENTURE_'+name]));
 const definition=name=>{const item=AdventureRegistry.getItem(name);return {...item,beastCost:item.beastTradeCost||[]};};

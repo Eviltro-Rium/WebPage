@@ -23,6 +23,7 @@
 | 冒险特殊房间页（故障、献祭） | [故障 UI](game/adventure/js/ui/adventure_ui_glitch.js)、[献祭 UI](game/adventure/js/ui/adventure_ui_sacrifice.js) | 规则分别在 [glitch.js](game/adventure/js/engine/glitch.js)、[sacrifice.js](game/adventure/js/engine/sacrifice.js) |
 | 战斗 UI、动画和弹窗 | [渲染模块](game/js/ui/render/)、[事件播放](game/js/ui/events.js)、[弹窗](game/js/ui/dialogs.js) | [对战样式](game/css/game.css)、[RENDER_PERFORMANCE.md](game/docs/reference/RENDER_PERFORMANCE.md)；对手选牌等测 [dialog-ui.test.js](game/tests/dialog-ui.test.js) |
 | 在线对战、观战席、重连或视角同步 | [对战会话](game/online_game/online_match.js)、[P2P 适配](game/online_game/p2p_adapter.js) | [观战席规则](game/docs/online/spectator_plan.md)、[房间席位与路由](game/online_game/signaling/worker.js)、[在线对战检查](game/tests/online-match.test.js) |
+| 游戏标题与冒险背景 | [像素绘制工具](game/scripts/pixel-art.js)、[标题](game/scripts/draw-title.js)、[冒险场景](game/scripts/draw-adventure.js) | [渲染与 UI 维护](game/docs/reference/RENDER_PERFORMANCE.md)；场景切换见 `AdventureUI._updateBackground`，离线绘制脚本不加入浏览器清单 |
 | 个人网站导航、主题或背景 | [共享页面壳](site-shell.html)、[导航](js/site-navigation.js)、[3D 背景](js/hill-background.js)、[公共样式](styles.css) | [首页维护说明](docs/homepage.md)；个人网站和游戏有独立入口 |
 
 ### 按需阅读的规则文档

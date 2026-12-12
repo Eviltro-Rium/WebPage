@@ -442,7 +442,7 @@
       const name = map[scene] || 'Castle';
       if (this._currentBg === name) return;
       this._currentBg = name;
-      bg.style.background = `url('../backgrounds/${name}.webp') center/cover no-repeat`;
+      bg.style.background = `url('../backgrounds/${name}.png?v=20261212-pixel-scenes') center/cover no-repeat`;
     }
 
     _appendLog(msg) {

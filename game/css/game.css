@@ -866,73 +866,12 @@ body {
     overflow: visible;
     transition: opacity 0.2s ease;
 }
-.zone-desc .desc-text,
-.reveal-desc .desc-text {
+.zone-desc .desc-text {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
     text-align: center;
-}
-.zone-desc-toggle {
-    position: absolute;
-    top: 50%;
-    right: 0;
-    transform: translateY(-50%);
-    width: 18px;
-    height: 28px;
-    padding: 0;
-    display: inline-grid;
-    place-items: center;
-    border: 1px solid rgba(226, 232, 240, 0.55);
-    border-radius: 8px 2px 2px 8px;
-    background: rgba(15, 23, 42, 0.82);
-    color: #e2e8f0;
-    font: 700 11px/1 sans-serif;
-    letter-spacing: -0.04em;
-    cursor: pointer;
-    z-index: 3;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.zone-desc-toggle:hover {
-    background: rgba(30, 41, 59, 0.95);
-    border-color: rgba(248, 250, 252, 0.75);
-    color: #fff;
-}
-.zone-desc-toggle:active { background: rgba(51, 65, 85, 0.98); }
-.zone-desc-toggle:focus-visible {
-    outline: 2px solid rgba(148, 163, 184, 0.9);
-    outline-offset: 1px;
-}
-.zone-desc.is-expanded .zone-desc-toggle,
-.reveal-desc.is-expanded .zone-desc-toggle {
-    background: rgba(51, 65, 85, 0.98);
-    border-color: rgba(248, 250, 252, 0.8);
-    color: #fff;
-}
-.zone-desc.is-expanded,
-.reveal-desc.is-expanded {
-    position: absolute;
-    left: 4px;
-    right: 4px;
-    bottom: 4px;
-    height: auto;
-    min-height: 28px;
-    max-height: 150px;
-    padding: 6px 22px 6px 6px;
-    background: rgba(15, 23, 42, 0.96);
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    border-radius: 6px;
-    z-index: 20;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-    overflow-y: auto;
-}
-.zone-desc.is-expanded .desc-text,
-.reveal-desc.is-expanded .desc-text {
-    display: block;
-    -webkit-line-clamp: unset;
-    overflow: visible;
 }
 .attack-zone .zone-desc {
     color: #fff1f2;
@@ -979,18 +918,18 @@ body {
     text-align: center;
 }
 .reveal-desc {
-    position: relative;
-    font-size: 0.7rem; font-weight: 600; text-align: center;
-    flex: 0 0 28px;
-    height: 28px;
-    min-height: 28px;
-    max-height: 28px;
-    padding: 2px 20px 2px 4px;
-    line-height: 1.2;
+    font-size: .875rem; font-weight: 600; text-align: center;
+    line-height: 1.35;
     white-space: normal;
-    overflow: visible;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
     color: #fef9c3;
     text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+}
+
+.reveal-clause {
+    display: inline-block;
+    max-width: 100%;
 }
 
 .hp-section {
@@ -2257,7 +2196,7 @@ body.combat-sheet-open::after {
         max-height: 158px;
     }
 
-    /* 移动端：进区卡牌保持紧凑，描述仍可通过区域按钮拉出。 */
+    /* 移动端：进区卡牌保持紧凑。 */
     .play-zone-row {
         width: 100%;
     }
@@ -2281,7 +2220,6 @@ body.combat-sheet-open::after {
         font-size: 0.78rem;
         padding: 4px 6px;
     }
-    .zone-desc-toggle { display: none; }
 
     /* 移动端：缩小手牌与进区卡牌 */
     .player-hand-zone .card-canvas {
@@ -3809,10 +3747,11 @@ body.combat-sheet-open #controls .ctrl-btn { cursor: not-allowed; }
     #game-screen .ai-area { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 120px 82px; gap: 4px; margin-bottom: 3px; }
     #game-screen .attack-zone { grid-column: 1; grid-row: 2; }
     #game-screen .defend-zone { grid-column: 2; grid-row: 2; }
-    #game-screen .reveal-zone { grid-column: 1; grid-row: 3; }
-    #game-screen .discard-zone { grid-column: 2; grid-row: 3; }
+    /* 弃牌库顶只放一张牌，其余宽度留给判定牌和说明。 */
+    #game-screen .reveal-zone { grid-column: 1 / -1; grid-row: 3; width: auto; margin-right: 82px; }
+    #game-screen .discard-zone { grid-column: 2; grid-row: 3; width: 76px; justify-self: end; }
     #game-screen .attack-zone, #game-screen .defend-zone { height: 120px; min-height: 120px; max-height: 120px; padding: 4px; grid-template-columns: 40px minmax(0, 1fr); column-gap: 3px; }
-    #game-screen .reveal-zone, #game-screen .discard-zone { height: 82px; min-height: 82px; max-height: 82px; padding: 3px; }
+    #game-screen .reveal-zone, #game-screen .discard-zone { height: auto; min-height: 82px; max-height: none; padding: 3px; }
     #game-screen .reveal-card-area, #game-screen .discard-card-area { min-height: 0; flex: 1; gap: 4px; }
     #game-screen .reveal-card-area .card-canvas, #game-screen .discard-card-area .card-canvas { width: 34px !important; height: 48px !important; flex-basis: 34px; }
     #game-screen .zone-cards > .card-canvas { width: 40px !important; height: 57px !important; flex-basis: 40px; }
@@ -3849,10 +3788,12 @@ body.combat-sheet-open #controls .ctrl-btn { cursor: not-allowed; }
     #game-screen .hp-section > .hp-bar-outer { flex: 1 1 80px; min-width: 64px; }
     #game-screen .hp-section > .buff-icons { flex-wrap: wrap; max-width: 110px; }
     #game-screen .npc-hp-section > .buff-icons { max-width: none; }
-    #game-screen .reveal-zone { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 14px minmax(0, 1fr); gap: 2px; }
+    #game-screen .reveal-zone { display: grid; grid-template-columns: 76px minmax(0, 1fr); grid-template-rows: 14px auto; align-items: center; gap: 2px; }
     #game-screen .reveal-zone > .zone-title { grid-column: 1 / -1; margin: 0; }
     #game-screen .reveal-card-area { height: 54px; max-height: 54px; grid-row: 2; }
-    #game-screen .reveal-desc { height: auto; min-height: 0; max-height: 54px; grid-row: 2; overflow-y: auto; font-size: .65rem; padding: 0; margin: 0; }
+    #game-screen .reveal-card-area:has(.d12-die) { grid-column: 1 / -1; }
+    #game-screen .reveal-desc { grid-row: 2; font-size: .8125rem; padding: 0 4px; }
+    #game-screen .reveal-desc:empty { display: none; }
     #game-screen .discard-card-area { height: 54px; min-height: 0; max-height: 54px; }
 }
 
@@ -3951,7 +3892,6 @@ body.combat-sheet-open #controls .ctrl-btn { cursor: not-allowed; }
 #game-screen .zone-title { font-size: .76rem; letter-spacing: .03em; text-shadow: none; }
 #game-screen :is(.attack-zone, .defend-zone) { padding: 10px; column-gap: 10px; }
 #game-screen .zone-desc { font-size: .9rem; line-height: 1.55; color: #edf3f8; }
-#game-screen .reveal-desc { font-size: .78rem; line-height: 1.45; }
 #game-screen .player-hand-zone { padding: 8px 10px; margin-top: 4px; }
 #game-screen .player-hand-zone > .zone-title { text-align: left; color: #c2d1de; }
 #game-screen .player-hand-layout { flex-direction: row; align-items: stretch; gap: 10px; }
@@ -3979,6 +3919,26 @@ body.combat-sheet-open #controls .ctrl-btn { cursor: not-allowed; }
   #game-screen .ai-hand-row { min-width: 0; overflow-x: auto; }
   #game-screen .discard-zone { height: 162px; min-height: 162px; max-height: 162px; display: flex; flex-direction: column; }
   #game-screen .discard-card-area { flex: 1; min-height: 0; max-height: none; }
+  /* 长说明优先占用牌面下方的留白，空间不足时等比缩小判定牌。 */
+  #game-screen .reveal-zone:has(.reveal-desc:not(:empty)) {
+    display: grid;
+    grid-template-rows: auto minmax(48px, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    max-height: none;
+    height: auto;
+  }
+  #game-screen .reveal-zone:has(.reveal-desc:not(:empty)) .reveal-card-area {
+    contain: size;
+    height: 100%;
+    min-height: 0;
+    align-self: center;
+  }
+  #game-screen .reveal-zone:has(.reveal-desc:not(:empty)) .card-canvas {
+    width: auto !important;
+    height: 100% !important;
+    max-height: 86px;
+    flex: 0 1 auto;
+  }
 }
 @media (max-width: 768px) {
   #game-screen.active { padding: 4px 0 12px; }
@@ -3991,11 +3951,10 @@ body.combat-sheet-open #controls .ctrl-btn { cursor: not-allowed; }
   #game-screen .npc-hp-section { grid-template-columns: 42px minmax(0, 1fr) auto; }
   #game-screen .hp-avatar, #game-screen .npc-avatar { width: 42px; height: 42px; }
   #game-screen .npc-passive { font-size: .72rem; line-height: 1.4; }
-  #game-screen .ai-area { gap: 6px; grid-template-rows: auto 130px 82px; }
+  #game-screen .ai-area { gap: 6px; grid-template-rows: auto 130px minmax(82px, auto); }
   #game-screen :is(.attack-zone, .defend-zone) { height: 130px; min-height: 130px; max-height: 130px; padding: 6px; column-gap: 5px; }
   #game-screen .zone-desc { font-size: .78rem; line-height: 1.5; }
   #game-screen .zone-title { font-size: .72rem; }
-  #game-screen .reveal-desc { font-size: .72rem; }
   #game-screen .player-hand-zone { padding: 6px; }
   #game-screen .player-hand-layout { gap: 6px; }
   #game-screen #player-hand { padding: 10px 3px; }

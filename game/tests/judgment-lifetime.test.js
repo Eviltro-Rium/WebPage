@@ -125,14 +125,18 @@ test('UI leaves cards during defense, then hurt feedback precedes a single match
  assert.deepEqual(calls,['hurt','exit:'+c.uid]);assert.equal(w.document.querySelectorAll('#reveal-cards canvas').length,0);
  dom.window.close();
 });
-test('judgment text appears only on a card reveal and clears when the card leaves', async () => {
- const {ui,w,dom}=uiHarness(),c=Card.number('RED',3);
+function judgmentTextHarness(){
+ const {ui,w,dom}=uiHarness();
  const desc=w.document.getElementById('reveal-desc');
  delete ui._showZoneDesc;
  w.parseSegments=text=>text;
  w.appendParsedSegments=(node,text)=>{node.textContent=text;};
  ui._playRevealAnimation=async cards=>ui._paintJudgmentCards(cards);
  ui._renderPlayerHand=()=>{};
+ return {ui,w,dom,desc};
+}
+test('judgment text appears only on a card reveal and clears when the card leaves', async () => {
+ const {ui,dom,desc}=judgmentTextHarness(),c=Card.number('RED',3);
  try {
   ui._showZoneDesc('reveal-desc','无牌提示');
   assert.equal(desc.textContent,'');
@@ -140,6 +144,36 @@ test('judgment text appears only on a card reveal and clears when the card leave
   assert.equal(desc.textContent,'翻牌判定');
   await ui._finishJudgmentAnimation({cards:[c],moves:[]});
   assert.equal(desc.textContent,'');
+ } finally { dom.window.close(); }
+});
+test('judgment reading time scales with visible text even during fast and online playback', async () => {
+ const {ui,w,dom,desc}=judgmentTextHarness();
+ const cards=[Card.number('RED',5),Card.number('BLUE',2)];
+ const short='翻牌判定',long='熔岩蛞蝓牌库判定：怪物 红5（5） / 玩家 蓝2（2）；牌留在各自牌库顶';
+ const holds=[];
+ w.FurryGame.CombatRuntime.wait=async ms=>{
+  assert.equal(w.document.querySelectorAll('#reveal-cards .revealed-card').length,2);
+  assert.equal(desc.querySelector('button'),null);
+  if (desc.textContent===long) {
+   assert.deepEqual(Array.from(desc.querySelectorAll('.reveal-clause'),el=>el.textContent),
+    ['熔岩蛞蝓牌库判定：','怪物 红5（5） / ','玩家 蓝2（2）；','牌留在各自牌库顶']);
+  }
+  holds.push([desc.textContent,ms]);
+ };
+ const reveal=text=>({type:'reveal',cards,from:'deck',desc:text});
+ try {
+  await ui._playEvents([reveal(short),reveal(long),reveal(long.repeat(3))]);
+  assert.deepEqual(holds[0],[short,1600]);
+  assert.equal(holds[1][0],long);
+  assert.ok(holds[1][1]>holds[0][1] && holds[1][1]<5500);
+  assert.deepEqual(holds[2],[long.repeat(3),5500]);
+  holds.length=0;
+  await ui._playEvents([reveal(short),reveal(long)],true);
+  assert.deepEqual(holds[0],[short,1350]);
+  assert.ok(holds[1][1]>holds[0][1] && holds[1][1]<=3800);
+  ui.state.isOnline=true;
+  await ui._playEvents(Array.from({length:6},()=>reveal(long)));
+  assert.deepEqual(holds[2],holds[1]);
  } finally { dom.window.close(); }
 });
 test('judgment discards of the same pile fly together, one card per move',async()=>{

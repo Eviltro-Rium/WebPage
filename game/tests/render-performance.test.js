@@ -39,6 +39,29 @@ test('currency changes patch text, not images, and duplicate item slots keep dis
   dom.patchMarkup(host,'<span><img src="gold.webp">6</span><button data-render-key="x:0" disabled><img src="x.webp"></button><button data-render-key="x:1"><img src="x.webp"></button>');
   assert.deepEqual([...host.querySelectorAll('img')],images);assert.equal(host.querySelector('span').textContent,'6');assert.ok(host.querySelector('button').disabled);
 });
+test('冒险场景切换使用本地像素画，同一场景不重复设置背景', t => {
+  const env = setup(t, '<div id="castle-bg"></div>');
+  if (!env) return;
+  const { w, load } = env;
+  load('adventure/js/ui/adventure_ui.js');
+  const ui = Object.create(w.AdventureUI.prototype);
+  const bg = w.document.getElementById('castle-bg');
+  const observer = new w.MutationObserver(() => {});
+  observer.observe(bg, { attributes: true, attributeFilter: ['style'] });
+  const scenes = { castle: 'Castle', forest: 'Forest', desert: 'Desert', ocean: 'Frozen_Ocean', volcano: 'Volcano' };
+  for (const [scene, name] of Object.entries(scenes)) {
+    ui._updateBackground(scene);
+    assert.ok(bg.style.backgroundImage.includes('../backgrounds/' + name + '.png'), scene);
+    const png = fs.readFileSync(path.join(root, 'backgrounds', name + '.png'));
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [480, 270]);
+    observer.takeRecords();
+    ui._updateBackground(scene);
+    assert.equal(observer.takeRecords().length, 0);
+  }
+  ui._updateBackground();
+  assert.ok(bg.style.backgroundImage.includes('Castle.png'));
+  observer.disconnect();
+});
 test('full map/page composition preserves loaded image nodes',t=>{
   const env=setup(t,'<div id="host"><img src="room.webp"><img src="room.webp"></div>');if(!env)return;const {w}=env,host=w.document.getElementById('host');
   const images=[...host.querySelectorAll('img')];w.FurryGame.RenderDOM.replacePreservingImages(host,'<section><img src="room.webp"><span><img src="room.webp"></span></section>');

@@ -18,40 +18,22 @@ _showZoneDesc(id, desc) {
         this._hideZoneDesc(id);
         return;
     }
-    const segs = parseSegments(desc, '');
     el.innerHTML = '';
-    el.classList.remove('is-expanded');
     const text = document.createElement('span');
     text.className = 'desc-text';
-    appendParsedSegments(text, segs);
-    el.appendChild(text);
-    const plain = String(desc || '');
-    const sideBySide = id === 'atk-desc' || id === 'def-desc';
-    const needsToggle = !sideBySide && plain.length > 12;
-    if (needsToggle) {
-        const toggle = document.createElement('button');
-        toggle.type = 'button';
-        toggle.className = 'zone-desc-toggle';
-        toggle.textContent = '‹';
-        toggle.title = '展开完整说明';
-        toggle.setAttribute('aria-label', '展开完整说明');
-        toggle.setAttribute('aria-expanded', 'false');
-        toggle.addEventListener('click', (event) => {
-            event.stopPropagation();
-            const expanded = el.classList.toggle('is-expanded');
-            toggle.textContent = expanded ? '›' : '‹';
-            toggle.title = expanded ? '收起说明' : '展开完整说明';
-            toggle.setAttribute('aria-label', toggle.title);
-            toggle.setAttribute('aria-expanded', expanded ? 'true' : 'false');
-        });
-        el.appendChild(toggle);
-        uiFrame(() => {
-            if (!el.isConnected || el.classList.contains('is-expanded')) return;
-            if (text.scrollHeight <= text.clientHeight + 1 && plain.length <= 28) {
-                toggle.remove();
-            }
-        });
+    // 判定比较中的双方名称和点数尽量放在同一行，长分句仍可自行换行。
+    if (id === 'reveal-desc') {
+        const clauses = String(desc || '').match(/.+?(?:[：；，。]| \/ |$)/gs) || [];
+        for (const clause of clauses) {
+            const part = document.createElement('span');
+            part.className = 'reveal-clause';
+            appendParsedSegments(part, parseSegments(clause, ''));
+            text.appendChild(part);
+        }
+    } else {
+        appendParsedSegments(text, parseSegments(desc, ''));
     }
+    el.appendChild(text);
 },
 
 _showCardSkillDesc(id, card, owner, isDefend) {
@@ -92,10 +74,7 @@ _adventureSkillDescOpts(owner, card) {
 
 _hideZoneDesc(id) {
     const el = document.getElementById(id);
-    if (el) {
-        el.textContent = '';
-        el.classList.remove('is-expanded');
-    }
+    if (el) el.textContent = '';
 },
 
 _drawDeckIcon(count) {
@@ -540,6 +519,7 @@ async _playRevealAnimation(cardOrCards, fromOwner, fromSource, handIndex = -1) {
     const multi = cards.length > 1;
     const cw = multi ? 52 : 60;
     const ch = multi ? 74 : 86;
+    this._hideZoneDesc('reveal-desc');
     const to = toEl.getBoundingClientRect();
     const from = fromEl.getBoundingClientRect();
     const gap = 4;
