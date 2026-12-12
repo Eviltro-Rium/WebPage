@@ -27,6 +27,61 @@
     };
 
     Object.assign(GameUI.prototype, {
+// 只记录当前视角实际播放的公开事件，不读取牌堆、抽牌内容或待决策信息。
+_recordCombatEvent(evt) {
+    const list = this._battleLog;
+    if (!list || !list.isConnected) return;
+    const s = this.state;
+    const name = key => {
+        if (key === 'player') return '你';
+        const prefix = s.is1v2 ? (key === 'ai2' ? 'Ⅱ ' : 'Ⅰ ') : '';
+        return prefix + (this._fighterLabel(s[key]?.name) || '对手');
+    };
+    const publicCard = card => {
+        if (!card) return '';
+        const color = global.CardStyle?.COLOR_SHORT[card.color] || '';
+        return card.isItemCard ? cardLabel(card) : color + (card.value ?? '');
+    };
+    let kind, message;
+    switch (evt.type) {
+    case 'aiPlay': case 'playerPlay': case 'aiDefend': case 'defend': {
+        const ai = evt.type === 'aiPlay' || evt.type === 'aiDefend';
+        kind = evt.type === 'aiPlay' || evt.type === 'playerPlay' ? '进攻' : '防御';
+        const who = ai ? (evt.who || 'ai') : 'player';
+        message = name(who) + (evt.card ? '打出' + publicCard(evt.card) : '进行' + kind);
+        break;
+    }
+    case 'reveal':
+        kind = '判定';
+        message = evt.desc || '翻牌';
+        const faces = (evt.cards?.length ? evt.cards : [evt.card]).map(publicCard);
+        if (!faces.every(face => message.includes(face))) message += '　' + faces.join(' / ');
+        break;
+    case 'diceRoll': case 'dualDice': case 'lordDice':
+        kind = '掷骰';
+        message = evt.desc || '掷出 ' + (evt.value ?? evt.roll);
+        break;
+    case 'hurt': case 'heal': case 'buff': case 'burnSettle': case 'poisonSettle':
+    case 'bleedSettle': case 'buffSettle': case 'bombExplode': {
+        if (evt.type === 'heal' && !(evt.amount > 0)) return;
+        const target = name(this._eventTarget(evt));
+        kind = evt.type === 'heal' ? '恢复' : evt.type === 'hurt' ? '伤害' : '状态';
+        if (evt.type === 'hurt' && evt.amount > 0) message = target + '受到 ' + evt.amount + ' 点伤害';
+        else if (evt.type === 'heal' && evt.amount > 0) message = target + '恢复 ' + evt.amount + ' 点生命';
+        else if (evt.desc) message = target + '　' + evt.desc;
+        break;
+    }
+    default: return;
+    }
+    if (!message) return;
+    const entry = document.createElement('li');
+    const label = document.createElement('small');
+    label.textContent = '回合 ' + (s.turn || 1) + '　' + kind;
+    entry.append(label, message);
+    list.prepend(entry);
+    if (list.children.length > 60) list.lastElementChild.remove();
+},
+
 _handAdditionCount(evt, who) {
     if (!evt) return 0;
     if (evt.type === 'draw' && evt.who === who) return Math.max(0, Number(evt.count) || 1);
@@ -501,6 +556,7 @@ async _playTrophyDropAnimation(names, onArrive) {
 },
 
 async _playEvents(events, fast = false) {
+    this._renderCardPreview?.(null);
     const runtime = global.FurryGame && global.FurryGame.CombatRuntime;
     const pause = ms => runtime ? runtime.wait(ms) : new Promise(resolve => setTimeout(resolve, ms));
     const wait = ms => pause((fast || this._onlineAnimationFast) ? Math.max(60, Math.round(ms * 0.22)) : ms);
@@ -549,6 +605,7 @@ async _playEvents(events, fast = false) {
     this._eventPlaybackDepth = (this._eventPlaybackDepth || 0) + 1;
     try { for (const evt of orderedEvents) {
         try {
+          if (evt.type !== 'reveal') this._recordCombatEvent(evt);
           if (evt.type === 'aiPlay') {
             this._lastAnimatedAIDefenseKey = null;
             // Some older/bridge states omitted the card payload even though
@@ -678,6 +735,7 @@ async _playEvents(events, fast = false) {
             await this._playRevealAnimation(revealCards, evt.fromOwner || evt.who, evt.from, evt.handIndex);
             const desc = evt.desc || '判定';
             this._showZoneDesc('reveal-desc', desc);
+            this._recordCombatEvent(evt);
             // The judged card already left (or joined) the hand in state; keep
             // not-yet-flown draws masked so they never pop in early.
             if (evt.who === 'player' || evt.from === 'deck') {

@@ -69,6 +69,80 @@ test('classic entry boots and renders the restored combat controls', async t => 
   assert.match(w.document.querySelector('#player-avatar').getAttribute('src'), /avatars\/RedFlag\.webp$/);
 });
 
+test('选牌只预览合法行动，格挡估算使用角色公式，取消后桌面不留牌', async t => {
+  const { w, context } = await boot(t, 'index.html');
+  const ui = vm.runInContext('ui', context);
+  ui.state = {
+    player: { name: 'Ryan' }, ai: { name: 'Leon' }, phase: 'PLAYER_DEFEND',
+    playerHand: [w.FurryGame.Card.number('BLUE', 1)], selectedCard: 0, legalHand: [true],
+    pendingAttack: { damage: 5 }
+  };
+  ui._buildGameScreen();
+  const original = JSON.stringify(ui.state);
+  ui._renderControls();
+  const preview = w.document.querySelector('.defend-zone .card-preview');
+  assert.match(preview.textContent, /预计格挡 3 点/);
+  assert.ok(preview.querySelector('canvas'));
+  assert.equal(w.document.querySelector('#def-cards canvas'), null);
+  assert.equal(JSON.stringify(ui.state), original);
+  for (const change of [{ selectedCard: -1 }, { legalHand: [false] }, { needColorChoice: true },
+    { pendingBlackPlay: { mode: 'defend' } }, { onlineCanAct: false }, { defCard: ui.state.playerHand[0] }]) {
+    ui.state = { ...JSON.parse(original), ...change };
+    ui._renderControls();
+    assert.ok(preview.hidden);
+  }
+  ui.state = { ...JSON.parse(original), phase: 'PLAYER_PLAY', isOnline: true, onlineCanAct: true };
+  ui._renderControls();
+  assert.ok(w.document.querySelector('.attack-zone .card-preview:not([hidden]) canvas'));
+});
+
+test('战斗记录只保留已播放的公开事件，切换对局后清空', async t => {
+  const { w, context } = await boot(t, 'index.html');
+  const ui = vm.runInContext('ui', context);
+  ui.state = { player: { name: 'Ryan' }, ai: { name: 'AI Leon' }, turn: 6 };
+  ui._buildGameScreen();
+  const list = w.document.querySelector('.battle-log ol');
+  ui._recordCombatEvent({ type: 'draw', who: 'ai', desc: '对手私有手牌' });
+  ui._recordCombatEvent({ type: 'desc', desc: '不应展示的提示' });
+  assert.equal(list.children.length, 0);
+  ui._recordCombatEvent({ type: 'aiPlay', who: 'ai', card: w.FurryGame.Card.number('BLUE', 4) });
+  ui._recordCombatEvent({ type: 'reveal', card: w.FurryGame.Card.number('RED', 5), desc: '翻牌判定' });
+  assert.match(list.textContent, /红5.*Leon打出蓝4/);
+  for (let i = 1; i <= 65; i++) ui._recordCombatEvent({ type: 'hurt', target: 'player', amount: i });
+  assert.equal(list.children.length, 60);
+  assert.match(list.firstChild.textContent, /你受到 65 点伤害/);
+  const dialog = w.document.querySelector('.history-dialog');
+  dialog.showModal = () => { dialog.open = true; };
+  w.document.querySelector('.hud-side-tools .history-btn').click();
+  assert.ok(dialog.open);
+  assert.equal(dialog.querySelector('ol').textContent, list.textContent);
+  ui._buildGameScreen();
+  assert.equal(w.document.querySelector('.battle-log ol').children.length, 0);
+});
+
+test('双雄和领主共用角色与手牌布局，目标切换和冒险道具折叠保持独立', async t => {
+  const { w, context } = await boot(t, 'index.html');
+  const ui = vm.runInContext('ui', context);
+  for (const isLord of [false, true]) {
+    ui.state = { is1v2: true, isLord, isAdventure: true, player: { name: 'Ryan' }, attackTarget: 'ai2' };
+    ui._buildGameScreen1v2();
+    assert.ok(w.document.querySelector(isLord ? '#lord-turn-hint' : '#dual-dice-inline'));
+    for (const target of ['ai2', 'ai']) {
+      ui.state.attackTarget = target;
+      ui._updateAttackerIndicator('player');
+      assert.equal(w.document.querySelector('.selected-target .ai-hand-row').id, target + '-hand');
+    }
+    ui._syncAdventureActionLayout(ui.state);
+    const bag = w.document.querySelector('details.adventure-inventory-panel');
+    bag.open = false;
+    ui._syncAdventureActionLayout(ui.state);
+    assert.equal(bag.open, false);
+    ui._syncAdventureActionLayout({ ...ui.state, phase: 'ATTACK_MOD_CHOICE' });
+    assert.ok(bag.open);
+    assert.ok(bag.querySelector('#adventure-item-bar'));
+  }
+});
+
 test('adventure entry boots, starts an embedded map and renders the new sacrifice room', async t => {
   const { w } = await boot(t, 'adventure/adventure.html');
   const picks = w.document.querySelectorAll('.adv-char-pick');

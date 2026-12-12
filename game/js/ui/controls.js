@@ -88,6 +88,7 @@ _renderControls() {
     const canAct = s.onlineCanAct !== false;
     const hasCard = s.selectedCard >= 0 || s.selectedReserveIndex != null;
     const selectedCard = s.selectedReserveIndex != null ? (s.reserveCards || [])[s.selectedReserveIndex] : (hasCard && s.playerHand ? s.playerHand[s.selectedCard] : null);
+    this._renderCardPreview?.(selectedCard);
     const hasNumberCard = !!(selectedCard && selectedCard.isNumberCard);
     const hasDiscardCards = (s.selectedCards || []).length > 0;
 
@@ -237,8 +238,8 @@ _renderControls() {
         }
     } else if (phase === 'TARGET_CHOICE' && canAct) {
         html += `<span class="ctrl-hint">选择攻击目标</span>`;
-        if (s.ai && s.ai.alive) html += `<button class="ctrl-btn btn-play" id="btn-target-0">${s.ai.name}</button>`;
-        if (s.ai2 && s.ai2.alive) html += `<button class="ctrl-btn btn-play" id="btn-target-1">${s.ai2.name}</button>`;
+        if (s.ai && s.ai.alive) html += `<button class="ctrl-btn btn-play" id="btn-target-0">Ⅰ ${this._fighterLabel(s.ai.name)}</button>`;
+        if (s.ai2 && s.ai2.alive) html += `<button class="ctrl-btn btn-play" id="btn-target-1">Ⅱ ${this._fighterLabel(s.ai2.name)}</button>`;
     } else if (phase === 'GUARD_CHOICE' && canAct) {
         html += `<span class="ctrl-hint">请选择要消耗的守护层数</span>`;
     } else if (phase === 'GAME_OVER') {

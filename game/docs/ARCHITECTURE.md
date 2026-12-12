@@ -290,14 +290,14 @@ close()
 - `hand_discard_picker.js`：统一手牌弃牌选择器（Vixraps、失温、超限、克拉肯、道具弃牌）。
 - `render/runtime.js`：稳定图片 DOM、图标入退场生命周期、共用动画 RAF 调度。
 - `render/home_screen.js`：模式和角色选择页。
-- `render/combat_screen.js`：战斗 DOM 骨架和标题/参与者区域。
-- `render/zone_render.js`：进攻、防御、判定、弃牌库顶区域。
+- `render/combat_screen.js`：各模式共享的战斗布局、参与者区域与记录窗口。
+- `render/zone_render.js`：进攻、防御、判定、弃牌库顶及独立的选牌预览。
 - `render/hand_render.js`：手牌、合法高亮、悬停说明、双击出牌。
 - `render/status_render.js`：状态图标和触发闪烁。
 - `render/adventure_bar.js`：冒险货币、道具、配饰和牌堆信息。
 - `render/particles.js`：背景粒子和性能受控的动画层。
-- `renderer.js`：卡牌飞行、弃牌/抽牌/交换牌动画、区域说明展开收回。
-- `events.js`：`CombatEvent` 播放和事件去重。
+- `renderer.js`：卡牌飞行、弃牌/抽牌/交换牌动画和区域说明。
+- `events.js`：`CombatEvent` 播放、事件去重与本场公开事件记录。
 - `feedback.js`：飘字、受伤闪烁、命中反馈。
 - `controls.js`：按钮、对话框动作、冒险道具和在线结算按钮。
 - `mode_1v2.js` / `mode_lord.js`：多目标 UI 组合，不承载战斗规则。

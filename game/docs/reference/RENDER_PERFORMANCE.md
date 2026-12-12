@@ -93,6 +93,14 @@ node game/scripts/check.js --all
 - 冒险场景与标题共用 `game/scripts/pixel-art.js` 的绘制工具。在根目录运行 `node game/scripts/draw-adventure.js` 可重新生成 `game/backgrounds/` 下的 Castle、Forest、Desert、Frozen_Ocean、Volcano 五张 PNG。调整共用绘制工具后应同时复核标题与场景。
 - `AdventureUI._updateBackground(scene)` 仅在场景改变时切换图片。地图和战斗共用 `#castle-bg`，居中裁切，像素化放大并叠加暗色遮罩。更新图片时同步更新该方法中的图片版本和 `adventure.html` 的脚本版本。
 - 窄屏主菜单将风景放在操作区上方。检查战斗布局时同时查看单对手和双对手的牌背、操作栏及手牌横向滚动，保留卡牌与房间图标的原有语义色。
+
+### 战斗布局和回看
+
+- `render/combat_screen.js` 的 `_buildGameScreen(dual)` 统一生成单挑、双雄、领主、冒险和在线战场。双对手保留独立的角色、手牌与目标标识。弃牌库顶移到顶部，抽牌、出牌与判定仍使用原来的节点作为动画落点。空判定区也要保留可测量的尺寸。
+- `pixel-ui.css` 在宽屏上将判定和记录放到右侧，960px 及以下将判定移到攻防区下方，顶部显示记录入口。冒险的道具、配饰、货币可以折叠，进入攻击强化选择时自动展开。
+- `controls.js` 根据当前选牌调用 `_renderCardPreview`，预览只用本方可见手牌或储备牌，独立于已出牌节点。技能文案与悬停说明共用解析器。仅在角色提供纯函数 `damageAfterDefense` 且已知来袭伤害时估算格挡。选色、弃牌及结算中不显示预览。
+- `events.js` 在播放时记录本视角的攻防、判定、骰子、伤害、恢复和状态事件。每场最多保留最近 60 条，打开记录窗口时复制当时内容，避免阅读时被新记录推走。记录不写入存档，不通过网络额外传输，重新构建战场时清空。观战沿用只读视图。
+- 验证入口为 `game/tests/entrypoint-smoke.test.js` 和 `game/tests/dialog-ui.test.js`。手工检查手机宽度、长判定、双目标切换、冒险道具折叠及牌面飞行动画。
 - 角色技能按钮使用原生 📖，与菜单按钮共用 44 × 44 像素的点击区域。冒险页在宽度不超过 1280 像素时为两个按钮预留标题栏空间，避免遮住地图。
 - 战斗飘字由 `game/js/ui/feedback.js` 挂在目标血条下，每个目标最多同时显示六条。多条反馈按内容高度排列，双对手分列显示。开启减少动态效果时保留文字，计时结束后再移除。
 - `resolveDefenseSkill` 按实际层数差补发状态提示。批量清除事件的 `removed` 已包含的状态不再逐项提示。回归检查见 `status-clear-float.test.js` 与 `ui-feedback.test.js`。

@@ -306,7 +306,7 @@ test('challenge PurifyCrystal opens a choice for self and the current opponent, 
   const {dom,w,dialogs}=setup();
   try{
    w.eval('window.GameUI=class {}; window.PHASE_NAMES={PURIFY_CRYSTAL_CHOICE:"净化水晶"};');
-   for (const file of ['render/adventure_bar.js','mode_1v2.js']) w.eval(fs.readFileSync(path.join(__dirname,'../js/ui',file),'utf8'));
+   for (const file of ['render/combat_screen.js','render/adventure_bar.js','mode_1v2.js']) w.eval(fs.readFileSync(path.join(__dirname,'../js/ui',file),'utf8'));
    const ui=new w.GameUI();ui.dialogs=dialogs;ui.gameScreen=w.document.createElement('main');w.document.body.append(ui.gameScreen);
    for(const method of ['_drawDeckIcon','_updateHpBar','_updateBuffs','_updateAvatar','_updateAttackerIndicator','_renderPlayerHand','_renderAIHand1v2','_renderDiscardTop','_renderZones','_renderReveal','_renderDiceControl','_renderControls','_updateAdventureInfo','_renderAdventureItemBar'])ui[method]=()=>{};
    ui._handRenderingLocked=()=>false;

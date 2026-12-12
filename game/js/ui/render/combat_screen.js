@@ -7,83 +7,117 @@
         return;
     }
     Object.assign(GameUI.prototype, {
-        _buildGameScreen() {
+        _buildGameScreen(dual = false) {
             const s = this.state || {};
-            const sceneLabels = { castle: '城堡', desert: '沙漠', forest: '森林', ocean: '冻洋', volcano: '火山' };
-            const sceneName = sceneLabels[s.adventureScene] || '';
-            const stageNum = s.adventureStage || s.stage || 1;
-            const titleText = s.isOnline ? 'Furry Trial · 在线对决' : s.isAdventure ? 'Furry Trial 冒险' : 'Furry Battle';
-            let html = `
-                <h1 class="game-title">${titleText}</h1>
+            const screen = this.gameScreen;
+            const watch = screen.classList.contains('watch-screen');
+            const title = s.isOnline ? '在线对决' : s.isAdventure ? '冒险' : s.isLord ? '领主' : dual ? '双雄' : '';
+            const fighter = (key, label) => `
+                <div class="hp-section ${key === 'ai2' ? 'ai2-hp-section' : ''}" id="${key}-hp-section">
+                    <img class="hp-avatar" id="${key}-avatar" alt="">
+                    <span class="hp-name" id="${key}-name">${label}</span>
+                    <span class="attacker-indicator">进攻方</span>
+                    <span class="defender-indicator">防守方</span>
+                    <div class="hp-bar-outer"><div class="hp-bar-inner" id="${key}-hp-bar"></div>
+                        <span class="hp-text" id="${key}-hp-text"></span></div>
+                    <div class="buff-icons" id="${key}-buffs"></div>
+                    ${key === 'player' ? '<div class="player-passive"></div>' : `
+                    <div class="ai-hands-stack"><div class="ai-hand-zone" data-owner="${key}">
+                        <div class="zone-title">${label}</div><div class="ai-hand-row" id="${key}-hand"></div>
+                    </div></div>`}
+                </div>`;
+            const zone = (kind, id, label, empty) => `
+                <div class="${kind}-zone">
+                    <div class="zone-title">${label}</div>
+                    <div class="zone-cards" id="${id}-cards"><span>${empty}</span></div>
+                    <div class="zone-desc" id="${id}-desc"></div>
+                    <div class="card-preview" hidden></div>
+                </div>`;
+            screen.innerHTML = `
                 <div class="top-bar">
+                    <h1 class="game-title">Furry Trial ${title}</h1>
+                    <span class="turn-info" id="turn-info">回合 1</span>
+                    <span class="phase-info" id="phase-info">出牌阶段</span>
                     <div class="deck-area" id="deck-area">
                         <canvas id="deck-icon" width="40" height="52"></canvas>
-                        <span class="deck-info" id="deck-info">牌堆: 0 | 弃牌库: 0</span>
+                        <span class="deck-info" id="deck-info">牌堆 0</span>
                     </div>
+                    <div class="discard-zone" title="弃牌库顶"><div class="discard-card-area" id="discard-top"></div></div>
                     <div class="npc-deck-info" id="npc-deck-info" style="display:none"></div>
-                    <span class="phase-info" id="phase-info">出牌阶段</span>
-                    <span class="turn-info" id="turn-info">回合 1</span>
                     <div class="hud-side-tools">
-                        <button class="menu-btn" id="menu-btn" type="button" aria-label="菜单">☰</button>
+                        <button type="button" class="history-btn" aria-label="战斗记录">记录</button>
                         <button class="skill-book-btn" id="skill-book-btn" type="button" aria-label="角色技能" title="角色技能">📖</button>
+                        <button class="menu-btn" id="menu-btn" type="button" aria-label="菜单">☰</button>
                     </div>
                 </div>
-                <div class="hp-section" id="ai-hp-section">
-                    <span class="attacker-indicator">进攻方</span>
-                    <span class="defender-indicator">防守方</span>
-                    <img class="hp-avatar" id="ai-avatar" src="" alt="">
-                    <span class="hp-name" id="ai-name">AI</span>
-                    <div class="hp-bar-outer"><div class="hp-bar-inner" id="ai-hp-bar" style="width:100%"></div>
-                    <span class="hp-text" id="ai-hp-text">100/100</span></div>
-                    <div class="buff-icons" id="ai-buffs"></div>
-                </div>
-                <div class="ai-area">
-                    <div class="ai-hands-stack">
-                        <div class="ai-hand-zone" data-owner="ai">
-                            <div class="zone-title">对手I</div>
-                            <div class="ai-hand-row" id="ai-hand"></div>
+                <div class="battle-layout">
+                    <div class="battle-field">
+                        <div class="opponents${dual ? ' dual' : ''}">
+                            ${fighter('ai', dual ? '对手I' : '对手')}
+                            ${dual ? fighter('ai2', '对手II') : ''}
                         </div>
-                        <div class="ai-hand-zone" data-owner="ai2" hidden>
-                            <div class="zone-title">对手II</div>
-                            <div class="ai-hand-row" id="ai2-hand"></div>
+                        <div class="ai-area">
+                            <div class="play-zone"><div class="play-zone-row">
+                                ${zone('attack', 'atk', '进攻', '等待出牌')}
+                                ${zone('defend', 'def', '防御', '等待防御')}
+                            </div></div>
                         </div>
+                        ${s.isLord ? '<div class="lord-turn-hint" id="lord-turn-hint" style="display:none"></div>' : dual ? `
+                        <div class="dual-dice-inline" id="dual-dice-inline" style="display:none">
+                            <div class="lord-dice-label">骰子索敌</div>
+                            <div class="lord-dice" id="dual-dice-num">?</div>
+                            <div class="lord-dice-result" id="dual-dice-result"></div>
+                        </div>` : ''}
+                        ${fighter('player', '你')}
+                        <div class="error-hint" id="error-hint"></div>
+                        <div class="adventure-info-bar" id="adventure-info-bar" style="display:none"></div>
+                        <div class="adventure-item-bar" id="adventure-item-bar" style="display:none"></div>
+                        <div class="player-hand-zone"><div class="zone-title">你的手牌</div>
+                            <div class="player-hand-layout">
+                                <div class="hand-row" id="player-hand"></div>
+                                <div class="reserve-zone" id="player-reserve" hidden></div>
+                            </div>
+                        </div>
+                        <div class="controls" id="controls"></div>
+                        <div class="action-desc" id="action-desc"></div>
                     </div>
-
-                    <div class="play-zone"><div class="play-zone-row">
-                        <div class="attack-zone"><div class="zone-title">进攻</div>
-                            <div class="zone-cards" id="atk-cards"><span style="color:rgba(255,255,255,0.5);font-size:0.7rem">等待出牌</span></div>
-                            <div class="zone-desc" id="atk-desc"></div></div>
-                        <div class="defend-zone"><div class="zone-title">防御</div>
-                            <div class="zone-cards" id="def-cards"><span style="color:rgba(255,255,255,0.5);font-size:0.7rem">等待防御</span></div>
-                            <div class="zone-desc" id="def-desc"></div></div>
-                    </div></div>
-                    <div class="reveal-zone"><div class="zone-title">判定</div>
-                        <div class="reveal-card-area" id="reveal-cards"></div>
-                        <div class="reveal-desc" id="reveal-desc"></div></div>
-                    <div class="discard-zone"><div class="zone-title">弃牌库顶</div>
-                        <div class="discard-card-area" id="discard-top"></div></div>
-                </div>
-                <div class="hp-section" id="player-hp-section">
-                    <span class="attacker-indicator">进攻方</span>
-                    <span class="defender-indicator">防守方</span>
-                    <img class="hp-avatar" id="player-avatar" src="" alt="">
-                    <span class="hp-name" id="player-name">你</span>
-                    <div class="hp-bar-outer"><div class="hp-bar-inner" id="player-hp-bar" style="width:100%"></div>
-                    <span class="hp-text" id="player-hp-text">70/70</span></div>
-                    <div class="buff-icons" id="player-buffs"></div>
-                </div>
-                <div class="error-hint" id="error-hint"></div>
-                <div class="adventure-info-bar" id="adventure-info-bar" style="display:none"></div>
-                <div class="player-hand-zone"><div class="zone-title">你的手牌</div>
-                    <div class="player-hand-layout">
-                    <div class="hand-row" id="player-hand"></div>
-                    <div class="reserve-zone" id="player-reserve" hidden></div>
-                    </div></div>
-                <div class="adventure-item-bar" id="adventure-item-bar" style="display:none"></div>
-                <div class="action-desc" id="action-desc"></div>
-                <div class="controls" id="controls"></div>`;
-            this.gameScreen.innerHTML = html;
+                    <aside class="battle-side">
+                        <div class="reveal-zone">
+                            <div class="zone-title">判定</div>
+                            <div class="reveal-card-area" id="reveal-cards"></div>
+                            <div class="reveal-desc" id="reveal-desc"></div>
+                            <div class="round-info"></div>
+                        </div>
+                        ${watch ? '' : `
+                        <section class="battle-log">
+                            <div class="log-heading">战斗记录<button type="button" class="history-btn">查看全部</button></div>
+                            <ol></ol>
+                        </section>
+                        <dialog class="history-dialog" aria-label="战斗记录">
+                            <div class="log-heading">战斗记录 · 最近 60 条<form method="dialog"><button>关闭</button></form></div>
+                            <ol></ol>
+                        </dialog>`}
+                    </aside>
+                </div>`;
+            this._battleLog = screen.querySelector('.battle-log ol');
+            if (!watch) {
+                const dialog = screen.querySelector('.history-dialog');
+                screen.querySelectorAll('.history-btn').forEach(btn => btn.onclick = () => {
+                    dialog.querySelector('ol').replaceChildren(...Array.from(this._battleLog.children, entry => entry.cloneNode(true)));
+                    dialog.showModal();
+                    dialog.querySelector('ol').scrollTop = 0;
+                });
+                const passive = global.CharacterRegistry?.get(s.player?.name)?.passive;
+                if (passive) screen.querySelector('.player-passive').textContent = '被动　' + passive;
+            }
             if (typeof this._bindMenuButton === 'function') this._bindMenuButton();
+        },
+
+        _fighterLabel(name) {
+            const key = String(name || '').replace(/^AI\d*\s+/, '');
+            const registry = global.AdventureRegistry;
+            const npc = registry && (registry.getMonster(key) || registry.getBoss(key));
+            return npc?.kind || key;
         },
 
         updateDisplay() {
@@ -111,7 +145,7 @@
             this._updateBuffs('player', s.player);
             this._updateBuffs('ai', s.ai);
             const playerCharacter = this._combatDisplayName(s.player.name);
-            const opponentCharacter = this._combatDisplayName(s.ai.name);
+            const opponentCharacter = this._fighterLabel(s.ai.name);
             document.getElementById('player-name').textContent = s.isOnline && s.onlineNickname
                 ? `${s.onlineAvatar || ''} ${s.onlineNickname} · ${playerCharacter}` : playerCharacter;
             document.getElementById('ai-name').textContent = s.isOnline && s.onlineOpponentNickname

@@ -11,6 +11,48 @@
         return runtime ? runtime.schedule(null, fn, ms) : setTimeout(fn, ms);
     };
     Object.assign(GameUI.prototype, {
+        // 预览使用独立节点，不能作为已打出的牌参与飞行、弃牌或判定。
+        _renderCardPreview(card) {
+            const s = this.state;
+            const screen = this.gameScreen;
+            if (!screen || !screen.querySelector) return;
+            const defending = s.phase === 'PLAYER_DEFEND';
+            const allowed = card && (defending || s.phase === 'PLAYER_PLAY') && s.onlineCanAct !== false
+                && !s.pendingBlackPlay && !s.needColorChoice && !s.pendingDialog && !s.busy
+                && !this._isConsumingEvents
+                && !(defending ? s.defCard || s.unblockDefend : s.atkCard)
+                && (s.selectedReserveIndex != null || s.legalHand?.[s.selectedCard] !== false);
+            const preview = allowed && screen.querySelector((defending ? '.defend-zone' : '.attack-zone') + ' .card-preview');
+            for (const node of screen.querySelectorAll('.card-preview:not([hidden])')) {
+                if (node === preview) continue;
+                node.hidden = true;
+                node.replaceChildren();
+                delete node.dataset.key;
+            }
+            if (!preview) return;
+            const who = card.borrowedMonsterName || this._combatDisplayName(s.player.name);
+            const options = s.isAdventure ? this._adventureSkillDescOpts('player', card) : null;
+            const skill = this._resolveHandSkillDesc(who, card, defending, options);
+            // 只预估角色已有的纯减伤公式，不在 UI 里模拟出牌或预判随机效果。
+            const incoming = s.pendingAttack?.damage ?? s.pendingDefenseDamage;
+            const character = global.CharacterRegistry?.get(who);
+            const remaining = defending && incoming > 0 && card.isNumberCard
+                ? character?.damageAfterDefense?.(card.value, incoming, s.player) : null;
+            const estimate = Number.isFinite(remaining) && remaining < incoming
+                ? '预计格挡 ' + (incoming - remaining) + ' 点' : '效果预览';
+            const key = JSON.stringify([card, skill, estimate]);
+            if (preview.dataset.key === key) return;
+            const text = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = estimate;
+            text.appendChild(title);
+            appendParsedSegments(text, parseSegments(skill || '无额外效果', ''));
+            const [w, h] = currentZoneCardSize();
+            preview.replaceChildren(renderCard(card, w, h, false), text);
+            preview.dataset.key = key;
+            preview.hidden = false;
+        },
+
         _renderDiscardTop() {
             const s = this.state;
             const container = document.getElementById('discard-top');
@@ -26,6 +68,15 @@
 
         _renderZones() {
             const s = this.state;
+            const round = this.gameScreen?.querySelector?.('.round-info');
+            if (round) {
+                const attacker = this._stateAttackerKey(s);
+                const name = attacker === 'player' ? '你' : this._fighterLabel(s[attacker]?.name);
+                round.textContent = '第 ' + s.turn + ' 回合　' + name + '进攻';
+                const attackTitle = this.gameScreen.querySelector('.attack-zone .zone-title');
+                const damage = s.pendingAttack?.damage ?? s.pendingDefenseDamage;
+                attackTitle.textContent = s.phase === 'PLAYER_DEFEND' && damage > 0 ? '进攻 · ' + damage + ' 点伤害' : '进攻';
+            }
             const atkContainer = document.getElementById('atk-cards');
             const defContainer = document.getElementById('def-cards');
 

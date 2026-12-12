@@ -18,73 +18,7 @@
   };
 
   GameUI.prototype._buildGameScreen1v2=function(){
-    const adv=!!(this.state&&this.state.isAdventure);
-    const ai1Label=adv?'对手I':'对手I';
-    const ai2Label=adv?'对手II':'对手II';
-    const ai1HandTitle='对手I';
-    const ai2HandTitle='对手II';
-    const gameTitle=adv?'Furry Trial 冒险':'Furry Battle 1v2';
-    let html=`
-      <h1 class="game-title">${gameTitle}</h1>
-      <div class="top-bar">
-        <div class="deck-area" id="deck-area"><canvas id="deck-icon" width="40" height="52"></canvas><span class="deck-info" id="deck-info">牌堆: 0</span></div>
-        <div class="npc-deck-info" id="npc-deck-info" style="display:none"></div>
-        <span class="phase-info" id="phase-info">出牌阶段</span>
-        <span class="turn-info" id="turn-info">回合 1</span>
-        <div class="hud-side-tools">
-          <button class="menu-btn" id="menu-btn" type="button" aria-label="菜单">☰</button>
-          <button class="skill-book-btn" id="skill-book-btn" type="button" aria-label="角色技能" title="角色技能">📖</button>
-        </div>
-      </div>
-      <div class="hp-section" id="ai-hp-section">
-        <span class="attacker-indicator">进攻方</span>
-        <span class="defender-indicator">防守方</span>
-        <img class="hp-avatar" id="ai-avatar" src="" alt="">
-        <span class="hp-name" id="ai-name">${ai1Label}</span>
-        <div class="hp-bar-outer"><div class="hp-bar-inner" id="ai-hp-bar" style="width:100%"></div><span class="hp-text" id="ai-hp-text">100/100</span></div>
-        <div class="buff-icons" id="ai-buffs"></div>
-      </div>
-      <div class="hp-section ai2-hp-section" id="ai2-hp-section">
-        <span class="attacker-indicator">进攻方</span>
-        <span class="defender-indicator">防守方</span>
-        <img class="hp-avatar" id="ai2-avatar" src="" alt="">
-        <span class="hp-name" id="ai2-name">${ai2Label}</span>
-        <div class="hp-bar-outer"><div class="hp-bar-inner" id="ai2-hp-bar" style="width:100%"></div><span class="hp-text" id="ai2-hp-text">100/100</span></div>
-        <div class="buff-icons" id="ai2-buffs"></div>
-      </div>
-      <div class="ai-area">
-        <div class="ai-hands-stack">
-        <div class="ai-hand-zone" data-owner="ai"><div class="zone-title">${ai1HandTitle}</div><div class="ai-hand-row" id="ai-hand"></div></div>
-        <div class="ai-hand-zone" data-owner="ai2" style="border-color:#a855f7"><div class="zone-title" style="color:#c084fc">${ai2HandTitle}</div><div class="ai-hand-row" id="ai2-hand"></div></div>
-        </div>
-        <div class="play-zone"><div class="play-zone-row">
-          <div class="attack-zone"><div class="zone-title">进攻</div><div class="zone-cards" id="atk-cards"><span style="color:rgba(255,255,255,0.5);font-size:0.7rem">等待出牌</span></div><div class="zone-desc" id="atk-desc"></div></div>
-          <div class="defend-zone"><div class="zone-title">防御</div><div class="zone-cards" id="def-cards"><span style="color:rgba(255,255,255,0.5);font-size:0.7rem">等待防御</span></div><div class="zone-desc" id="def-desc"></div></div>
-        </div></div>
-        <div class="reveal-zone"><div class="zone-title">判定</div><div class="reveal-card-area" id="reveal-cards"></div><div class="reveal-desc" id="reveal-desc"></div></div>
-        <div class="discard-zone"><div class="zone-title">弃牌库顶</div><div class="discard-card-area" id="discard-top"></div></div>
-      </div>
-      <div class="hp-section" id="player-hp-section">
-        <span class="attacker-indicator">进攻方</span>
-        <span class="defender-indicator">防守方</span>
-        <img class="hp-avatar" id="player-avatar" src="" alt="">
-        <span class="hp-name" id="player-name">你</span>
-        <div class="hp-bar-outer"><div class="hp-bar-inner" id="player-hp-bar" style="width:100%"></div><span class="hp-text" id="player-hp-text">70/70</span></div>
-        <div class="buff-icons" id="player-buffs"></div>
-      </div>
-      <div class="error-hint" id="error-hint"></div>
-      <div class="adventure-info-bar" id="adventure-info-bar" style="display:none"></div>
-      <div class="adventure-item-bar" id="adventure-item-bar" style="display:none"></div>
-      <div class="player-hand-zone"><div class="zone-title">你的手牌</div><div class="player-hand-layout"><div class="hand-row" id="player-hand"></div><div class="reserve-zone" id="player-reserve" hidden></div></div></div>
-      <div class="dual-dice-inline" id="dual-dice-inline" style="display:none">
-        <div class="lord-dice-label">骰子索敌</div>
-        <div class="lord-dice" id="dual-dice-num">?</div>
-        <div class="lord-dice-result" id="dual-dice-result"></div>
-      </div>
-      <div class="action-desc" id="action-desc"></div>
-      <div class="controls" id="controls"></div>`;
-    this.gameScreen.innerHTML=html;
-    if (typeof this._bindMenuButton === 'function') this._bindMenuButton();
+    this._buildGameScreen(true);
   };
 
   GameUI.prototype.updateDisplay=function(){
@@ -92,9 +26,7 @@
     if(!s||!s.player)return _origUpdate.call(this);
     if(!s.is1v2)return _origUpdate.call(this);
     const prev=this._prevState;
-    document.getElementById('deck-info').textContent=s.isAdventure
-      ? '牌堆: '+s.deck+' | 弃牌库: '+(s.discard!=null?s.discard:0)
-      : '牌堆: '+s.deck;
+    document.getElementById('deck-info').textContent='牌堆: '+s.deck+' | 弃牌库: '+(s.discard ?? 0);
     this._drawDeckIcon(s.deck);
     document.getElementById('turn-info').textContent='回合 '+s.turn;
     document.getElementById('phase-info').textContent=s.phase==='AI_DEFEND'&&s.defenseSkipped?'跳过防御':(PHASE_NAMES[s.phase]||s.phase);
@@ -105,8 +37,8 @@
     this._updateBuffs('ai',s.ai);
     if(s.ai2)this._updateBuffs('ai2',s.ai2);
     document.getElementById('player-name').textContent=s.player.name;
-    document.getElementById('ai-name').textContent=s.ai.name;
-    if(s.ai2)document.getElementById('ai2-name').textContent=s.ai2.name;
+    document.getElementById('ai-name').textContent='Ⅰ '+this._fighterLabel(s.ai.name);
+    if(s.ai2)document.getElementById('ai2-name').textContent='Ⅱ '+this._fighterLabel(s.ai2.name);
     this._updateAvatar('player',s.player.name);
     this._updateAvatar('ai',s.ai.name);
     if(s.ai2)this._updateAvatar('ai2',s.ai2.name);
@@ -116,7 +48,7 @@
       let hint=document.getElementById('lord-turn-hint');
       if(hint){
         if(s.phase==='PLAYER_PLAY'&&s.attackTarget){
-          let targetName=s.attackTarget==='ai2'?(s.ai2?s.ai2.name:'AI2'):(s.ai?s.ai.name:'AI1');
+          const targetName=document.getElementById(s.attackTarget+'-name').textContent;
           hint.textContent='本轮进攻目标：'+targetName;
           hint.style.display='block';
           hint.style.color=s.attackTarget==='ai2'?'#c084fc':'#f87171'

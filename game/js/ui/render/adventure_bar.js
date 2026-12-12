@@ -351,10 +351,15 @@
             // Keep equipment and currency together below the hand controls.
             if (hand.nextElementSibling !== controls) hand.after(controls);
             if (!panel) {
-                panel = document.createElement('section');
+                panel = document.createElement('details');
                 panel.className = 'adventure-inventory-panel';
                 panel.setAttribute('aria-label', '道具、配饰与货币');
+                const summary = document.createElement('summary');
+                summary.textContent = '道具、配饰与货币';
+                panel.appendChild(summary);
+                panel.open = true;
             }
+            if (s.phase === 'ATTACK_MOD_CHOICE') panel.open = true;
             panel.hidden = false;
             if (controls.nextElementSibling !== panel) controls.after(panel);
             if (itemBar.parentElement !== panel) panel.appendChild(itemBar);
