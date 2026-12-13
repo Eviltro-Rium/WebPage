@@ -322,7 +322,11 @@
         eng.discardBeastToken(button.getAttribute('data-beast-discard'));
         refresh();
       } else if (button.hasAttribute('data-trophy-discard')) {
-        eng.discardTrophyWhiteCard(Number(button.getAttribute('data-trophy-discard')));
+        const name = button.closest('.adv-trophy-pack-row').querySelector('.adv-trophy-name').textContent;
+        const result = eng.discardTrophyWhiteCard(Number(button.getAttribute('data-trophy-discard')));
+        if (result.ok) refresh();
+        const notice = overlay.querySelector('.adv-trophy-discard-notice');
+        if (notice) notice.textContent = result.ok ? '已丢弃「' + name + '」' : result.message || '无法丢弃这张卡';
       } else if (button.hasAttribute('data-item-discard')) {
         eng.discardConsumable(Number(button.getAttribute('data-item-discard')));
         refresh();
@@ -649,12 +653,13 @@
         html += '</div></div>';
       } else if (snap.phase === Phase.TROPHY_DISCARD) {
         html += '<div class="adv-settle-section-title">战利卡背包超过上限</div>';
-        html += '<div class="adv-settle-row">请丢弃 ' + snap.pendingTrophyDiscard + ' 张战利卡（保留 ' + (snap.trophyBackpackMax || 15) + ' 张）</div>';
+        html += '<div class="adv-settle-row">还需丢弃 ' + snap.pendingTrophyDiscard + ' 张战利卡（保留 ' + (snap.trophyBackpackMax || 15) + ' 张）</div>';
+        html += '<div class="adv-trophy-discard-notice" role="status"></div>';
         html += '<div class="adv-trophy-pack-list">';
         (snap.trophyWhiteCards || []).forEach(card => {
           const art = trophyCardPlaceholder(card.name, !!card.trophyBlack, 36, 52);
           html += '<div class="adv-trophy-pack-row"><div class="adv-trophy-pack-card">' + art +
-            '<span>' + card.displayName + '</span></div>' +
+            '<span class="adv-trophy-name">' + card.displayName + '</span></div>' +
             '<button class="adv-beast-pick adv-trophy-pack-discard" data-trophy-discard="' + card.index + '">丢弃</button></div>';
         });
         html += '</div></div>';

@@ -303,7 +303,6 @@
     "uniform float uTime;",
     "uniform vec2 uWindDir;",
     "uniform float uBend;",
-    "varying float vHeight;",
     "varying float vPart;",
     "varying float vShade;",
     "varying float vGrain;",
@@ -314,7 +313,6 @@
     "#include <fog_pars_vertex>",
     FIELD_WIND,
     "void main() {",
-    "  vHeight = position.y;",
     "  vPart = aPart;",
     "  vec3 pos = position;",
     "  vec4 world = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);",
@@ -330,13 +328,13 @@
     "  vec2 offset = windDir * wind * bend * uBend;",
     "  float flutter = sin(along * 0.18 - uTime * 1.6 + pos.y * 2.0) * bend * bend * 0.045;",
     "  offset += crossDir * flutter;",
-    "  pos.x += offset.x;",
-    "  pos.z += offset.y;",
     "  vShade = 0.80 + 0.21 * smoothstep(-0.65, 0.85, swell);",
     "  vGrain = 0.94 + 0.10 * fract(sin(dot(wpos, vec2(12.9898, 78.233))) * 43758.5453);",
-    "  vPatch = 0.5 + 0.5 * sin(wpos.x * 0.19 + wpos.y * 0.13) * cos(wpos.y * 0.17 - wpos.x * 0.11);",
+    "  vPatch = 0.5 + 0.5 * sin(along * 0.72 + sin(cross * 1.15)) * cos(cross * 0.89 - along * 0.31);",
     "  vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);",
     "  vec4 worldPos = modelMatrix * instanceMatrix * vec4(pos, 1.0);",
+    // 在世界空间叠加风偏，草丛随机旋转后仍随同一阵风倾斜。
+    "  worldPos.xz += offset;",
     "  vWorldPos = worldPos.xyz;",
     "  vec4 mvPosition = viewMatrix * worldPos;",
     "  gl_Position = projectionMatrix * mvPosition;",
@@ -351,7 +349,6 @@
     "uniform vec3 uSunDir;",
     "uniform vec3 uRimColor;",
     "uniform float uDay;",
-    "varying float vHeight;",
     "varying float vPart;",
     "varying float vShade;",
     "varying float vGrain;",
@@ -367,13 +364,13 @@
     "  vec3 L = uSunDir;",
     "  float wrap = clamp(dot(N, L) * 0.46 + 0.54, 0.0, 1.0);",
     "  float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 2.2);",
-    "  float h = clamp(vHeight / 0.52, 0.0, 1.0);",
-    "  vec3 stem = uColorB * 0.88;",
+    "  float h = vPart;",
+    "  vec3 stem = uColorB * vec3(0.64, 0.74, 0.78);",
     "  vec3 leaf = mix(uColorB, uColorA, 0.55);",
     "  vec3 tip = mix(uColorA, uColorHead, 0.64);",
-    "  vec3 col = mix(stem, leaf, smoothstep(0.08, 0.46, h));",
-    "  col = mix(col, tip, smoothstep(0.48, 0.92, h));",
-    "  col *= mix(vec3(0.93, 1.02, 0.95), vec3(1.06, 1.01, 0.86), vPatch);",
+    "  vec3 col = mix(stem, leaf, smoothstep(0.04, 0.61, h));",
+    "  col = mix(col, tip, smoothstep(0.51, 1.0, h));",
+    "  col *= mix(vec3(0.64, 0.91, 1.25), vec3(1.22, 1.10, 0.78), vPatch);",
     "  col *= vGrain * vShade * mix(0.80, 1.18, wrap);",
     "  if (uDay > 0.005) {",
     "    vec3 H = normalize(L + V);",
@@ -400,7 +397,6 @@
     "uniform vec3 uSunDir;",
     "uniform vec3 uRimColor;",
     "uniform float uDay;",
-    "varying float vHeight;",
     "varying float vPart;",
     "varying float vShade;",
     "varying float vGrain;",
@@ -560,50 +556,48 @@
     return geo;
   }
 
-  function createGrassClumpGeometry() {
-    var parts = [];
-    var count = 10;
-    var i, yaw, lean, h, w, ox, oz, rad;
-    for (i = 0; i < count; i++) {
-      yaw = (i / count) * Math.PI * 2 + (i % 3) * 0.14;
-      lean = ((i % 5) - 2) * 0.075;
-      h = 0.42 + (i % 4) * 0.072;
-      w = 0.096 + (i % 3) * 0.02;
-      rad = 0.09 + (i % 5) * 0.042;
-      ox = Math.sin(yaw) * rad;
-      oz = Math.cos(yaw) * rad;
-      parts.push(bladeAt(w, h, ox, 0, oz, -0.08 - (i % 3) * 0.03, yaw, lean, 3));
-      if (i % 2 === 0) {
-        parts.push(bladeAt(w * 1.35, h * 0.34, ox + 0.025, h * 0.14, oz, -0.34, yaw + 0.45, 0.44, 1));
+  function seededRandom(seed) {
+    return function () {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+  }
+
+  // 一片叶用根部、弯折处、叶尖共三个三角形，贴地层只保留一个。
+  // aPart 在草叶上记录相对高度，让长短不同的叶子都能有明亮的尖端。
+  function createGrassClumpGeometry(count, height, width, radius, flat) {
+    var random = seededRandom(count * 971);
+    var positions = [], parts = [], indices = [];
+    for (var i = 0; i < count; i++) {
+      var yaw = i * 2.4 + random() * 0.55;
+      var dx = Math.sin(yaw), dz = Math.cos(yaw);
+      var r = radius * Math.sqrt((i + 0.5) / count);
+      var h = height * (0.68 + random() * 0.52);
+      var w = width * (0.36 + random() * 0.28);
+      var lean = h * (0.08 + random() * 0.36);
+      var turn = yaw + random() * 1.9 - 0.95;
+      var wx = Math.cos(turn) * w, wz = -Math.sin(turn) * w;
+      var first = parts.length;
+      positions.push(dx * r - wx, 0, dz * r - wz, dx * r + wx, 0, dz * r + wz);
+      parts.push(0, 0);
+      if (!flat) {
+        var mid = r + lean * 0.28;
+        positions.push(dx * mid - wx * 0.61, h * 0.58, dz * mid - wz * 0.61,
+          dx * mid + wx * 0.61, h * 0.58, dz * mid + wz * 0.61);
+        parts.push(0.58, 0.58);
+        indices.push(first, first + 1, first + 2, first + 2, first + 1, first + 3);
+        first += 2;
       }
+      positions.push(dx * (r + lean), h, dz * (r + lean));
+      parts.push(1);
+      indices.push(first, first + 1, first + 2);
     }
-    return mergeGeometries(parts);
-  }
-
-  function createUndergrowthGeometry() {
-    var parts = [];
-    var count = 7;
-    var i, yaw, ox, oz;
-    for (i = 0; i < count; i++) {
-      yaw = (i / count) * Math.PI * 2 + (i % 2) * 0.18;
-      ox = Math.sin(yaw) * (0.08 + (i % 3) * 0.032);
-      oz = Math.cos(yaw) * (0.08 + (i % 3) * 0.032);
-      parts.push(bladeAt(0.088, 0.28 + (i % 3) * 0.045, ox, 0, oz, -0.07, yaw, (i - 3) * 0.065, 2));
-    }
-    return mergeGeometries(parts);
-  }
-
-  function createCarpetGeometry() {
-    var parts = [];
-    var count = 6;
-    var i, yaw, ox, oz;
-    for (i = 0; i < count; i++) {
-      yaw = (i / count) * Math.PI * 2 + 0.15;
-      ox = Math.sin(yaw) * (0.07 + (i % 3) * 0.03);
-      oz = Math.cos(yaw) * (0.07 + (i % 3) * 0.03);
-      parts.push(bladeAt(0.098, 0.17 + (i % 3) * 0.036, ox, 0, oz, -0.05, yaw, (i - 2.5) * 0.055, 1));
-    }
-    return mergeGeometries(parts);
+    var geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("aPart", new THREE.Float32BufferAttribute(parts, 1));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
   }
 
   function createFlowerGeometry() {
@@ -836,55 +830,46 @@
   var sceneRuntime = window.RiumHillRuntime;
   var yieldWork = sceneRuntime ? sceneRuntime.yieldTask : function () { return new Promise(function (resolve) { setTimeout(resolve, 0); }); };
 
-  async function scatterGrid(mesh, cols, rows, width, depth, zCenter, stagger, scaleBase, scaleJitter, heightScale) {
+  // 每格内独立抖动。近景随视野收窄并加密，外侧留出横屏和长椅转头的余量。
+  async function scatterGrass(mesh, cols, rows, mobile, seed, scaleBase, heightScale) {
+    var random = seededRandom(seed);
     var arr = mesh.instanceMatrix.array;
-    var baseYaw = Math.atan2(0.38, 0.92);
-    var r, c, u, v, x, z, y, s, sy, ry, rz, cy, syYaw, cz, szRoll, idx;
+    var focus = mobile ? 0.62 : 0.88;
     var n = 0;
-    for (r = 0; r < rows; r++) {
-      v = r / Math.max(rows - 1, 1);
-      for (c = 0; c < cols; c++) {
-        u = c / Math.max(cols - 1, 1);
-        x = (u - 0.5) * width + (Math.random() - 0.5) * 0.1 + (r % 2 ? stagger : 0);
-        z = zCenter + (v - 0.5) * depth + (Math.random() - 0.5) * 0.1;
-        y = terrainHeight(x, z);
-        idx = n * 16;
-        if (inLake(x, z)) {
-          arr[idx] = arr[idx + 1] = arr[idx + 2] = arr[idx + 3] = 0;
-          arr[idx + 4] = arr[idx + 5] = arr[idx + 6] = arr[idx + 7] = 0;
-          arr[idx + 8] = arr[idx + 9] = arr[idx + 10] = arr[idx + 11] = 0;
-        } else {
-          ry = baseYaw + (Math.random() - 0.5) * 0.18;
-          rz = (Math.random() - 0.5) * 0.04;
-          s = scaleBase + Math.random() * scaleJitter;
-          sy = s * heightScale * (0.88 + Math.random() * 0.28);
-          cy = Math.cos(ry); syYaw = Math.sin(ry);
-          cz = Math.cos(rz); szRoll = Math.sin(rz);
-          arr[idx] = cy * cz * s;
-          arr[idx + 1] = szRoll * s;
-          arr[idx + 2] = -syYaw * cz * s;
-          arr[idx + 3] = 0;
-          arr[idx + 4] = -cy * szRoll * sy;
-          arr[idx + 5] = cz * sy;
-          arr[idx + 6] = syYaw * szRoll * sy;
-          arr[idx + 7] = 0;
-          arr[idx + 8] = syYaw * s;
-          arr[idx + 9] = 0;
-          arr[idx + 10] = cy * s;
-          arr[idx + 11] = 0;
-        }
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < cols; c++) {
+        var v = (r + random()) / rows;
+        var z = 13 - 40 * v * (0.56 + 0.44 * v);
+        var u = (c + random()) * 2 / cols - 1;
+        var halfWidth = Math.min(34, 10 + (13 - z) * 0.92);
+        var x = halfWidth * u * (focus + (1 - focus) * u * u);
+        if (inLake(x, z)) continue;
+
+        // 疏处略增横向覆盖，草高跟着地势成片起伏，避免齐平的草尖。
+        var patch = Math.sin(x * 1.3 + z * 0.7) * Math.cos(z * 1.65 - x * 0.54);
+        var scale = scaleBase * (0.86 + random() * 0.28);
+        var spread = scale * (1 + v * 0.32 + (1 - focus) * u * u);
+        var yaw = random() * Math.PI * 2;
+        var cs = Math.cos(yaw) * spread, sn = Math.sin(yaw) * spread;
+        var idx = n++ * 16;
+        arr[idx] = cs;
+        arr[idx + 2] = -sn;
+        arr[idx + 5] = scale * heightScale * (0.69 + random() * 0.47 + patch * 0.26);
+        arr[idx + 8] = sn;
+        arr[idx + 10] = cs;
         arr[idx + 12] = x;
-        arr[idx + 13] = y;
+        arr[idx + 13] = terrainHeight(x, z) - 0.055;
         arr[idx + 14] = z;
         arr[idx + 15] = 1;
-        n += 1;
       }
       if ((r + 1) % 8 === 0) await yieldWork();
     }
+    mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
   }
 
-  async function scatterFlowers(mesh, count, width, depth, zCenter) {
+  async function scatterFlowers(mesh, count, mobile) {
+    var random = seededRandom(count * 127);
     var dummy = new THREE.Object3D();
     var n = 0;
     var attempts = 0;
@@ -895,10 +880,10 @@
       viewDist = Math.hypot(px - HOME_POS.x, pz - HOME_POS.z);
       farBoost = THREE.MathUtils.clamp((viewDist - 10) / 32, 0, 1);
       dummy.position.set(px, terrainHeight(px, pz) - 0.024 - farBoost * 0.016, pz);
-      dummy.rotation.set((Math.random() - 0.5) * 0.08, Math.random() * Math.PI * 2, (Math.random() - 0.5) * 0.08);
-      s = extraScale * (0.94 + Math.random() * 0.18);
+      dummy.rotation.set((random() - 0.5) * 0.08, random() * Math.PI * 2, (random() - 0.5) * 0.08);
+      s = extraScale * (0.94 + random() * 0.18);
       var xz = s * (1 + farBoost * 0.95);
-      var y = s * (0.98 + Math.random() * 0.1) * (1 + farBoost * 0.1);
+      var y = s * (0.98 + random() * 0.1) * (1 + farBoost * 0.1);
       dummy.scale.set(xz, y, xz);
       dummy.updateMatrix();
       mesh.setMatrixAt(n, dummy.matrix);
@@ -906,23 +891,33 @@
       return true;
     }
 
+    // 将一小部分野花留在近景，窄屏也能看见成簇的花色。
+    var nearCount = Math.floor(count * 0.09);
+    while (n < nearCount && attempts < count) {
+      attempts++;
+      x = (random() - 0.5) * (mobile ? 8 : 13);
+      z = random() * 11 - 1;
+      if (placeFlower(x, z, 1.1 + random() * 0.26) && n < nearCount) {
+        placeFlower(x + random() * 0.54 - 0.27, z + 0.16 + random() * 0.3, 0.94 + random() * 0.26);
+      }
+    }
+    var nextYield = 256;
     while (n < count && attempts < count * 20) {
       attempts += 1;
-      x = (Math.random() - 0.5) * width;
-      z = zCenter + (Math.random() - 0.5) * depth;
+      x = (random() - 0.5) * 66;
+      z = random() * 42 - 26;
       patch = Math.sin(x * 0.31) * Math.cos(z * 0.27) + Math.sin(x * 0.17 + z * 0.21);
-      if (Math.random() > 0.72 + patch * 0.2) continue;
-      placeFlower(x, z, 0.92 + Math.random() * 0.32);
-      if (n % 256 === 0) await yieldWork();
+      if (random() > 0.72 + patch * 0.2) continue;
+      if (!placeFlower(x, z, 0.96 + random() * 0.32)) continue;
+      if (n < count && random() < 0.42) {
+        placeFlower(x + random() * 0.84 - 0.42, z + random() * 0.84 - 0.42, 0.88 + random() * 0.28);
+      }
+      if (n >= nextYield) {
+        nextYield += 256;
+        await yieldWork();
+      }
     }
-    var fillTries = 0;
-    while (n < count && fillTries < count * 40) {
-      fillTries += 1;
-      x = (Math.random() - 0.5) * width;
-      z = zCenter + (Math.random() - 0.5) * depth;
-      placeFlower(x, z, 0.96 + Math.random() * 0.24);
-      if (n % 256 === 0) await yieldWork();
-    }
+    mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
   }
 
@@ -977,11 +972,7 @@
 
   // 山坡按真实纵深展开。主场景和湖中倒影共用几何、纹理与日夜参数。
   async function createDistantRidges() {
-    var seed = 7391;
-    function jitter() {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    }
+    var jitter = seededRandom(7391);
     var trees = makeRidgeTrees(jitter);
     // 透明边缘参与缩略图滤波，预乘后再还原树冠色，避免小树出现黑边。
     trees.premultiplyAlpha = true;
@@ -1705,9 +1696,9 @@
     var seatViewLook = new THREE.Vector3();
     document.addEventListener('rium-seat-change', function (event) { seated = !!(event.detail && event.detail.active); });
 
-    var grassGeo = createGrassClumpGeometry();
-    var underGeo = createUndergrowthGeometry();
-    var carpetGeo = createCarpetGeometry();
+    var grassGeo = createGrassClumpGeometry(12, 0.49, 0.075, 0.32);
+    var underGeo = createGrassClumpGeometry(7, 0.34, 0.095, 0.27);
+    var carpetGeo = createGrassClumpGeometry(6, 0.25, 0.13, 0.28, true);
     var flowerGeo = createFlowerGeometry();
 
     var grassMat = makePlantMaterial(GRASS_FRAG, PALETTE.grassBlade, PALETTE.grassStem, PALETTE.grassTip, { bend: 0.34 });
@@ -1724,33 +1715,33 @@
     flowerMat.uniforms.uWindDir = grassMat.uniforms.uWindDir;
     flowerMat.uniforms.uSunDir = grassMat.uniforms.uSunDir;
 
-    var grassCols = mobile ? 78 : 126;
-    var grassRows = mobile ? 54 : 84;
-    var underCols = mobile ? 74 : 120;
-    var underRows = mobile ? 52 : 80;
-    var carpetCols = mobile ? 68 : 110;
-    var carpetRows = mobile ? 48 : 72;
+    var grassCols = mobile ? 76 : 105;
+    var grassRows = mobile ? 54 : 76;
+    var underCols = mobile ? 66 : 96;
+    var underRows = mobile ? 52 : 72;
+    var carpetCols = mobile ? 60 : 90;
+    var carpetRows = mobile ? 48 : 66;
     var flowerCount = mobile ? 420 : 1050;
 
     var grass = new THREE.InstancedMesh(grassGeo, grassMat, grassCols * grassRows);
     grass.frustumCulled = false;
-    await scatterGrid(grass, grassCols, grassRows, 66, 44, -5, 0.14, 1.12, 0.28, 1.02);
+    await scatterGrass(grass, grassCols, grassRows, mobile, 3217, 1.12, 1.02);
     world.add(grass);
 
     var undergrowth = new THREE.InstancedMesh(underGeo, underMat, underCols * underRows);
     undergrowth.frustumCulled = false;
-    await scatterGrid(undergrowth, underCols, underRows, 68, 46, -5, 0.12, 1.18, 0.26, 0.82);
+    await scatterGrass(undergrowth, underCols, underRows, mobile, 6833, 1.16, 0.91);
     world.add(undergrowth);
 
     var carpet = new THREE.InstancedMesh(carpetGeo, carpetMat, carpetCols * carpetRows);
     carpet.frustumCulled = false;
-    await scatterGrid(carpet, carpetCols, carpetRows, 70, 48, -5, 0.1, 1.34, 0.22, 0.62);
+    await scatterGrass(carpet, carpetCols, carpetRows, mobile, 9413, 1.28, 0.8);
     world.add(carpet);
 
     var whiteFlowerCount = Math.floor(flowerCount * 0.5);
     var flowers = new THREE.InstancedMesh(flowerGeo, flowerMat, whiteFlowerCount);
     flowers.frustumCulled = false;
-    await scatterFlowers(flowers, whiteFlowerCount, 66, 42, -5);
+    await scatterFlowers(flowers, whiteFlowerCount, mobile);
     world.add(flowers);
     var wildflowerMaterials = [], wildflowers = [];
     var flowerVariants = [
@@ -1765,7 +1756,7 @@
       fm.uniforms.uSunDir = grassMat.uniforms.uSunDir;
       var mesh = new THREE.InstancedMesh(createWildflowerGeometry(variant.spike), fm, variant.count);
       mesh.frustumCulled = false;
-      await scatterFlowers(mesh, variant.count, 66, 42, -5);
+      await scatterFlowers(mesh, variant.count, mobile);
       world.add(mesh);
       wildflowerMaterials.push(fm);
       wildflowers.push(mesh);
@@ -1779,7 +1770,8 @@
       if (!sceneRuntime) return;
       mesh.geometry.computeBoundingSphere();
       var sphere = mesh.geometry.boundingSphere;
-      var tiles = await sceneRuntime.partitionInstances(mesh.instanceMatrix.array, sphere.center, sphere.radius + 1, 12);
+      var active = mesh.instanceMatrix.array.subarray(0, mesh.count * 16);
+      var tiles = await sceneRuntime.partitionInstances(active, sphere.center, sphere.radius + 0.45, mobile ? 5 : 8);
       tiles.forEach(function (tile) {
         tile.bounds = new THREE.Box3(new THREE.Vector3().fromArray(tile.min), new THREE.Vector3().fromArray(tile.max));
         tile.visible = null;

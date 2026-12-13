@@ -602,8 +602,10 @@
           return;
         }
         if (trophyDiscardBtn) {
-          this.eng.discardTrophyWhiteCard(trophyDiscardIndex);
+          const result = this.eng.discardTrophyWhiteCard(trophyDiscardIndex);
+          if (!result.ok) return this._toast(result.message || '无法丢弃这张卡');
           this.render();
+          this._toast('已丢弃 1 张战利卡');
           return;
         }
         if (beastDiscardBtn) {

@@ -69,6 +69,22 @@ test('classic entry boots and renders the restored combat controls', async t => 
   assert.match(w.document.querySelector('#player-avatar').getAttribute('src'), /avatars\/RedFlag\.webp$/);
 });
 
+test('弃牌库顶在判定区下方，空库与换牌保留同一个动画落点', async t => {
+  const { w, context } = await boot(t, 'index.html');
+  const ui = vm.runInContext('ui', context);
+  ui.state = {};
+  ui._buildGameScreen();
+  const target = w.document.querySelector('.battle-side .reveal-zone + .discard-zone #discard-top');
+  assert.ok(target);
+  assert.equal(w.document.querySelectorAll('#discard-top').length, 1);
+  ui._renderDiscardTop();
+  assert.match(target.textContent, /空/);
+  ui.state.discardTop = w.FurryGame.Card.number('BLUE', 5);
+  ui._renderDiscardTop();
+  assert.match(target.querySelector('canvas').getAttribute('aria-label'), /蓝色5点/);
+  assert.equal(w.document.getElementById('discard-top'), target);
+});
+
 test('选牌只预览合法行动，格挡估算使用角色公式，取消后桌面不留牌', async t => {
   const { w, context } = await boot(t, 'index.html');
   const ui = vm.runInContext('ui', context);
@@ -168,6 +184,34 @@ test('adventure entry boots, starts an embedded map and renders the new sacrific
   ui.eng.move(0, 1); ui.eng.enterCurrent(); ui.bindActions(); ui.render();
   assert.ok(ui.container.querySelector('#adv-sacrifice-upgrade'));
   assert.match(ui.container.textContent, /本层剩余 3 \/ 3 次升级/);
+});
+
+test('战利卡超限结算逐张更新列表、剩余数量和存档，最后一张丢弃后返回地图', async t => {
+  const { w } = await boot(t, 'adventure/adventure.html');
+  const eng = new w.AdventureEngine();
+  const max = w.AdventureEngineConstants.TROPHY_BACKPACK_MAX;
+  eng.start(new w.AdventureMap([[0, 1]]), 'Ryan', { trophyWhiteCards: Array(max).fill('BurnTrophy') });
+  eng.mapName = 'test-map';
+  eng.addItem('PiercingTrophy');
+  eng.addItem('FreezeTrophy');
+  let exits = 0;
+  assert.ok(w.AdventureBattleController.resumeSettlement(eng, () => exits++));
+  const sheet = w.document.querySelector('#adv-settle-overlay');
+  const buttons = () => sheet.querySelectorAll('[data-trophy-discard]');
+  assert.equal(buttons().length, max + 2);
+  const name = eng.snapshot().trophyWhiteCards[max].displayName;
+  buttons()[max].click();
+  assert.equal(buttons().length, max + 1);
+  assert.ok(sheet.querySelector('[role="status"]').textContent.includes(name));
+  assert.match(sheet.textContent, /还需丢弃 1 张/);
+  assert.equal(w.AdventureSave.load().pendingTrophyDiscard, 1);
+  assert.equal(eng.s.trophyWhiteCards[max], 'FreezeTrophy');
+  assert.equal(exits, 0);
+  buttons()[max].click();
+  assert.equal(eng.s.phase, w.AdventurePhase.MAP);
+  assert.equal(w.AdventureSave.load().trophyWhiteCards.length, max);
+  assert.equal(sheet.isConnected, false);
+  assert.equal(exits, 1);
 });
 
 test('adventure map skill book uses the current player numbers and defense slots', async t => {

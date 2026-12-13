@@ -13,7 +13,7 @@ THREE.WebGLRenderer=function(options){
     if(renderer.getRenderTarget()) return draw(scene,camera);
     const plants=[];scene.traverse(object=>{
       if(object.isInstancedMesh && object.material.uniforms?.uWindDir){
-        if(!object.userData.baseline)object.userData.baseline=object.instanceMatrix.array.slice();
+        if(!object.userData.baseline)object.userData.baseline=object.instanceMatrix.array.slice(0,object.count*16);
         plants.push([object,object.visible,object.count,allPlants?object.instanceMatrix.array.slice():null]);
         if(allPlants){object.visible=true;object.count=object.userData.baseline.length/16;object.instanceMatrix.array.set(object.userData.baseline);object.instanceMatrix.updateRange.count=-1;object.instanceMatrix.needsUpdate=true;}
         object.material.uniforms.uTime.value=4;
@@ -30,5 +30,5 @@ THREE.WebGLRenderer=function(options){
 document.getElementById('cull').onclick=()=>{allPlants=!allPlants;document.getElementById('cull').textContent=allPlants?'切换为可见区域裁剪':'切换为全量提交';};
 document.getElementById('theme').onclick=()=>{dark=!dark;document.documentElement.setAttribute('data-theme',dark?'dark':'light');document.dispatchEvent(new CustomEvent('rium-theme-change',{detail:{theme:dark?'dark':'light'}}));};
 </script>
-<script src="js/hill-scene-runtime.js?v=20261026-home-performance"></script><script src="js/hill-background.js?v=20261212-wooded-valley"></script>
+<script src="js/hill-scene-runtime.js?v=20261026-home-performance"></script><script src="js/hill-background.js?v=20261213-meadow"></script>
 </body></html>

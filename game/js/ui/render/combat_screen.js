@@ -42,7 +42,6 @@
                         <canvas id="deck-icon" width="40" height="52"></canvas>
                         <span class="deck-info" id="deck-info">牌堆 0</span>
                     </div>
-                    <div class="discard-zone" title="弃牌库顶"><div class="discard-card-area" id="discard-top"></div></div>
                     <div class="npc-deck-info" id="npc-deck-info" style="display:none"></div>
                     <div class="hud-side-tools">
                         <button type="button" class="history-btn" aria-label="战斗记录">记录</button>
@@ -87,6 +86,10 @@
                             <div class="reveal-card-area" id="reveal-cards"></div>
                             <div class="reveal-desc" id="reveal-desc"></div>
                             <div class="round-info"></div>
+                        </div>
+                        <div class="discard-zone">
+                            <div class="zone-title">弃牌库顶</div>
+                            <div class="discard-card-area" id="discard-top"></div>
                         </div>
                         ${watch ? '' : `
                         <section class="battle-log">
