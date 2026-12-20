@@ -19,16 +19,17 @@
       const busy = !!(this._glitchRolling || this._glitchResolving);
       let html = '<div class="adv-glitch-heading"><img src="../icons/adventure_ui_icons/glitch_room.webp" alt=""><div><div class="adv-glitch-kicker">异常信号</div><h2>故障房间</h2></div></div>';
       const intro = !event ? '投掷12面骰，抽取一次故障事件。也可暂时离开，稍后回来再投。'
-        : rolled ? '骰面已落定，事件即将触发。' : '本房事件已触发，离开或刷新均不会重抽。';
+        : this._glitchRolling ? '投掷中…' : rolled ? '骰面已落定，事件即将触发。' : '本房事件已触发，离开或刷新均不会重抽。';
       html += '<p class="adv-glitch-intro">' + intro + '</p>';
       if (event) {
-        html += '<div class="adv-glitch-die' + (busy ? ' rolling' : '') + '" aria-label="12面骰结果' + event.roll + '"><small>D12</small><strong>' + event.roll + '</strong></div>';
+        const label = this._glitchRolling ? '12面骰投掷中' : '12面骰结果 ' + event.roll;
+        html += '<div class="adv-glitch-die d12-die" role="img" aria-label="' + label + '"><strong class="d12-die-face">' + (this._glitchRolling ? '?' : event.roll) + '</strong></div>';
         if (event.adjusted) html += '<p class="adv-glitch-note">魔术师：' + event.originalRoll + ' → ' + event.roll + '（已消耗3点生命）</p>';
       }
       html += '<div class="adv-glitch-outcomes">';
       outcomes.forEach(([first, last, title, detail]) => {
         const range = first === last ? String(first) : first + '–' + last;
-        const active = event && event.roll >= first && event.roll <= last;
+        const active = event && !this._glitchRolling && event.roll >= first && event.roll <= last;
         html += '<div class="adv-glitch-outcome' + (active ? ' active' : '') + '"><span>' + range + '</span><div><b>' + title + '</b><small>' + detail + '</small></div></div>';
       });
       html += '</div>';
@@ -56,6 +57,7 @@
       }
       html += '<p class="adv-glitch-note">每房仅能触发一次事件。遥控骰子无法改变事件骰。</p>';
       page.innerHTML = html;
+      if (event && !this._glitchRolling) window.FurryGame?.D12Model?.show(page.querySelector('.adv-glitch-die'), event.roll);
       return page;
     },
     async _animateGlitchHand(arriving) {
@@ -122,8 +124,12 @@
         if (!this.eng.rollGlitchEvent()) return;
         this._glitchRolling = true;
         this.render();
-        const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (!reduce) await new Promise(resolve => setTimeout(resolve, 600));
+        const die = this.container.querySelector('.adv-glitch-die');
+        const model = window.FurryGame?.D12Model;
+        if (die && model) {
+          window.FurryGame.Sound?.play('dice');
+          await new Promise(resolve => model.show(die, this.eng.currentRoom().glitchEvent.roll, null, 800, resolve));
+        }
         this._glitchRolling = false;
         if (this.eng.canAdjustGlitchDice()) { this._startGlitchAdjustWindow(); this.render(); return; }
         await this._finishGlitchRoll();

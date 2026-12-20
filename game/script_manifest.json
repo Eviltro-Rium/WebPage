@@ -77,6 +77,7 @@
     "js/ui/render/hand_render.js",
     "js/ui/render/adventure_bar.js",
     "js/ui/render/zone_render.js",
+    "js/ui/render/d12.js",
     "js/ui/feedback.js",
     "js/ui/renderer.js",
     "js/ui/events.js",

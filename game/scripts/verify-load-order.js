@@ -36,6 +36,7 @@ const indexExpected = expand(['characters', 'ai', 'combat']).concat([
   'js/ui/render/runtime.js', 'js/ui/render/particles.js', 'js/ui/render/home_screen.js', 'js/ui/render/combat_screen.js',
   'js/ui/render/status_render.js', 'js/ui/hand_discard_picker.js', 'js/ui/render/hand_render.js', 'js/ui/render/adventure_bar.js',
   'js/ui/render/zone_render.js',
+  'js/ui/render/d12.js',
   'js/ui/feedback.js', 'js/ui/renderer.js', 'js/ui/events.js', 'js/ui/controls.js',
   'js/ui/mode_1v2.js', 'js/ui/mode_lord.js', 'js/version.js'
 ]);
@@ -46,6 +47,7 @@ const adventureExpected = expand(['characters', 'ai', 'combat']).concat([
   'js/ui/render/runtime.js', 'js/ui/render/particles.js', 'js/ui/render/home_screen.js', 'js/ui/render/combat_screen.js',
   'js/ui/render/status_render.js', 'js/ui/hand_discard_picker.js', 'js/ui/render/hand_render.js', 'js/ui/render/adventure_bar.js',
   'js/ui/render/zone_render.js',
+  'js/ui/render/d12.js',
   'js/ui/feedback.js', 'js/ui/renderer.js', 'js/ui/events.js', 'js/ui/controls.js',
   'js/ui/mode_1v2.js', 'js/ui/mode_lord.js'
 ], manifest.adventure_content, [
@@ -105,6 +107,7 @@ function verifyUiComposition(label, actual) {
     'js/ui/render/hand_render.js',
     'js/ui/render/adventure_bar.js',
     'js/ui/render/zone_render.js',
+    'js/ui/render/d12.js',
     'js/ui/feedback.js',
     'js/ui/renderer.js',
     'js/ui/events.js',
@@ -150,6 +153,7 @@ function verifyOnlinePage() {
     '../js/ui/render/hand_render.js',
     '../js/ui/render/adventure_bar.js',
     '../js/ui/render/zone_render.js',
+    '../js/ui/render/d12.js',
     '../js/ui/feedback.js',
     '../js/ui/renderer.js',
     '../js/ui/events.js',

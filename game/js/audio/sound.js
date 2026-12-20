@@ -127,9 +127,9 @@
   doc.addEventListener('click', event => {
     if (!event.isTrusted) return;
     unlock();
-    const el = event.target.closest?.('button, .char-card, .adv-char-pick, .online-char, #player-hand .card-canvas');
+    const el = event.target.closest?.('button, .char-card, .adv-char-pick, .online-char');
     if (!el || el.disabled || el.closest('.sound-controls, .disabled')) return;
-    if (el.matches('.char-card, .adv-char-pick, .online-char, .card-canvas, .home-mode-btn')) play('select');
+    if (el.matches('.char-card, .adv-char-pick, .online-char, .home-mode-btn')) play('select');
     else if (el.matches('.start-btn, #adv-start, .home-cta, .home-online-btn')) play('confirm');
     else if (el.matches('.game-menu-close, .back-to-mode-btn, .game-menu-cancel, [data-trophy-discard]')) play('cancel');
     else if (el.matches('.menu-btn, .skill-book-btn, .home-secondary-btn, .history-btn, .log-toggle, .adv-combat-item, .ctrl-btn, .online-btn')) play('click');

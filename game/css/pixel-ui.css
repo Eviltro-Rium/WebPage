@@ -506,16 +506,6 @@ body :is(.char-avatar, .char-detail-avatar, .char-detail-hero-avatar, .codex-cat
 }
 #game-screen .defend-zone { --zone-panel: #202c3e; --zone-border: #668caa; }
 #game-screen .reveal-zone { --zone-panel: #342d2b; --zone-border: #a68a60; }
-body .d12-die {
-  --die-edge: #d3a861;
-  border-radius: 0;
-  border-color: var(--die-edge);
-  background: #493325;
-  box-shadow: inset 2px 2px var(--die-edge), inset -3px -3px #241817;
-}
-body .d12-die-success { --die-edge: #8bc9a1; }
-body .d12-die-fail { --die-edge: #de9892; }
-body .d12-die .d12-die-face { font-weight: 400; letter-spacing: 0; }
 #game-screen .zone-title { font: 16px/1.2 var(--pixel-cn); letter-spacing: .04em; }
 #game-screen .attack-zone { --zone-icon: url("../icons/ui_icons/sword.webp"); }
 #game-screen .defend-zone { --zone-icon: url("../icons/ui_icons/shield.webp"); }
@@ -1103,6 +1093,10 @@ body:has(#game-screen.active) #adv-home-btn { display: none; }
   #game-screen .battle-layout .battle-side .reveal-zone {
     order: -1; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto;
     min-height: 68px; padding: 8px 10px; gap: 4px 12px;
+  }
+  #game-screen .battle-side .d12-die { width: 76px; height: 76px; }
+  #game-screen .battle-side .reveal-zone > .reveal-card-area:has(.d12-die) {
+    height: 76px; max-height: none;
   }
   #game-screen .battle-side .reveal-zone > .zone-title { grid-area: 1 / 1; margin: 0; }
   #game-screen .battle-side .reveal-zone > .reveal-card-area, #game-screen .battle-side .round-info {

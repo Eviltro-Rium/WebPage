@@ -172,6 +172,7 @@
                             return;
                         }
                         if (this._isSelectingCard) return;
+                        if (!cv.classList.contains('selected')) global.FurryGame?.Sound?.play('tick');
                         this._lastPlayerHandClick = { index: idx, time: now, promise: null };
                         if (this.state && this.state.isOnline && (phase === 'PLAYER_PLAY' || phase === 'PLAYER_DEFEND')) {
                             // Keep the hand DOM in place so a quick second

@@ -43,6 +43,15 @@ test('音效采样可重复、首尾淡出且无削波，不依赖浏览器音�
   }
 });
 
+test('手牌选中声短于 40 毫秒，峰值低于角色选中声', t => {
+  const { w } = setup(t, false);
+  const { synthesize, rate } = w.FurryGame.SoundBank;
+  const tick = synthesize('tick');
+  const peak = data => Math.max(...data.map(Math.abs));
+  assert.ok(tick.length < 0.04 * rate);
+  assert.ok(peak(tick) > 0.01 && peak(tick) < peak(synthesize('select')));
+});
+
 test('首次操作才解锁，同音限频、复用采样并限制重叠，后台停止且不补播', t => {
   const { w, doc, sound, started, contexts } = setup(t);
   sound.play('draw');

@@ -192,7 +192,10 @@
             }
             panel.dataset.key = key;
             const boxClass = isLoot ? 'dice-choice-box trophy-dice-choice' : 'dialog-box dialog-bottom-sheet dice-choice-box';
-            const faceRoot = isLoot ? panel.closest('.trophy-settle-sheet').querySelector('.trophy-settle-die') : zone;
+            const previewFace = value => {
+                const box = zone?.querySelector('#reveal-cards');
+                if (!isLoot && box?.querySelector('.d12-die')) this._paintD12(box, value);
+            };
             const currentFace = Math.max(1, Math.min(12, Number(pending.value) || 1));
             let submitting = false;
 
@@ -218,10 +221,7 @@
                         if (next < 1 || next > 12) return;
                     }
                     submitting = true;
-                    if (adjust !== 0 && !isLoot) {
-                        const face = faceRoot.querySelector('.d12-die-face');
-                        if (face) face.textContent = String(currentFace + adjust);
-                    }
+                    if (adjust !== 0) previewFace(currentFace + adjust);
                     panel.querySelectorAll('button').forEach(button => button.disabled = true);
                     try {
                         await this._apiAction('chooseDiceControl', { adjust });
@@ -254,10 +254,7 @@
                 if (submitting || this._isHandlingAction || this._isConsumingEvents) return;
                 if (use && Number(value) === currentFace) return;
                 submitting = true;
-                if (use && !isLoot) {
-                    const face = faceRoot.querySelector('.d12-die-face');
-                    if (face) face.textContent = String(value);
-                }
+                if (use) previewFace(value);
                 panel.querySelectorAll('button').forEach(button => button.disabled = true);
                 try {
                     await this._apiAction('chooseDiceControl',{use,value});

@@ -116,5 +116,7 @@ node game/scripts/check.js --all
 - `events.js` 在播放时记录本视角的攻防、判定、骰子、伤害、恢复和状态事件。每场最多保留最近 60 条，打开记录窗口时复制当时内容，避免阅读时被新记录推走。记录不写入存档，不通过网络额外传输，重新构建战场时清空。观战沿用只读视图。
 - 验证入口为 `game/tests/entrypoint-smoke.test.js` 和 `game/tests/dialog-ui.test.js`。手工检查手机宽度、长判定、双目标切换、冒险道具折叠及牌面飞行动画。
 - 角色技能按钮使用原生 📖，与菜单按钮共用 44 × 44 像素的点击区域。冒险页在宽度不超过 1280 像素时为两个按钮预留标题栏空间，避免遮住地图。
+- 手牌选中音 `tick` 在 `hand_render.js` 确认选中后播放一次。取消选择、点击锁定牌和重绘手牌时不播放。
+- D12 由 `game/js/ui/render/d12.js` 复用十二个固定编号的 SVG 骰面，逐帧更新投影和光照。改点或开启减少动态效果时直接显示最终朝向。落地回调用 `CombatRuntime.schedule` 调度，避免后台标签页暂停绘制时卡住事件播放。
 - 战斗飘字由 `game/js/ui/feedback.js` 挂在目标血条下，每个目标最多同时显示六条。多条反馈按内容高度排列，双对手分列显示。开启减少动态效果时保留文字，计时结束后再移除。
 - `resolveDefenseSkill` 按实际层数差补发状态提示。批量清除事件的 `removed` 已包含的状态不再逐项提示。回归检查见 `status-clear-float.test.js` 与 `ui-feedback.test.js`。

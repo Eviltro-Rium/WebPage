@@ -13,7 +13,7 @@ function setup(t, mode = 'remote') {
   let random = 0;
   w.FurryGame = {CombatRuntime:{wait:async()=>{},schedule:(_owner,fn)=>tasks.push(fn),random:()=>((random++ % 11) + .5) / 12}};
   w.AdventureLoot = {getDropTable:()=>[]};
-  for (const file of ['js/ui/renderer.js','js/ui/events.js','js/ui/feedback.js','js/ui/render/zone_render.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
+  for (const file of ['js/ui/renderer.js','js/ui/events.js','js/ui/render/d12.js','js/ui/feedback.js','js/ui/render/zone_render.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
   const ui = new w.GameUI();
   ui.state = {phase:'DICE_CHOICE', player:{hp:10}, events:[], pendingDiceControl:{
     purpose:'trophyDrop',mode,value:11,diceIndex:0,presentedThrough:5,
@@ -94,15 +94,55 @@ test('magician button availability refreshes when HP changes during the same rol
   assert.equal(w.document.querySelectorAll('#adv-settle-overlay').length,1);
 });
 
+test('十二个骰面都有固定编号，相对面合计 13，落点始终朝向玩家', t => {
+  const {w} = setup(t);
+  for (let n = 1; n <= 12; n++) {
+    const pose = w.FurryGame.D12Model.pose(n, 1);
+    assert.equal(pose.length, 12);
+    const front = pose.reduce((a, b) => a.n[2] > b.n[2] ? a : b);
+    assert.equal(front.value, n);
+    assert.ok(front.matrix[0] > 0.97 && front.matrix[3] > 0.97);
+    const back = pose[12 - n];
+    assert.ok(front.n.every((v, i) => Math.abs(v + back.n[i]) < 1e-8));
+  }
+});
+
 test('D12 animation lands on the settlement surface without overwriting the judgment area', async t => {
   const {ui,w,tasks}=setup(t);
+  let frame;
+  w.requestAnimationFrame = fn => { frame = fn; return 1; };
+  w.cancelAnimationFrame = () => { frame = null; };
+  w.FurryGame.CombatRuntime.random = () => { throw Error('动画不能重新掷骰'); };
   ui._renderDiceControl();
   const target=w.document.querySelector('.trophy-settle-die');
   const animation=ui._playD12Animation(12,{target,fast:true});
+  assert.equal(target.querySelectorAll('[data-side]').length, 12);
+  const side = target.querySelector('[data-side="12"]');
+  const first = side.parentNode.getAttribute('transform');
+  frame(w.performance.now() + 90);
+  assert.notEqual(side.parentNode.getAttribute('transform'), first);
   while(tasks.length)tasks.shift()();
   await animation;
+  assert.equal(frame, null);
+  assert.equal(side.style.display, '');
+  assert.equal(side.querySelector('text').textContent, '12');
   assert.equal(target.querySelector('.d12-die-face').textContent,'12');
   assert.equal(w.document.getElementById('reveal-cards').textContent,'原判定内容');
+});
+
+test('减少动态效果时直接显示骰面，遥控改点同步更新立体模型', t => {
+  const {ui,w,tasks} = setup(t);
+  w.requestAnimationFrame = () => { throw Error('不应播放翻滚'); };
+  w.matchMedia = () => ({ matches: true });
+  ui.state.pendingDiceControl.purpose = 'fly';
+  const box = w.document.getElementById('reveal-cards');
+  ui._playD12Animation(11);
+  while (tasks.length) tasks.shift()();
+  ui._renderDiceControl();
+  w.document.querySelector('[data-face="8"]').click();
+  assert.equal(box.dataset.cardKey, 'd12-landed:8');
+  assert.equal(box.querySelector('[data-side="8"]').style.display, '');
+  assert.equal(box.querySelector('[data-side="5"]').style.display, 'none');
 });
 
 test('resolved loot replaces face editing with the final result and explicit reward confirmation', async t => {

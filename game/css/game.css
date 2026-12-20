@@ -1302,81 +1302,20 @@ body {
 }
 
 .d12-die {
-    width: 86px;
-    height: 86px;
-    border-radius: 22% 28% 24% 30% / 28% 24% 30% 26%;
-    border: 2px solid rgba(251, 191, 36, .72);
-    background:
-        linear-gradient(145deg, rgba(255,255,255,.16), transparent 42%),
-        linear-gradient(320deg, rgba(15, 23, 42, .55), transparent 50%),
-        linear-gradient(155deg, #b45309 0%, #92400e 42%, #78350f 100%);
-    box-shadow:
-        0 8px 18px rgba(0, 0, 0, .35),
-        inset 0 1px 0 rgba(255,255,255,.28),
-        inset 0 -6px 12px rgba(0,0,0,.28);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 1px;
-    color: #fff7ed;
     position: relative;
-    transform-style: preserve-3d;
-    user-select: none;
+    flex: none;
+    width: 92px;
+    height: 92px;
+    display: grid;
+    place-items: center;
 }
 .d12-result-static { animation: none; }
-.d12-die .d12-die-label {
-    font-size: .58rem;
-    letter-spacing: .12em;
-    font-weight: 800;
-    color: rgba(254, 243, 199, .88);
-    text-shadow: 0 1px 1px rgba(0,0,0,.35);
-}
-.d12-die .d12-die-face {
-    font-size: 2.05rem;
-    line-height: 1;
-    font-weight: 900;
-    color: #fffbeb;
-    text-shadow: 0 2px 0 rgba(0,0,0,.28);
-}
-.d12-die-rolling {
-    animation: d12Orbit 0.55s linear infinite;
-}
-.d12-die-tick {
-    animation: d12Tick 0.09s ease-out;
-}
-.d12-die-landed {
-    animation: d12Land .42s cubic-bezier(.2,.9,.25,1);
-}
-.d12-die-success {
-    border-color: rgba(74, 222, 128, .9);
-    box-shadow:
-        0 0 0 2px rgba(74, 222, 128, .25),
-        0 8px 20px rgba(0, 0, 0, .35),
-        inset 0 1px 0 rgba(255,255,255,.28);
-}
-.d12-die-fail {
-    border-color: rgba(248, 113, 113, .9);
-    box-shadow:
-        0 0 0 2px rgba(248, 113, 113, .22),
-        0 8px 20px rgba(0, 0, 0, .35),
-        inset 0 1px 0 rgba(255,255,255,.28);
-}
-@keyframes d12Land {
-    0% { opacity: 0; transform: scale(.72) rotate(-14deg) translateY(8px); }
-    55% { opacity: 1; transform: scale(1.08) rotate(3deg) translateY(-2px); }
-    100% { opacity: 1; transform: scale(1) rotate(0) translateY(0); }
-}
-@keyframes d12Orbit {
-    0% { transform: rotate(-8deg) translateY(0); }
-    50% { transform: rotate(8deg) translateY(-3px); }
-    100% { transform: rotate(-8deg) translateY(0); }
-}
-@keyframes d12Tick {
-    0% { transform: rotateX(0deg) scale(1); filter: brightness(1); }
-    45% { transform: rotateX(68deg) scale(.9); filter: brightness(1.15); }
-    100% { transform: rotateX(0deg) scale(1); filter: brightness(1); }
-}
+.d12-die-face { font-size: 2rem; color: #fff8d6; }
+.d12-die:has(.d12-model) .d12-die-face { display: none; }
+.d12-model { display: block; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.d12-model text { font-family: "Courier New", monospace; font-weight: bold; }
+.d12-die-success .d12-model { filter: drop-shadow(0 0 4px #6fffc555); }
+.d12-die-fail .d12-model { filter: drop-shadow(0 0 4px #ff6c8755); }
 .player-hand-zone .card-canvas {
     width: 70px !important;
     height: 100px !important;
@@ -3699,8 +3638,7 @@ body.combat-sheet-open #controls .ctrl-btn { cursor: not-allowed; }
 
 /* Loot dice and face adjustments share the reward settlement card. */
 .trophy-settle-die { display:flex; justify-content:center; align-items:center; min-height:96px; margin:0 0 10px; }
-.trophy-settle-die .d12-die { width:80px; height:92px; }
-.trophy-settle-die .d12-die-face { font-size:2rem; }
+.trophy-settle-die .d12-die { width:112px; height:112px; }
 .trophy-settle-actions[hidden] { display:none; }
 .trophy-dice-choice { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px; padding-top:14px; border-top:1px solid rgba(192,132,252,.25); }
 .trophy-dice-choice > h3, .trophy-dice-choice > p { flex-basis:100%; margin:0; }

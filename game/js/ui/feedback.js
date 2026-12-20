@@ -196,13 +196,12 @@
             die.classList.add('d12-die-' + outcome);
         }
         die.setAttribute('aria-label', rolling ? '12面骰投掷中' : '12面骰结果 ' + value);
-        const label = document.createElement('span');
-        label.className = 'd12-die-label';
-        label.textContent = 'D12';
+        die.setAttribute('role', 'img');
         const face = document.createElement('strong');
         face.className = 'd12-die-face';
         face.textContent = rolling ? '?' : String(value);
-        die.append(label, face);
+        die.appendChild(face);
+        if (!rolling) global.FurryGame?.D12Model?.show(die, Number(value), outcome);
         box.replaceChildren(die);
         box.classList.remove('reveal-multi');
         box.dataset.cardKey = (rolling ? 'd12-animating:' : 'd12-landed:') + value;
@@ -211,7 +210,7 @@
 
     /** Spin a D12 in its presentation surface, then land on `value`. */
     proto._playD12Animation = function (value, options = {}) {
-        const finalValue = Math.max(1, Math.min(12, Number(value) || 1));
+        const finalValue = Math.max(1, Math.min(12, Math.round(Number(value)) || 1));
         const box = options.target || document.getElementById('reveal-cards');
         if (!box) return Promise.resolve();
 
@@ -220,38 +219,19 @@
         const face = die.querySelector('.d12-die-face');
 
         return new Promise(resolve => {
-            const fast = !!options.fast;
-            const ticks = fast ? 5 : 16;
-            const landHold = fast ? 80 : 480;
-            let i = 0;
-            let last = 0;
-            const tick = () => {
-                i++;
-                let n = finalValue;
-                if (i < ticks) {
-                    do { n = 1 + Math.floor(random() * 12); } while (n === last);
-                    last = n;
-                }
-                face.textContent = String(n);
-                die.classList.remove('d12-die-tick');
-                void die.offsetWidth;
-                die.classList.add('d12-die-tick');
-
-                if (i >= ticks) {
-                    die.classList.remove('d12-die-rolling', 'd12-die-tick');
-                    die.classList.add('d12-die-landed');
-                    if (outcome === 'success') die.classList.add('d12-die-success');
-                    else if (outcome === 'fail') die.classList.add('d12-die-fail');
-                    face.textContent = String(finalValue);
-                    die.setAttribute('aria-label', '12面骰结果 ' + finalValue);
-                    box.dataset.cardKey = 'd12-landed:' + finalValue;
-                    schedule(resolve, landHold);
-                    return;
-                }
-                const t = i / ticks;
-                    schedule(tick, fast ? (24 + t * 40) : (36 + t * t * 100));
+            const land = () => {
+                if (die.parentNode !== box) { resolve(); return; }
+                die.classList.remove('d12-die-rolling');
+                die.classList.add('d12-die-landed');
+                if (outcome === 'success' || outcome === 'fail') die.classList.add('d12-die-' + outcome);
+                face.textContent = String(finalValue);
+                die.setAttribute('aria-label', '12面骰结果 ' + finalValue);
+                box.dataset.cardKey = 'd12-landed:' + finalValue;
+                schedule(resolve, options.fast ? 80 : 480);
             };
-                schedule(tick, fast ? 16 : 40);
+            const model = global.FurryGame?.D12Model;
+            if (model) model.show(die, finalValue, outcome, options.fast ? 230 : 930, land);
+            else land();
         });
     };
 

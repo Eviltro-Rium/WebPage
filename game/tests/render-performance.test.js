@@ -258,6 +258,23 @@ test('player selections update classes without repainting, and explicit invalida
   host.dataset.handRenderKey='';ui._renderPlayerHand();assert.equal(painted(),4);
 });
 
+test('手牌选中只触发一次轻响，禁用卡和动画锁定期间静音', t => {
+  const env=setup(t,'<div id="player-hand"></div>'); if(!env)return;
+  const {w,load}=env, sounds=[];
+  handGlobals(w);
+  load('js/ui/render/hand_render.js');
+  w.FurryGame.Sound={play:name=>sounds.push(name)};
+  const ui=new w.GameUI();
+  ui._hideTrailingCount=()=>0;
+  ui.state={phase:'PLAYER_PLAY',isOnline:true,selectedCard:-1,selectedCards:[],legalHand:[true,false],playerHand:[{uid:'a'},{uid:'b'}]};
+  ui._renderPlayerHand();
+  const [a,b]=w.document.getElementById('player-hand').children;
+  b.click();
+  ui._isConsumingEvents=true; a.click();
+  ui._isConsumingEvents=false; a.click();
+  assert.deepEqual(sounds,['tick']);
+});
+
 test('1v2 opponent hands reuse canvases while skill hover reads live buff data',t=>{
   const env=setup(t,'<div id="ai-hand"></div><div id="ai2-hand"></div>');if(!env)return;const {w,load}=env,painted=handGlobals(w);
   load('js/ui/mode_1v2.js');const ui=new w.GameUI();ui._hideTrailingCount=()=>0;ui._combatDisplayName=n=>n;
