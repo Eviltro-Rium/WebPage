@@ -278,6 +278,22 @@ body .home-panel-menu .home-cta {
 .home-secondary-icon img { width: 24px; height: 24px; object-fit: contain; }
 .home-panel-menu .home-secondary-btn span:last-child { font-size: 16px; }
 
+/* 首页和暂停菜单共用音效设置，保持音量数字宽度稳定。 */
+.sound-controls {
+  display: flex; align-items: center; gap: 12px; min-width: 0; flex: none;
+  border-top: 1px solid var(--ui-line); padding-top: 9px;
+  font: 14px/1.4 var(--pixel-cn); color: var(--text-main);
+}
+body .sound-controls button {
+  width: 94px; min-height: 38px; padding: 4px; cursor: pointer;
+  font: inherit; color: var(--text-main); background: var(--ui-surface);
+  border: 1px solid var(--ui-border); box-shadow: var(--pixel-key);
+}
+.sound-controls button[aria-pressed="false"] { color: var(--text-muted); }
+.sound-controls input { min-width: 0; width: 0; flex: 1; height: 36px; margin: 0; accent-color: var(--ui-gold); cursor: pointer; }
+.sound-controls output { min-width: 44px; text-align: right; }
+.game-menu-box:has(.sound-controls) { overflow-y: auto; }
+
 body :is(.home-cta, .home-mode-btn, .home-online-btn, .home-secondary-btn, .assign-btn, .back-to-mode-btn,
   .start-btn, .adv-start-btn, .game-home-link, .game-menu-btn, .rules-back-btn, .char-entry-btn,
   .codex-back-btn, .adv-btn, .online-btn, .online-link, .dialog-box button, .game-over-box button) {

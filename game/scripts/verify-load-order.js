@@ -32,6 +32,7 @@ const indexExpected = expand(['characters', 'ai', 'combat']).concat([
   'js/ui/skills.js', 'js/ui/dialogs.js', 'js/ui/rules.js'
 ], manifest.index_extra_content, [
   'js/ui/adventure_codex.js', 'js/ui/card_style.js', 'js/ui/ui_core.js',
+  'js/audio/synth.js', 'js/audio/sound.js',
   'js/ui/render/runtime.js', 'js/ui/render/particles.js', 'js/ui/render/home_screen.js', 'js/ui/render/combat_screen.js',
   'js/ui/render/status_render.js', 'js/ui/hand_discard_picker.js', 'js/ui/render/hand_render.js', 'js/ui/render/adventure_bar.js',
   'js/ui/render/zone_render.js',
@@ -41,6 +42,7 @@ const indexExpected = expand(['characters', 'ai', 'combat']).concat([
 
 const adventureExpected = expand(['characters', 'ai', 'combat']).concat([
   'js/ui/skills.js', 'js/ui/dialogs.js', 'js/ui/card_style.js', 'js/ui/ui_core.js',
+  'js/audio/synth.js', 'js/audio/sound.js',
   'js/ui/render/runtime.js', 'js/ui/render/particles.js', 'js/ui/render/home_screen.js', 'js/ui/render/combat_screen.js',
   'js/ui/render/status_render.js', 'js/ui/hand_discard_picker.js', 'js/ui/render/hand_render.js', 'js/ui/render/adventure_bar.js',
   'js/ui/render/zone_render.js',
@@ -95,6 +97,7 @@ function diff(label, actual, expected) {
 function verifyUiComposition(label, actual) {
   const required = [
     'js/ui/ui_core.js',
+    'js/audio/synth.js', 'js/audio/sound.js',
     'js/ui/render/runtime.js', 'js/ui/render/particles.js',
     'js/ui/render/home_screen.js',
     'js/ui/render/combat_screen.js',
@@ -140,6 +143,7 @@ function verifyOnlinePage() {
     '../js/ui/skills.js',
     '../js/ui/dialogs.js',
     '../js/ui/ui_core.js',
+    '../js/audio/synth.js', '../js/audio/sound.js',
     '../js/ui/render/runtime.js', '../js/ui/render/particles.js',
     '../js/ui/render/combat_screen.js',
     '../js/ui/render/status_render.js',

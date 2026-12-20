@@ -66,6 +66,8 @@
     "js/ui/card_style.js",
     "js/ui/adventure_codex.js",
     "js/ui/ui_core.js",
+    "js/audio/synth.js",
+    "js/audio/sound.js",
     "js/ui/render/runtime.js",
     "js/ui/render/particles.js",
     "js/ui/render/home_screen.js",

@@ -45,6 +45,7 @@
             ${body}
         </div>`;
             document.body.appendChild(overlay);
+            if (panel === 'menu') global.FurryGame?.Sound?.mount(overlay.querySelector('.game-menu-box'));
             const doClose = (after) => this.close(overlay, after);
             overlay.addEventListener('click', (e) => { if (e.target === overlay) doClose(); });
             const escHandler = (e) => {

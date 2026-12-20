@@ -332,6 +332,7 @@
         refresh();
       } else if (button.id === 'adv-settle-merchant-buy') {
         const buy = typeof eng.buyMerchantAccessory === 'function' ? eng.buyMerchantAccessory() : { ok: false, message: '流浪商人暂不可用' };
+        if (buy?.ok) window.FurryGame?.Sound?.play('coin');
         if (!buy || !buy.ok) {
           saveAdventureProgress(eng);
           const reasonText = { gold: '金币不足', sold: '商品已售出' };
@@ -762,6 +763,7 @@
         saveCombatSession(battleEngine);
         return;
       }
+      if (!finalState.opponentEscaped) window.FurryGame?.Sound?.play(playerWon ? 'win' : 'lose');
       const advEng = battleEngine._adventureEngine;
       if (this._pollInterval) {
         clearInterval(this._pollInterval);

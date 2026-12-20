@@ -72,6 +72,23 @@ test('连续飘字按目标分列，过期回调不会删除新飘字', () => {
   } finally { dom.window.close(); }
 });
 
+test('战斗音效跟随有效伤害与治疗，零点结算保持安静', async () => {
+  const { ui } = feedbackHarness();
+  const sounds = [];
+  const original = context.FurryGame;
+  context.FurryGame = { ...original, Sound: { play(name) { sounds.push(name); } } };
+  try {
+    await ui._playEvents([
+      { type: 'hit', target: 'player', amount: 0 },
+      { type: 'hit', target: 'ai', amount: 3 },
+      { type: 'hurt', target: 'player', amount: 8 },
+      { type: 'burnSettle', target: 'ai', amount: 1 },
+      { type: 'heal', target: 'player', amount: 2 }
+    ], true);
+    assert.deepEqual(sounds, ['hit', 'heavy', 'burn', 'heal']);
+  } finally { context.FurryGame = original; }
+});
+
 test('plain monster damage uses a hit event and displays concise damage text', async () => {
   const { ui, floating, hits } = feedbackHarness();
 

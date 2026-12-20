@@ -228,6 +228,7 @@ class DialogManager {
         if (document.getElementById('game-over-overlay')) return;
         const allAIsDefeated = !s.ai.alive && (!s.is1v2 || !s.ai2 || !s.ai2.alive);
         const playerWon = s.player.alive && allAIsDefeated;
+        window.FurryGame?.Sound?.play(playerWon ? 'win' : 'lose');
         const online = !!s.isOnline;
         const overlay = document.createElement('div');
         overlay.id = 'game-over-overlay'; overlay.className = 'game-over-overlay';

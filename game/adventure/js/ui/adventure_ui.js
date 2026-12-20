@@ -476,6 +476,7 @@
     }
 
     _patchMapPosition() {
+      window.FurryGame?.Sound?.play('step');
       const snap = this.eng.snapshot();
       const board = this.container && this.container.querySelector('.adventure-board');
       if (!snap || !board || snap.phase !== window.AdventurePhase.MAP) {
@@ -704,6 +705,7 @@
         else if (id === 'adv-skip-reward' || id === 'adv-merchant-leave') { this.eng.skipReward(); this.render(); }
         else if (id === 'adv-merchant-buy') {
           const result = this.eng.buyMerchantAccessory();
+          if (result.ok) window.FurryGame?.Sound?.play('coin');
           if (!result.ok) this._toast(result.message || '购买失败');
           this.render();
         }
@@ -727,10 +729,12 @@
         else if (shopBuyBtn) {
           const sel = parseInt(shopBuyBtn.getAttribute('data-shop-buy'), 10);
           const result = this.eng.buyShopSlot(sel);
+          if (result.ok) window.FurryGame?.Sound?.play('coin');
           if (!result.ok) {
             if (result.reason === 'beastFull') {
               this._showConfirmDialog('兽元已满', '兽元栏已满，继续购买后需舍弃多余兽元，是否继续？', () => {
                 const r = this.eng.buyShopSlot(sel, { force: true });
+                if (r.ok) window.FurryGame?.Sound?.play('coin');
                 if (!r.ok) this._toast(r.message || '购买失败');
                 this.render();
               });
@@ -753,6 +757,7 @@
         else if (bsTradeBtn) {
           const sel = parseInt(bsTradeBtn.getAttribute('data-blacksmith-trade'), 10);
           const result = this.eng.buyBlacksmithSlot(sel);
+          if (result?.ok) window.FurryGame?.Sound?.play('forge');
           if (result && result.needBeastChoice) { this.eng.selectBlacksmithSlot(sel); this.render(); return; }
           if (result && !result.ok) {
             if (result.reason === 'accessoryFull') this._showAlertDialog('无法拾取', result.message || '配饰已达上限');
@@ -771,6 +776,7 @@
         else if (bsTrophyTradeBtn) {
           const sel = parseInt(bsTrophyTradeBtn.getAttribute('data-blacksmith-trophy-trade'), 10);
           const result = this.eng.buyBlacksmithTrophy(sel);
+          if (result?.ok) window.FurryGame?.Sound?.play('forge');
           if (result && result.needBeastChoice) {
             this.eng.s.blacksmithSelectedSlot = sel === 0 ? 'trophy' : 'trophy:' + sel;
             this.render();
@@ -1595,6 +1601,7 @@
       this._showBeastPaymentChoice(needed, pending.plans, (plan) => {
         this._beastPayFromPending = false;
         const result = this.eng.confirmBeastPayment(plan);
+        if (result?.ok && ['blacksmithSlot', 'blacksmithTrophy'].includes(pending.kind)) window.FurryGame?.Sound?.play('forge');
         if (result && result.ok === false) {
           if (result.reason === 'accessoryFull') this._showAlertDialog('无法拾取', result.message || '配饰已达上限');
           else this._toast(result.message || '支付失败');

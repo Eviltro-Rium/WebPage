@@ -23,6 +23,7 @@
 | 冒险特殊房间页（故障、献祭） | [故障 UI](game/adventure/js/ui/adventure_ui_glitch.js)、[献祭 UI](game/adventure/js/ui/adventure_ui_sacrifice.js) | 规则分别在 [glitch.js](game/adventure/js/engine/glitch.js)、[sacrifice.js](game/adventure/js/engine/sacrifice.js) |
 | 战斗 UI、动画和弹窗 | [共享布局](game/js/ui/render/combat_screen.js)、[选牌预览](game/js/ui/render/zone_render.js)、[事件播放与战斗记录](game/js/ui/events.js)、[弹窗](game/js/ui/dialogs.js) | [对战样式](game/css/game.css)、[像素布局](game/css/pixel-ui.css)、[RENDER_PERFORMANCE.md](game/docs/reference/RENDER_PERFORMANCE.md)；布局测 [entrypoint-smoke.test.js](game/tests/entrypoint-smoke.test.js)，对手选牌等测 [dialog-ui.test.js](game/tests/dialog-ui.test.js) |
 | 在线对战、观战席、重连或视角同步 | [对战会话](game/online_game/online_match.js)、[P2P 适配](game/online_game/p2p_adapter.js) | [观战席规则](game/docs/online/spectator_plan.md)、[房间席位与路由](game/online_game/signaling/worker.js)、[在线对战检查](game/tests/online-match.test.js) |
+| 游戏音效 | [音色与旋律](game/js/audio/synth.js)、[播放与音量](game/js/audio/sound.js) | 战斗触发见 [事件播放](game/js/ui/events.js)，测试见 [sound.test.js](game/tests/sound.test.js) |
 | 游戏标题与冒险背景 | [像素绘制工具](game/scripts/pixel-art.js)、[标题](game/scripts/draw-title.js)、[冒险场景](game/scripts/draw-adventure.js)、[场景动画](game/adventure/js/ui/scene_motion.js) | [渲染与 UI 维护](game/docs/reference/RENDER_PERFORMANCE.md)；场景切换见 `AdventureUI._updateBackground`，离线绘制脚本不加入浏览器清单 |
 | 个人网站导航、主题或背景 | [共享页面壳](site-shell.html)、[导航](js/site-navigation.js)、[3D 背景](js/hill-background.js)、[公共样式](styles.css) | [首页维护说明](docs/homepage.md)；个人网站和游戏有独立入口 |
 
@@ -217,6 +218,7 @@ npx wrangler deploy --config wrangler.jsonc
 | `game/js/combat/state.js` | 状态默认值、纯投影、校验 |
 | `game/js/combat/events.js` | 事件/目标/伤害类型常量 |
 | `game/js/combat/runtime.js` | 可注入随机数、统一定时器、等待/取消 |
+| `game/js/audio/` | `FurryGame.SoundBank` 生成音效，`FurryGame.Sound` 负责本机播放、缓存与静音 |
 | `game/js/combat/status_registry.js` | Buff/Debuff 元数据、上限、净化、触发时机 |
 | `game/js/combat/status_service.js` | 状态写入、clamp、清除、手牌上限修正 |
 | `game/js/combat/card_effects.js` | 通用卡牌效果识别/应用注册表 |
@@ -295,7 +297,7 @@ npx wrangler deploy --config wrangler.jsonc
 
 **共享对战 UI**
 
-1. 新文件放在 `game/js/ui/` 对应目录。
+1. 新文件放在 `game/js/ui/` 对应目录。音效放在 `game/js/audio/`，由 UI 调用 `window.FurryGame?.Sound?.play(name)`，避免在重复渲染或规则结算时发声。
 2. 加入 `game/script_manifest.json` 的 `ui_shell` 或相应分组。
 3. 按依赖顺序加入三张入口页（在线页只加载共享 UI 子集）。
 4. 运行 `node game/scripts/verify-load-order.js`。

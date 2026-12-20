@@ -6,6 +6,7 @@
         return;
     }
     const eventNamespace = global.FurryGame && global.FurryGame.CombatEvents || {};
+    const sound = name => global.FurryGame?.Sound?.play(name);
     const EVENT_TYPES = eventNamespace.Types || { HIT: 'hit' };
     const DAMAGE_KINDS = eventNamespace.DamageKinds || { NORMAL: 'normal', BLEED: 'bleed', POISON: 'poison', DRAIN: 'drain' };
 
@@ -473,6 +474,7 @@ _createTrophyFlyCard(name) {
 async _playTrophyDropAnimation(names, onArrive) {
     this._trophyGainPlaying = (this._trophyGainPlaying || 0) + 1;
     const list = (names || []).filter(Boolean);
+    if (list.length) sound('loot');
     this._queueTrophyHides(list);
     if (typeof this._renderPlayerHand === 'function') {
         this._renderPlayerHand({ hideTrailing: typeof this._pendingDrawMask === 'function' ? this._pendingDrawMask('player') : 0 });
@@ -614,6 +616,7 @@ async _playEvents(events, fast = false) {
             const aiPlayCard = evt.card || (this.state && this.state.atkCard);
             if (!aiPlayCard) { await wait(180); continue; }
             this._updateAttackerIndicator(evt.who || 'ai');
+            sound('play');
             await this._playAICardAnimation(aiPlayCard, evt.who || 'ai');
             this._renderDiscardTop();
             await wait(600);
@@ -622,12 +625,14 @@ async _playEvents(events, fast = false) {
         } else if (evt.type === 'playerPlay' && evt.card) {
             this._lastAnimatedAIDefenseKey = null;
             this._updateAttackerIndicator('player');
+            sound('play');
             await this._playPlayerCardAnimation(evt.card);
             this._renderDiscardTop();
             await wait(400);
             this._showCardSkillDesc('atk-desc', evt.card, 'player', false);
             await wait(600);
         } else if (evt.type === 'itemEffect') {
+            sound('item');
             if (evt.effect === 'swap') {
                 await this._playHandSwapAnimation(evt);
                 // Keep hand dimmed (hand-swap-active) until after re-render, to prevent
@@ -661,6 +666,7 @@ async _playEvents(events, fast = false) {
 
             const defenseKey = this._aiDefenseAnimationKey(evt.card, who);
             if (this._lastAnimatedAIDefenseKey !== defenseKey) {
+                sound('guard');
                 await this._playAIDefendAnimation(evt.card, who);
                 this._lastAnimatedAIDefenseKey = defenseKey;
             }
@@ -681,6 +687,7 @@ async _playEvents(events, fast = false) {
             await this._playAttackRecycleAnimation(evt, drawRemaining.player);
             await wait(100);
         } else if (evt.type === 'draw') {
+            sound('draw');
             const count = Math.max(0, Number(evt.count) || 1);
             const drawOwner = evt.who === 'ai2' ? 'ai2' : evt.who === 'ai' ? 'ai' : evt.who === 'player' ? 'player' : 'ai';
             const maskCount = Math.max(count, drawRemaining[drawOwner] || 0);
@@ -723,6 +730,7 @@ async _playEvents(events, fast = false) {
                 if (defenseCard && defenseOwner && defenseOwner !== 'player') {
                     const defenseKey = this._aiDefenseAnimationKey(defenseCard, defenseOwner);
                     if (this._lastAnimatedAIDefenseKey !== defenseKey) {
+                        sound('guard');
                         await this._playAIDefendAnimation(defenseCard, defenseOwner);
                         this._lastAnimatedAIDefenseKey = defenseKey;
                         await wait(600);
@@ -733,6 +741,7 @@ async _playEvents(events, fast = false) {
             }
             const revealCards = (evt.cards && evt.cards.length) ? evt.cards : [evt.card];
             await this._playRevealAnimation(revealCards, evt.fromOwner || evt.who, evt.from, evt.handIndex);
+            sound('reveal');
             const desc = evt.desc || '判定';
             this._showZoneDesc('reveal-desc', desc);
             this._recordCombatEvent(evt);
@@ -769,6 +778,7 @@ async _playEvents(events, fast = false) {
                 const target = !isLoot && document.getElementById('reveal-cards');
                 if (target) this._paintD12(target, value, { outcome: evt.outcome || this._inferD12Outcome(desc, value) });
             } else if (typeof this._playD12Animation === 'function') {
+                sound('dice');
                 await this._playD12Animation(value, { desc, who: evt.who, outcome: evt.outcome, fast: pendingControl, awaitControl: pendingControl,
                     target: isLoot && lootOverlay ? lootOverlay.querySelector('.trophy-settle-die') : undefined });
             } else {
@@ -814,10 +824,11 @@ async _playEvents(events, fast = false) {
             }
         } else if (evt.type === 'lordDice' && Number.isFinite(Number(evt.roll))) {
             if (typeof this._playDiceAnimation === 'function') {
+                sound('dice');
                 await this._playDiceAnimation(Number(evt.roll), evt.target);
             }
         } else if (evt.type === 'defend' && evt.card) {
-
+            sound('guard');
             await this._playPlayerDefendAnimation(evt.card);
             this._renderDiscardTop();
             await wait(500);
@@ -827,10 +838,12 @@ async _playEvents(events, fast = false) {
             await this._finishJudgmentAnimation(evt);
         } else if (evt.type === 'discardMany' && evt.cards && evt.cards.length) {
             if (evt.deferRevealExit) continue;
+            sound('discard');
             await this._playDiscardManyAnimation(evt);
             await wait(120);
         } else if (evt.type === 'discard' && evt.card) {
             if (evt.deferRevealExit) continue;
+            sound('discard');
             await this._playDiscardAnimation(evt);
             await wait(140);
         } else if (evt.type === EVENT_TYPES.BUFF_TRIGGER || evt.type === 'buffTrigger') {
@@ -853,6 +866,7 @@ async _playEvents(events, fast = false) {
                 await wait(350);
             }
         } else if (evt.type === EVENT_TYPES.HIT) {
+            if (evt.amount > 0) sound(evt.amount >= 6 ? 'heavy' : 'hit');
             const side = this._eventTarget(evt);
             if (this.state[side]) { this._updateHpBar(side, this._feedbackEntity(evt, side)); this._updateBuffs(side, this._feedbackEntity(evt, side)); }
             // 普通扣血显示简洁的红色数字；不再复用冗余的“[伤害]”标签。
@@ -862,6 +876,7 @@ async _playEvents(events, fast = false) {
             this._playHitFeedback(side, evt.amount);
             await wait(400);
         } else if (evt.type === 'burnSettle') {
+            if (evt.amount > 0) sound('burn');
             const side = this._eventTarget(evt);
             const amt = Math.max(0, Number(evt.amount) || 0);
             const text = amt > 0
@@ -872,6 +887,7 @@ async _playEvents(events, fast = false) {
             this._playHitFeedback(side, amt, 'rgba(255,136,0,0.8)');
             await wait(500);
         } else if (evt.type === 'bleedSettle') {
+            if (evt.amount > 0) sound('hit');
             const side = this._eventTarget(evt);
             const amt = Math.max(0, Number(evt.amount) || 0);
             const text = amt > 0
@@ -882,6 +898,7 @@ async _playEvents(events, fast = false) {
             this._playHitFeedback(side, amt, 'rgba(204,34,34,0.8)');
             await wait(500);
         } else if (evt.type === 'poisonSettle') {
+            if (evt.amount > 0) sound('poison');
             const side = this._eventTarget(evt);
             const amt = Math.max(0, Number(evt.amount) || 0);
             const text = amt > 0
@@ -892,6 +909,7 @@ async _playEvents(events, fast = false) {
             this._playHitFeedback(side, amt, 'rgba(132,204,22,0.8)');
             await wait(500);
         } else if (evt.type === 'bombExplode') {
+            if (evt.amount > 0) sound('heavy');
             const side = this._eventTarget(evt);
             const amt = Math.max(0, Number(evt.amount) || 0);
             const text = amt > 0
@@ -907,6 +925,7 @@ async _playEvents(events, fast = false) {
             // 规则字段决定表现，不再解析 desc 文本。
             const kind = evt.kind || (evt.poison ? DAMAGE_KINDS.POISON : evt.bleed ? DAMAGE_KINDS.BLEED : evt.drain ? DAMAGE_KINDS.DRAIN : evt.thorns ? (DAMAGE_KINDS.THORNS || 'thorns') : DAMAGE_KINDS.NORMAL);
             const amt = Math.max(0, Number(evt.amount) || 0);
+            if (amt > 0) sound(kind === DAMAGE_KINDS.POISON ? 'poison' : amt >= 6 ? 'heavy' : 'hit');
             if (kind === DAMAGE_KINDS.NORMAL) {
                 if (!evt.suppressFloat && amt > 0) {
                     this.playFloatingText(damageFloat(amt), '#ff4444', side);
@@ -987,6 +1006,7 @@ async _playEvents(events, fast = false) {
             }
             await wait(350);
         } else if (evt.type === 'heal') {
+            if (evt.amount > 0) sound('heal');
             const color = evt.kind === 'drain' ? '#e040fb' : evt.kind === 'passive' ? '#b388ff' : '#44dd44';
             const side = this._eventTarget(evt);
             this.playFloatingText(healFloat(evt), color, side);
@@ -1023,6 +1043,7 @@ async _playEvents(events, fast = false) {
             }
         } else if (evt.type === 'dualDice') {
             if (typeof this._playDualDiceAnimation === 'function') {
+                sound('dice');
                 await this._playDualDiceAnimation(evt.roll, evt.target);
             }
         }

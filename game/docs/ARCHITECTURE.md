@@ -298,6 +298,8 @@ close()
 - `render/particles.js`：背景粒子和性能受控的动画层。
 - `renderer.js`：卡牌飞行、弃牌/抽牌/交换牌动画和区域说明。
 - `events.js`：`CombatEvent` 播放、事件去重与本场公开事件记录。
+- [音效合成](../js/audio/synth.js)按需生成 24 kHz 单声道采样，使用独立的噪声序列。[本机播放](../js/audio/sound.js)在首次操作后启用 Web Audio，缓存采样并限制为最多四路同时播放。音量默认 45%，主页和菜单共用浏览器设置 `furryTrial.sound`。切到后台会停止音效。
+- 战斗音效跟随事件动画播放，冒险交易在成功后触发。音效不写入快照或在线消息，不参与战斗随机数、计时和事件确认。缺少 Web Audio 时跳过音效和音量控件。
 - `feedback.js`：飘字、受伤闪烁、命中反馈。
 - `controls.js`：按钮、对话框动作、冒险道具和在线结算按钮。
 - `mode_1v2.js` / `mode_lord.js`：多目标 UI 组合，不承载战斗规则。

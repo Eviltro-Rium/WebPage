@@ -42,6 +42,7 @@
                 html += `</div></div></div>`;
                 const dom=window.FurryGame&&window.FurryGame.RenderDOM;
                 if(dom)dom.replacePreservingImages(this.selectScreen,html);else this.selectScreen.innerHTML=html;
+                global.FurryGame?.Sound?.mount(this.selectScreen.querySelector('.home-panel-menu'));
                 const m1 = document.getElementById('mode-1v1');
                 const m2 = document.getElementById('mode-1v2');
                 const mL = document.getElementById('mode-lord');
