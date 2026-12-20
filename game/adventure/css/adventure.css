@@ -52,58 +52,160 @@
   font-weight: 600;
 }
 
+/* 木桌、折痕、黄铜图钉和纸边均属于地图底层，房间按钮仍平铺以保持命中范围。 */
 .adventure-board {
-  --adv-map-cell-max: 112px;
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-  padding-top: 22px;
-  background: rgba(20, 18, 34, 0.6);
-  border: 1px solid rgba(120, 110, 180, 0.2);
-  border-radius: 12px;
-  aspect-ratio: auto;
-  overflow: visible;
-  max-width: min(100%, calc(var(--adv-map-cols, 5) * var(--adv-map-cell-max) + 32px));
-  width: 100%;
+  --cols: var(--adv-map-cols, 5);
+  --rows: var(--adv-map-rows, 5);
+  --here: #ae3026;
+  --open: #ffcf60;
+  --done: #306452;
+  width: min(100%, calc(var(--cols) * 137px + 90px));
   margin-inline: auto;
-  min-width: 0;
-  align-self: start;
+  padding: clamp(14px, 2vw, 30px);
+  padding-bottom: 0;
+  background: radial-gradient(ellipse at 48% 32%, transparent 28%, #24132677), #633528 url(../map-art/oak.png);
+  border: 3px solid #2a1622;
+  border-radius: 6px;
+  box-shadow: inset 0 3px #ffbe7759, inset 0 -5px #28132288, 0 4px #1a111d, 0 12px 24px #14092066;
 }
-.adv-cell {
-  aspect-ratio: 1 / 1;
-  border: 1px solid rgba(120, 110, 180, 0.25);
-  border-radius: 8px;
-  background: #28243c;
-  color: #aaa;
-  font-size: 18px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+.adv-map-legend {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1.6em;
+  height: 38px;
+  color: #ffebbc;
+  font: 14px/1 var(--pixel-cn);
+  text-shadow: 1px 1px 2px #180f18;
+}
+.adv-map-legend span::before {
+  content: "";
+  display: inline-block;
+  margin-right: .45em;
+  width: .7em;
+  height: .7em;
+  background: var(--here);
+  box-shadow: 0 0 0 1px #ffda94;
+}
+.adv-map-legend span:nth-child(2)::before { background: var(--open); }
+.adv-map-legend span:nth-child(3)::before { background: var(--done); }
+.adv-map-paper {
+  --pin: radial-gradient(circle, #ffed99 1px, #e19b3f 3px, #753921 5px, #31121d70 6px, transparent 7px);
   position: relative;
-  overflow: visible;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: repeat(var(--rows), clamp(88px, calc((100svh - 289px) / var(--rows)), 122px));
+  padding: clamp(17px, 2.3vw, 32px);
+  background:
+    var(--pin) left top / 34px 34px no-repeat, var(--pin) right top / 34px 34px no-repeat,
+    var(--pin) left bottom / 34px 34px no-repeat, var(--pin) right bottom / 34px 34px no-repeat,
+    linear-gradient(90deg, transparent 47%, #91562223 49.8%, #fff7ca77 50%, transparent 53%),
+    linear-gradient(transparent 46%, #82471920 49.7%, #fffaca6b 50%, transparent 52%),
+    #eed29b url(../map-art/vellum.png) center / 100% 100%;
+  box-shadow: inset 0 0 15px #b3632d77, 0 2px #b27641, 0 4px #704023, 3px 9px 10px #211017bb;
+  border-radius: 2% 1% 1% 1% / 1% 2% 1% 2%;
 }
-.adv-cell.room-empty { background: transparent; border-color: transparent; cursor: default; }
-.adv-room-icon { width: 60%; height: 60%; object-fit: contain; }
-.adv-cell.has-door-cost .adv-room-icon { width: 52%; height: 52%; }
-.adv-door-cost {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  line-height: 0;
+.adv-map-paper::before {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid #8e492676;
+  outline: 2px solid #8e49264a;
+  outline-offset: 3px;
   pointer-events: none;
 }
-.adv-door-cost-icon {
-  width: 14px;
-  height: 14px;
-  object-fit: contain;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.85));
+.adv-cell {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-direction: column;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
+.adv-cell.room-empty { pointer-events: none; background: center / 86% 86% no-repeat; opacity: .46; }
+.adv-cell.map-compass { background-image: url(../map-art/ink.svg#compass); opacity: .8; }
+.adv-cell.map-peaks { background-image: url(../map-art/ink.svg#peaks); }
+.adv-cell.map-grove { background-image: url(../map-art/ink.svg#grove); }
+.adv-cell.trail-east::after, .adv-cell.trail-south::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  left: 50%;
+  top: 57%;
+}
+.adv-cell.trail-east::after { width: 100%; border-top: 3px dashed #864622; }
+.adv-cell.trail-south::before { height: 100%; border-left: 3px dashed #864622; }
+.adv-room-icon {
+  position: absolute;
+  width: 88%;
+  height: calc(92% - 20px);
+  bottom: 20px;
+  object-fit: contain;
+  object-position: center bottom;
+  pointer-events: none;
+  filter: saturate(.62) sepia(.22) drop-shadow(3px 4px 1px #44210862);
+}
+.adv-room-name {
+  position: relative;
+  margin-bottom: 1%;
+  padding: 1px 6px;
+  color: #532e20;
+  font: bold 14px/1.2 var(--pixel-cn);
+  background: #f2d69e;
+  white-space: nowrap;
+  border-radius: 3px;
+}
+.adv-cell.reachable .adv-room-icon { filter: drop-shadow(3px 5px 1px #46240977); }
+.adv-cell.reachable .adv-room-name {
+  background: var(--open);
+  color: #49210e;
+  box-shadow: 0 0 0 1px #8c4a1d, 0 2px #7e481e;
+}
+.adv-cell:is(.cleared, .room-start, .visited:not(.room-normal, .room-elite, .room-challenge, .room-boss)) .adv-room-name {
+  background: var(--done);
+  color: #ffefbb;
+  box-shadow: 0 0 0 1px #163d39;
+}
+.adv-cell.cleared .adv-room-icon { filter: saturate(.48) drop-shadow(2px 3px #4624094d); }
+.adv-cell.cleared .adv-room-name::before { content: "✓ "; }
+.adv-map-paper .adv-cell.current .adv-room-name {
+  background: var(--here);
+  color: #fff7d3;
+  box-shadow: 0 0 0 2px #ffe997, 0 0 0 3px #83361c, 1px 4px 3px #48230c88;
+}
+.adv-map-paper .adv-cell.current .adv-room-icon {
+  filter: drop-shadow(1px 0 #fff6bc) drop-shadow(-1px 0 #fff6bc) drop-shadow(0 0 5px #ef6511) drop-shadow(3px 5px 1px #46240988);
+}
+.adv-cell:focus-visible { outline: 2px solid #752619; outline-offset: -2px; }
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  .adv-room-icon { transition: transform .15s ease; }
+  .adv-cell.reachable:hover .adv-room-icon { transform: translateY(-4px) scale(1.06); }
+}
+.adv-door-cost {
+  position: absolute;
+  right: 1%;
+  top: 4%;
+  display: flex;
+  align-items: center;
+  font: 12px/1 var(--pixel-cn);
+  color: #ffda83;
+  gap: 1px;
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: #332134;
+  box-shadow: 0 1px 2px #33152477;
+  pointer-events: none;
+}
+.adv-cell:not(.has-door-cost) .adv-door-cost { display: none; }
+.adv-door-cost-icon { width: 15px; height: 15px; object-fit: contain; }
 .adv-door-hint {
   margin-top: 6px;
   font-size: 12px;
@@ -119,9 +221,6 @@
   object-fit: contain;
   vertical-align: middle;
 }
-.adv-cell.door-unlocked {
-  box-shadow: inset 0 0 8px rgba(52, 211, 153, 0.22);
-}
 .adv-cell-loot-icon {
   position: absolute;
   top: 3px;
@@ -133,15 +232,6 @@
   filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.8));
   pointer-events: none;
 }
-.adv-cell.room-start  { color: #86efac; background: #183e36; border-color: #34d399; }
-.adv-cell.room-normal { color: #fbbf24; background: #38311e; }
-.adv-cell.room-boss   { color: #f87171; background: #402b36; border-color: rgba(248, 113, 113, 0.4); }
-.adv-cell.room-item   { color: #34d399; background: #283b32; }
-.adv-cell.room-shop   { color: #60a5fa; background: #263a51; }
-.adv-cell.room-blacksmith { color: #f59e0b; background: #423320; border-color: rgba(245, 158, 11, 0.3); }
-.adv-cell.room-challenge { color: #c084fc; background: #36284c; border-color: rgba(192, 132, 252, 0.4); }
-.adv-cell.room-elite { color: #a78bfa; background: #322b4c; border-color: rgba(167, 139, 250, 0.45); }
-.adv-cell.room-glitch { color: #67e8f9; background: #263c46; border-color: rgba(244, 114, 182, .5); }
 .adv-cell .adv-cell-merchant-icon { position: absolute; width: 32px; height: 32px; top: auto; left: auto; right: 2px; bottom: 2px; object-fit: contain; filter: drop-shadow(0 1px 2px #000) drop-shadow(0 0 4px #eab30890); image-rendering: pixelated; pointer-events: none; }
 .adv-merchant-heading { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
 .adv-merchant-heading > img, .adv-merchant-portrait { flex: 0 0 64px; width: 64px; height: 64px; object-fit: contain; image-rendering: pixelated; }
@@ -168,85 +258,6 @@
 .adv-glitch-actions span { color: #c4bfd4; font-size: 13px; }
 .adv-glitch-result { padding: 16px; border-left: 3px solid #67e8f9; background: #67e8f90c; line-height: 1.6; }
 
-.adv-cell.cleared { text-decoration: none; }
-.adv-cell.current {
-  position: relative;
-  z-index: 2;
-}
-.adv-cell.current::before {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border: 2.5px solid #1e3a8a;
-  border-radius: 13px;
-  pointer-events: none;
-  z-index: 4;
-  filter: drop-shadow(0 0 3px rgba(30, 58, 138, 0.85));
-  -webkit-mask:
-    linear-gradient(#000 0 0) 0 0,
-    linear-gradient(#000 0 0) 100% 0,
-    linear-gradient(#000 0 0) 0 100%,
-    linear-gradient(#000 0 0) 100% 100%;
-  -webkit-mask-size: 22px 22px;
-  -webkit-mask-repeat: no-repeat;
-  mask:
-    linear-gradient(#000 0 0) 0 0,
-    linear-gradient(#000 0 0) 100% 0,
-    linear-gradient(#000 0 0) 0 100%,
-    linear-gradient(#000 0 0) 100% 100%;
-  mask-size: 22px 22px;
-  mask-repeat: no-repeat;
-}
-.adv-cell.reachable {
-  border-color: #fbbf24;
-  box-shadow: 0 0 12px 3px rgba(251, 191, 36, 0.6), inset 0 0 8px rgba(251, 191, 36, 0.2);
-  animation: adv-pulse 1.5s ease-in-out infinite;
-}
-.adv-cell.reachable:hover {
-  border-color: #fcd34d;
-  box-shadow: 0 0 18px 5px rgba(251, 191, 36, 0.8), inset 0 0 12px rgba(251, 191, 36, 0.3);
-}
-.adv-cell.visited,
-.adv-cell.room-start,
-.adv-cell.visited.reachable {
-  opacity: 1;
-  border-color: #34d399;
-  box-shadow: 0 0 14px 4px rgba(52, 211, 153, 0.72), inset 0 0 10px rgba(52, 211, 153, 0.28);
-  animation: adv-green-glow 1.8s ease-in-out infinite;
-}
-.adv-cell.visited:hover,
-.adv-cell.visited.reachable:hover {
-  border-color: #6ee7b7;
-  box-shadow: 0 0 18px 6px rgba(52, 211, 153, 0.9), inset 0 0 12px rgba(52, 211, 153, 0.38);
-}
-/* 战斗房（普通/挑战/Boss）：仅进入（visited）不等同探索完成，
-   击败怪物（cleared）后才显示绿色探索光效。未清除前恢复中性边框，
-   可行动时仍保留金色 reachable 指引。 */
-.adv-cell.room-normal.visited:not(.cleared),
-.adv-cell.room-elite.visited:not(.cleared),
-.adv-cell.room-challenge.visited:not(.cleared),
-.adv-cell.room-boss.visited:not(.cleared) {
-  border-color: rgba(120, 110, 180, 0.25);
-  box-shadow: none;
-  animation: none;
-}
-.adv-cell.room-normal.visited.reachable:not(.cleared),
-.adv-cell.room-elite.visited.reachable:not(.cleared),
-.adv-cell.room-challenge.visited.reachable:not(.cleared),
-.adv-cell.room-boss.visited.reachable:not(.cleared) {
-  border-color: #fbbf24;
-  box-shadow: 0 0 12px 3px rgba(251, 191, 36, 0.6), inset 0 0 8px rgba(251, 191, 36, 0.2);
-  animation: adv-pulse 1.5s ease-in-out infinite;
-}
-.adv-cell.cleared .adv-room-icon { filter: saturate(.62) brightness(.88); }
-@keyframes adv-pulse {
-  0%, 100% { box-shadow: 0 0 10px 2px rgba(251, 191, 36, 0.5), inset 0 0 6px rgba(251, 191, 36, 0.15); }
-  50% { box-shadow: 0 0 16px 4px rgba(251, 191, 36, 0.75), inset 0 0 10px rgba(251, 191, 36, 0.25); }
-}
-@keyframes adv-green-glow {
-  0%, 100% { box-shadow: 0 0 10px 3px rgba(52, 211, 153, 0.55), inset 0 0 8px rgba(52, 211, 153, 0.2); }
-  50% { box-shadow: 0 0 18px 6px rgba(52, 211, 153, 0.85), inset 0 0 12px rgba(52, 211, 153, 0.35); }
-}
 .adventure-sidebar {
   display: flex;
   flex-direction: column;
@@ -1099,31 +1110,19 @@
     min-width: 0;
     gap: 8px;
   }
-  .adventure-board {
-    --adv-map-cell-max: 84px;
-    width: min(100%, 520px);
-    margin-inline: auto;
-    padding: 10px;
-    padding-top: 16px;
-    gap: 5px;
-    border-radius: 10px;
+  .adventure-board { padding: 10px 10px 0; }
+  .adv-map-legend { height: 30px; font-size: 12px; }
+  .adv-map-paper {
+    padding: 14px 10px;
+    grid-template-rows: repeat(var(--rows), clamp(62px, calc((100vw - 65px) / var(--cols) * 1.1), 99px));
+    --pin: radial-gradient(circle, #ffed99 1px, #cc843a 2px, #753921 3px, transparent 4px);
   }
-  .adv-cell {
-    min-width: 0;
-    border-radius: 7px;
-    font-size: 13px;
-    -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
-  }
-  .adv-cell.current::before {
-    inset: -5px;
-    border-radius: 12px;
-    -webkit-mask-size: 16px 16px;
-    mask-size: 16px 16px;
-  }
-  .adv-room-icon { width: 62%; height: 62%; }
-  .adv-cell.has-door-cost .adv-room-icon { width: 52%; height: 52%; }
-  .adv-cell-loot-icon { top: 2px; left: 2px; width: 15px; height: 15px; }
+  .adv-map-paper::before { inset: 7px; outline-width: 1px; outline-offset: 2px; }
+  .adv-cell.trail-east::after, .adv-cell.trail-south::before { border-width: 2px; }
+  .adv-room-icon { height: calc(92% - 16px); bottom: 16px; }
+  .adv-room-name { font-size: 11px; padding: 1px 3px; }
+  .adv-cell-loot-icon, .adv-cell .adv-cell-merchant-icon { top: 2px; left: 0; width: 16px; height: 16px; }
+  .adv-door-cost { top: 0; padding: 1px 2px; border-radius: 3px; }
   .adv-door-cost-icon { width: 11px; height: 11px; }
   .adv-door-hint { margin-top: 3px; font-size: 10px; }
 
@@ -1169,10 +1168,7 @@
 
 @media (max-width: 390px) {
   .adventure-wrap { padding-inline: 8px; }
-  .adventure-board { padding-inline: 7px; gap: 4px; }
-  .adv-cell { font-size: 11px; }
-  .adv-room-icon { width: 60%; height: 60%; }
-  .adv-cell.has-door-cost .adv-room-icon { width: 50%; height: 50%; }
+  .adventure-board { padding: 8px 8px 0; }
   .adv-actions { grid-template-columns: 1fr; }
 }
 
@@ -1296,7 +1292,6 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
 }
 
 /* Sacrifice altar: life costs and the selected physical hand card stay visible. */
-.adv-cell.room-sacrifice { color: #fca5a5; background: #452731; border-color: rgba(248,113,113,.45); }
 .adv-sacrifice-page { gap: 16px; }
 .adv-sacrifice-heading { display: flex; align-items: center; gap: 16px; }
 .adv-sacrifice-heading > img { width: 88px; height: 88px; object-fit: contain; image-rendering: pixelated; border: 1px solid rgba(248,113,113,.4); border-radius: 16px; background: rgba(25,12,22,.65); }
@@ -1326,7 +1321,7 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
 
 /* 冒险与战斗共用深紫灰表面；风景从面板外与少量透明度中透出。 */
 .adventure-wrap { color: var(--text-main); font-family: var(--font-body); }
-.adventure-header, .adventure-board, .adv-card, .adventure-log,
+.adventure-header, .adv-card, .adventure-log,
 .adv-shop-page, .adv-reward-page, .adv-select-screen {
   background: var(--ui-panel); border-color: var(--ui-line); border-radius: var(--radius);
   backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none;
@@ -1374,11 +1369,6 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
   background: var(--ui-selected); border-color: var(--ui-focus); box-shadow: none;
 }
 .adv-settle-box .adv-settle-secondary { background: var(--ui-raised) !important; border-color: var(--ui-border) !important; color: var(--text-main); }
-/* 静止时不用呼吸光抢夺注意力，当前位置与可走房间仍有独立轮廓。 */
-.adv-cell { border-radius: 12px; }
-.adv-cell.reachable { animation: none; box-shadow: none; }
-.adv-cell.current { animation: none; box-shadow: none; }
-.adv-cell.current::before { border-color: var(--ui-focus); filter: none; }
 @media (max-width: 640px) {
   .adv-shop-slot-icon { width: 36px; height: 36px; }
 }

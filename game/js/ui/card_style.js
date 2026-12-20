@@ -12,7 +12,7 @@
   };
 
   const COLOR_SHORT = { RED: '红', YELLOW: '黄', BLUE: '蓝', GREEN: '绿' };
-  const CARD_CORNER = 6;
+  const CARD_CORNER = 10;
   const RIM = 4;
   const ITEM_META = {
     shuffle:      { aria: '洗牌', fallback: '↻' },
@@ -162,33 +162,6 @@
     ctx.closePath();
   }
 
-  function pixelFrame(ctx, x, y, w, h, corner) {
-    const half = Math.max(1, Math.floor(corner / 2));
-    const right = x + w, bottom = y + h;
-    ctx.beginPath();
-    ctx.moveTo(x + corner, y);
-    ctx.lineTo(right - corner, y);
-    ctx.lineTo(right - corner, y + half);
-    ctx.lineTo(right - half, y + half);
-    ctx.lineTo(right - half, y + corner);
-    ctx.lineTo(right, y + corner);
-    ctx.lineTo(right, bottom - corner);
-    ctx.lineTo(right - half, bottom - corner);
-    ctx.lineTo(right - half, bottom - half);
-    ctx.lineTo(right - corner, bottom - half);
-    ctx.lineTo(right - corner, bottom);
-    ctx.lineTo(x + corner, bottom);
-    ctx.lineTo(x + corner, bottom - half);
-    ctx.lineTo(x + half, bottom - half);
-    ctx.lineTo(x + half, bottom - corner);
-    ctx.lineTo(x, bottom - corner);
-    ctx.lineTo(x, y + corner);
-    ctx.lineTo(x + half, y + corner);
-    ctx.lineTo(x + half, y + half);
-    ctx.lineTo(x + corner, y + half);
-    ctx.closePath();
-  }
-
   const digitPixels = [
     '111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001',
     '111100111001111', '111100111101111', '111001010010010', '111101111101111', '111101111001111'
@@ -253,7 +226,7 @@
     const py = n => Math.round(y + size * n);
     g.save();
     g.fillStyle = kind === 'drop' ? '#0F766E' : '#B45309';
-    pixelFrame(g, x, y, size, size, Math.max(2, Math.floor(size * 0.25)));
+    roundRect(g, x, y, size, size, Math.max(2, Math.floor(size * 0.25)));
     g.fill();
     g.strokeStyle = 'rgba(255,255,255,0.88)';
     g.lineWidth = Math.max(1, Math.round(size * 0.06));
@@ -313,7 +286,7 @@
     if (ratio !== 1) g.scale(c.width / w, c.height / h);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
-    const r = Math.min(CARD_CORNER, Math.floor(w * 0.16));
+    const r = Math.min(CARD_CORNER, w * 0.14);
     const npcWhite = isNpcWhiteCard(card, opts);
     const col = CARD_COLORS[card.color] || CARD_COLORS.BLACK;
     const hasChosen = !!(card.chosenColor && (card.isBlack || isWhiteFace(card)));
@@ -324,19 +297,12 @@
     const isSurfaceLight = isLight;
 
     g.save();
-    pixelFrame(g, 0.5, 0.5, w - 1, h - 1, r);
+    roundRect(g, 0.5, 0.5, w - 1, h - 1, r);
     g.clip();
 
     g.fillStyle = surfaceCol.fill;
     g.fillRect(0, 0, w, h);
-    if (isBlack) {
-      g.fillStyle = 'rgba(255,255,255,0.06)';
-      for (let py = 6; py < h - 6; py += 8) {
-        for (let px = (py % 16 === 6 ? 6 : 10); px < w - 6; px += 8) {
-          g.fillRect(px, py, 2, 2);
-        }
-      }
-    } else if (card.trophyWhite) {
+    if (!isBlack && card.trophyWhite) {
       g.fillStyle = 'rgba(215,183,108,0.12)';
       for (let py = 8; py < h - 8; py += 10) {
         for (let px = (py % 20 === 8 ? 8 : 13); px < w - 8; px += 10) {
@@ -380,7 +346,7 @@
       g.fillStyle = '#1E1138';
       g.strokeStyle = '#C4B5FD';
       g.lineWidth = Math.max(1, Math.round(w * 0.024));
-      pixelFrame(g, bx, by, badgeSize, badgeSize, Math.max(2, Math.floor(badgeSize * 0.25)));
+      roundRect(g, bx, by, badgeSize, badgeSize, Math.max(2, Math.floor(badgeSize * 0.25)));
       g.fill();
       g.stroke();
       // Pixel monster ears + mask silhouette.
@@ -401,15 +367,15 @@
     g.restore();
 
     g.strokeStyle = 'rgba(14,18,24,0.48)'; g.lineWidth = 1;
-    pixelFrame(g, 0.5, 0.5, w - 1, h - 1, r); g.stroke();
+    roundRect(g, 0.5, 0.5, w - 1, h - 1, r); g.stroke();
     g.strokeStyle = isSurfaceLight ? 'rgba(255,255,255,0.74)' : 'rgba(255,255,255,0.28)';
     g.lineWidth = 1;
-    pixelFrame(g, 3, 3, w - 6, h - 6, Math.max(2, r - 2)); g.stroke();
+    roundRect(g, 3, 3, w - 6, h - 6, Math.max(2, r - 2)); g.stroke();
 
     if (card.trophyWhite) {
       g.strokeStyle = '#D7B76C';
       g.lineWidth = Math.max(1, Math.round(w * 0.02));
-      pixelFrame(g, 2, 2, w - 4, h - 4, r);
+      roundRect(g, 2, 2, w - 4, h - 4, r);
       g.stroke();
       if (w >= 48) {
         const px = 6, py = h - 9;
@@ -540,10 +506,10 @@
     if (ratio !== 1) g.scale(c.width / w, c.height / h);
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
-    const r = Math.min(CARD_CORNER, Math.floor(w * 0.16));
+    const r = Math.min(CARD_CORNER, w * 0.14);
 
     g.save();
-    pixelFrame(g, 0.5, 0.5, w - 1, h - 1, r);
+    roundRect(g, 0.5, 0.5, w - 1, h - 1, r);
     g.clip();
 
     g.fillStyle = '#35264D';
@@ -558,11 +524,11 @@
 
     g.strokeStyle = '#191124';
     g.lineWidth = 2;
-    pixelFrame(g, 0.5, 0.5, w - 1, h - 1, r);
+    roundRect(g, 0.5, 0.5, w - 1, h - 1, r);
     g.stroke();
     g.strokeStyle = '#8D75AA';
     g.lineWidth = 1;
-    pixelFrame(g, 4, 4, w - 8, h - 8, Math.max(2, r - 2));
+    roundRect(g, 4, 4, w - 8, h - 8, Math.max(2, r - 2));
     g.stroke();
     if (w >= 44) {
       g.fillStyle = '#CFB2ED';

@@ -26,6 +26,18 @@ function chunk(type, data) {
   return Buffer.concat([uint(data.length), body, uint(~crc)]);
 }
 
+function savePNG(file, width, height, pixels, alpha = false) {
+  const stride = width * (alpha ? 4 : 3);
+  const lines = Buffer.alloc((stride + 1) * height);
+  for (let y = 0; y < height; y++) pixels.copy(lines, y * (stride + 1) + 1, y * stride, (y + 1) * stride);
+  fs.writeFileSync(file, Buffer.concat([
+    Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', Buffer.concat([uint(width), uint(height), Buffer.from([8, alpha ? 6 : 2, 0, 0, 0])])),
+    chunk('IDAT', zlib.deflateSync(lines)),
+    chunk('IEND', Buffer.alloc(0))
+  ]));
+}
+
 function createCanvas(seed) {
   const pixels = Buffer.alloc(W * H * 3);
 
@@ -128,16 +140,9 @@ function createCanvas(seed) {
   }
 
   function save(name) {
-    const lines = Buffer.alloc((W*3+1)*H);
-    for (let y = 0; y < H; y++) pixels.copy(lines, y*(W*3+1)+1, y*W*3, (y+1)*W*3);
-    fs.writeFileSync(path.join(__dirname, '../backgrounds/', name + '.png'), Buffer.concat([
-      Buffer.from('89504e470d0a1a0a','hex'),
-      chunk('IHDR', Buffer.concat([uint(W), uint(H), Buffer.from([8,2,0,0,0])])),
-      chunk('IDAT', zlib.deflateSync(lines)),
-      chunk('IEND', Buffer.alloc(0))
-    ]));
+    savePNG(path.join(__dirname, '../backgrounds/', name + '.png'), W, H, pixels);
   }
   return { W, H, rand, mix, dot, tint, box, oval, stroke, cloud, pine, tower, save };
 }
 
-module.exports = { createCanvas };
+module.exports = { createCanvas, savePNG, mix };

@@ -15,6 +15,8 @@ function makeContext2d() {
     fillPaths: [],
     pathPoints: [],
     strokes: [],
+    curves: 0,
+    rects: [],
     _fillStyle: null,
     _strokeStyle: null,
     get fillStyle() { return this._fillStyle; },
@@ -24,9 +26,9 @@ function makeContext2d() {
     beginPath() { this.pathPoints = []; },
     moveTo(x, y) { this.pathPoints.push([x, y]); },
     lineTo(x, y) { this.pathPoints.push([x, y]); },
-    quadraticCurveTo() {}, closePath() {}, ellipse() {}, arc() {},
+    quadraticCurveTo() { this.curves++; }, closePath() {}, ellipse() {}, arc() {},
     globalCompositeOperation: 'source-over',
-    save() {}, restore() {}, clip() {}, fillRect() {},
+    save() {}, restore() {}, clip() {}, fillRect(x, y, w, h) { this.rects.push({x, y, w, h}); },
     fill() {
       this.fills.push(this._fillStyle);
       this.fillPaths.push({ color: this._fillStyle, points: this.pathPoints.slice() });
@@ -103,6 +105,17 @@ function item(color, props = {}) {
     isWhite: color === 'WHITE'
   }, props);
 }
+
+test('正反面使用弧线圆角，黑色牌面不再绘制点阵', () => {
+  const { renderCard, renderCardBack } = context.CardStyle;
+  const back = renderCardBack(72, 102);
+  assert.ok(back.context.curves >= 12);
+  for (const card of [item('BLACK', { drawTwo: true }), item('BLACK', { shuffleToDeck: true })]) {
+    const face = renderCard(card, 72, 102, false);
+    assert.ok(face.context.curves >= 12);
+    assert.equal(face.context.rects.some(rect => rect.w === 2 && rect.h === 2), false);
+  }
+});
 
 test('all standard card families render with the shared restrained style', () => {
   const cards = [

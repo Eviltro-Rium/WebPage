@@ -86,8 +86,11 @@ node game/scripts/check.js --all
 
 ## 2026-12-12 像素界面
 
-单机、冒险与在线入口都在基础样式和模式专属样式之后加载 `game/css/pixel-ui.css`。在这里调整蓝紫色面板、金色主操作、按键反馈和键盘焦点。可用手牌使用固定描边，选中后抬起并切换为金框。冒险地图用青色角标标出当前位置，金色边框标出可前往的房间。修改共享样式后同步更新三个入口的缓存参数。
+单机、冒险与在线入口都在基础样式和模式专属样式之后加载 `game/css/pixel-ui.css`。在这里调整蓝紫色面板、金色主操作、按键反馈和键盘焦点。可用手牌使用固定描边，选中后抬起并切换为金框。修改共享样式后同步更新三个入口的缓存参数。
 
+- `game/js/ui/card_style.js` 用同一条圆角路径裁切卡牌正反面并绘制内外框，选中轮廓在 `pixel-ui.css` 中匹配圆角。黑色牌面保留图案和角标，底色不加点阵。
+- 地图的纸面、木桌和图例在 `game/adventure/css/adventure.css` 中维护。红色标签表示当前位置，金色表示可前往，绿色表示已探索。战斗房需要清除才算探索完成。虚线只表示相邻关系。地图移动时复用房间按钮、图像和路线。
+- 运行 `node game/scripts/draw-map.js` 将十种体素模型投影为透明 PNG，同时生成木纹与纸纹，输出至 `game/adventure/map-art/`。空白处使用同目录的手绘 `ink.svg`，不占用房间点击区域。预览时检查六列地图的开门费用与流浪商人标识。
 - 判定牌翻开后，`game/js/ui/events.js` 的 `judgmentReadTime` 单独计算说明停留时间。前 8 个非空白字符使用基础时长，普通播放为 1.6～5.5 秒，快速播放（含联机批量加速）为 1.35～3.8 秒。说明随牌面自动换行，换牌时清空上次说明，判定结束仍由 `judgmentEnd` 收牌。调整布局时用熔岩蛞蝓的双牌判定检查窄屏显示。
 - 标题和按钮使用本地 Silkscreen 与 Fusion Pixel 中文字体，长段说明使用系统字体。字体及其 OFL 许可放在 `game/css/fonts/`。中文字体来自 `@fontsource/fusion-pixel-12px-proportional-sc@5.3.1`。
 - 标题背景直接读取 `game/backgrounds/Trail.png`。调整构图时修改 `game/scripts/draw-title.js`，从仓库根目录运行 `node game/scripts/draw-title.js` 重新生成 480 × 270 像素的图片。页面运行时无需构建或联网。

@@ -691,7 +691,7 @@ body .dialog-box .choice-primary, body .opponent-card-dialog .btn-play:not(:disa
 .dialog-box.dialog-bottom-sheet::before { border-radius: 0; }
 
 .card-canvas, .card-back-canvas {
-  border-radius: 0;
+  border-radius: min(10px, 14%) / min(10px, 10%);
   box-shadow: none;
 }
 body .card-canvas.card-playable {
@@ -705,7 +705,7 @@ body .card-canvas.card-playable.selected { outline-color: #ffe3a7; outline-offse
 .card-canvas:is(.selected, .npc-card-focused) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 
 /* 冒险地图与房间。当前格的角标和门槛标识保持独立。 */
-body :is(.adventure-header, .adventure-board, .adv-card, .adventure-log, .adventure-log-float,
+body :is(.adventure-header, .adv-card, .adventure-log, .adventure-log-float,
   .adv-shop-page, .adv-reward-page, .adv-shop-slot, .adv-blacksmith-stall, .adv-recycle-section,
   .adv-merchant-product, .adv-sacrifice-offer, .adv-glitch-page, .adv-glitch-die, .adv-glitch-outcome,
   .adv-settle-sidebar, .adv-settle-section, .adv-settle-rewards, .adv-sidebar-item,
@@ -730,19 +730,6 @@ body :is(.adv-char-pick, .adv-shop-slot, .adv-test-item, .adv-test-opponent, .ad
   transform: none;
 }
 body :is(.adv-char-pick, .adv-shop-slot).selected { background: var(--ui-selected); border-color: var(--ui-focus); box-shadow: var(--pixel-frame); }
-body .adv-cell { border-radius: 0; border-width: 2px; }
-body .adv-cell:not(.room-empty) { box-shadow: inset 2px 2px #fff2, inset -2px -2px #120e2377; animation: none; }
-body .adv-cell.door-unlocked { box-shadow: inset 2px 2px #34d39955, inset -2px -2px #120e2377; }
-body .adv-cell.reachable { border-color: var(--ui-gold); box-shadow: inset 2px 2px #ffd99544, inset -2px -2px #120e2377; animation: none; }
-body .adv-cell.reachable:hover { box-shadow: inset 0 0 0 2px var(--ui-gold); }
-body .adv-cell.current::before { filter: none; border-radius: 0; border-color: #9ffbdd; }
-body .adventure-board .adv-cell.current { border-color: #9ffbdd; box-shadow: inset 0 0 0 2px #42b7aa; }
-body .adventure-board {
-  border: 2px solid var(--ui-border);
-  background-color: var(--ui-panel);
-  background-image: linear-gradient(#908aca10 1px, transparent 1px), linear-gradient(90deg, #908aca10 1px, transparent 1px);
-  background-size: 16px 16px;
-}
 .adv-select-screen .adv-char-pick { color: var(--text-main); background: var(--ui-surface); }
 .adv-card :is(.adv-beast-token, .adv-trophy-pack-btn) { border-radius: 0; }
 body .adv-select-screen { max-width: 740px; padding: 22px; }

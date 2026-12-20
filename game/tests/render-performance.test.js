@@ -13,6 +13,38 @@ function setup(t,html=''){
   load('js/ui/render/runtime.js');
   t.after(()=>dom.window.close());return {w,load,timers,frames};
 }
+test('桌面地图按相邻房间绘路，移动时保留模型、门槛和装饰节点', t => {
+  const env = setup(t);
+  if (!env) return;
+  const { w, load } = env;
+  w.AdventureUI = class {};
+  load('adventure/js/ui/adventure_ui_map_view.js');
+  const ui = new w.AdventureUI();
+  const types = ['start', 'normal', 'empty', 'boss', 'elite', 'item',
+    'shop', 'blacksmith', 'challenge', 'sacrifice', 'glitch', 'empty'];
+  const cells = types.map((type, i) => ({ type, r: Math.floor(i/4), c: i%4, current: !i }));
+  Object.assign(cells[7], { doorLocked: true, entryGold: 4 });
+  const model = { rows: 3, cols: 4, cells };
+  const board = ui._buildMap({ mapViewModel: model });
+  const icons = board.querySelectorAll('button[data-map-cell] .adv-room-icon');
+  assert.equal(icons.length, 10);
+  assert.equal(new Set([...icons].map(img => img.src)).size, 10);
+  for (const img of icons) assert.ok(fs.existsSync(path.join(root, 'adventure', img.getAttribute('src'))));
+  assert.equal(board.querySelectorAll('.map-compass').length, 1);
+  assert.equal(board.querySelectorAll('.room-empty[data-map-cell]').length, 0);
+  assert.ok(board.querySelector('.room-start.trail-east.trail-south'));
+  assert.ok(board.querySelector('.room-normal.trail-south:not(.trail-east)'));
+  assert.equal(board.querySelectorAll('.room-blacksmith.has-door-cost .adv-door-cost-icon').length, 1);
+  assert.equal(board.querySelector('.room-blacksmith .adv-door-cost').textContent, '×4');
+  const paper = board.querySelector('.adv-map-paper');
+  cells[0].current = false;
+  cells[1].current = true;
+  assert.ok(ui._syncMapCells(board, model));
+  assert.equal(board.querySelector('.adv-map-paper'), paper);
+  assert.equal(board.querySelector('[aria-current="location"] img'), icons[1]);
+  assert.equal(board.querySelectorAll('[aria-current]').length, 1);
+});
+
 test('status updates retain decoded image nodes and never restart entry animations',t=>{
   const env=setup(t,'<div id="player-buffs"></div>');if(!env)return;const {w,load}=env;
   load('js/combat/status_registry.js');load('js/ui/render/status_render.js');
