@@ -18,7 +18,7 @@
     cell.classList.toggle('reward-claimed', !!model.rewardClaimed);
     cell.classList.toggle('has-loot', !!model.hasLoot);
     cell.classList.toggle('door-unlocked', !!model.doorUnlocked);
-    cell.classList.toggle('has-door-cost', !!(model.doorLocked && (model.doorCost?.length || model.entryGold > 0)));
+    cell.classList.toggle('has-door-cost', !!(model.doorLocked && (model.type === 'item' || model.entryGold > 0)));
     cell.title = model.title || '';
     if (model.current) cell.setAttribute('aria-current', 'location');
     else cell.removeAttribute('aria-current');
@@ -75,12 +75,8 @@
           cell.dataset.mapCell = '1';
           let html = '<img class="adv-room-icon" src="map-art/' + cellModel.type + '.png" alt="">' +
             '<span class="adv-room-name">' + label + '</span>';
-          if (cellModel.doorLocked && cellModel.doorCost && cellModel.doorCost.length) {
-            html += '<div class="adv-door-cost" title="开门需要：' + cellModel.doorCost.map(item => item.label).join(' + ') + '">';
-            cellModel.doorCost.forEach(item => {
-              html += '<img class="adv-door-cost-icon" src="' + item.icon + '" alt="' + item.label + '">';
-            });
-            html += '</div>';
+          if (cellModel.doorLocked && cellModel.type === 'item') {
+            html += '<span class="adv-door-cost" title="' + global.AdventureCurrency.REWARD_DOOR_LABEL + '">普2/万1</span>';
           } else if (cellModel.doorLocked && cellModel.entryGold > 0) {
             const goldIcon = (global.AdventureCurrency && global.AdventureCurrency.GOLD_ICON) ||
               '../icons/adventure_ui_icons/coin.webp';

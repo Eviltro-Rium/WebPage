@@ -257,9 +257,7 @@
       if (!found) return null;
       const dropSummary = lootService.formatDropSummary(found.rule);
       const label = monsterName || defeatedKey;
-      const boss = window.AdventureRegistry && window.AdventureRegistry.getBoss(monsterName);
-      const elite = lootService && typeof lootService.isEliteMonster === 'function' && lootService.isEliteMonster(monsterName);
-      const rollCount = boss ? 3 : (elite ? 2 : 1);
+      const rollCount = found.rollCount;
       const battleContinues = !!(this.s.is1v2 && ['ai', 'ai2'].some(key => key !== defeatedKey && this.s[key] && this.s[key].alive));
       let lastLoot = null;
       for (let rollIndex = 1; rollIndex <= rollCount; rollIndex++) {
@@ -268,7 +266,7 @@
           who: 'player', purpose: 'trophyDrop', monsterName: label, dropSummary, rollIndex, rollCount, battleContinues
         });
         // Rules belong to the defeated NPC, not the map (legacy/test encounters can differ).
-        const loot = lootService.rollMonsterDrop(found.scene, monsterName, null, roll, { elite });
+        const loot = lootService.rollMonsterDrop(found.scene, monsterName, null, roll);
         if (!loot || loot.roll == null) continue;
         if (this.s.diceRoll) this.s.diceRoll.purpose = 'trophyDrop';
         lastLoot = loot;
@@ -279,15 +277,24 @@
             this.s.trophyDrops.push(itemName);
           }
         }
-        this.s.trophyRolls.push({ monsterName: label, roll: loot.roll, rollIndex, rollCount, drops: drops.slice() });
+        const tokens = loot.tokens;
+        const hasTokens = Object.keys(tokens).length > 0;
+        if (hasTokens) {
+          // 与手牌一样在战斗快照内累积，改骰回放不提前修改地图。结算时写回余额，避免重复加算。
+          const currency = this._adventureEngine?.s?.currency || this.adventureCurrency;
+          const balance = this.s.lootTokenBalance ||= { ...currency?.tokens };
+          for (const [type, count] of Object.entries(tokens)) balance[type] = (balance[type] || 0) + count;
+        }
+        this.s.trophyRolls.push({ monsterName: label, roll: loot.roll, rollIndex, rollCount, drops: drops.slice(), tokens });
         const diceEvent = [...this.events].reverse().find(evt => evt.type === 'diceRoll');
         if (diceEvent) {
           diceEvent.desc = dropSummary;
-          diceEvent.outcome = drops.length ? 'success' : 'fail';
+          diceEvent.outcome = drops.length || hasTokens ? 'success' : 'fail';
+          diceEvent.tokens = tokens;
           diceEvent.drops = drops.slice();
         }
-        this.emit('trophyDrop', '战利白卡掉落结算', null, {
-          who: 'player', monsterName: label, roll: loot.roll, drops: drops.slice(), rollIndex, rollCount, dropSummary, battleContinues
+        this.emit('trophyDrop', '战利品结算', null, {
+          who: 'player', monsterName: label, roll: loot.roll, drops: drops.slice(), tokens, rollIndex, rollCount, dropSummary, battleContinues
         });
         if (drops.length) {
           // Each successful roll legitimately creates new player-owned cards.
@@ -948,6 +955,10 @@
             this.s.adventureBeastTokens = Object.assign({}, adventureSnapshot.currency.tokens || this.s.adventureBeastTokens || {});
           }
         }
+        if (this.s.lootTokenBalance) {
+          this.s.adventureBeastTokens = { ...this.s.lootTokenBalance };
+          this.s.adventureBeastTotal = Object.values(this.s.lootTokenBalance).reduce((a, b) => a + b, 0);
+        }
         this.s.demonPactAvailable = !!(this._hasAccessory('DemonPact') &&
           this.s.player.hp > 3 &&
           (this.s.phase === 'PLAYER_PLAY' || this.s.phase === 'PLAYER_DEFEND') &&
@@ -1046,6 +1057,7 @@
         npcResetCount: this.piles.ai.deck.length,
         trophyDrops: Array.isArray(this.s.trophyDrops) ? this.s.trophyDrops.slice() : [],
         trophyRolls: clone(this.s.trophyRolls) || [],
+        lootTokenBalance: clone(this.s.lootTokenBalance) || null,
         magazineReserve: clone((this.s.reserveCards || []).slice(0, MAGAZINE_RESERVE_MAX))
       };
     }

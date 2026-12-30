@@ -19,7 +19,6 @@ function setup(ui = false) {
     'adventure/js/ui/adventure_ui_panels.js', 'adventure/js/ui/adventure_ui_views.js',
     'adventure/js/battle/adventure_battle_controller.js');
   for (const file of files) vm.runInContext(fs.readFileSync(path.join(root, file), 'utf8'), ctx, { filename: file });
-  ctx.AdventureCurrency.rollBeastReward = () => ({ scenario: 7, auto: true, offered: { wuneng: 1 }, pickCount: 0 });
   return { ctx, dom };
 }
 function begin(ctx, opts = {}) {
@@ -28,13 +27,12 @@ function begin(ctx, opts = {}) {
   eng.mapName = 'merchant-test'; eng.move(0, 1);
   eng.s.combat = { enemy: { name: 'CastleWolf' } };
   let rolls = 0;
-  eng._rollBasicCombatReward = () => { rolls++; return { kind: 'merchant', accessory: 'Magnet', sold: false }; };
+  eng._rollBasicCombatReward = () => { rolls++; return { kind: 'merchant', accessory: 'RevivalCross', sold: false }; };
   eng.onCombatEnd('win');
   return { eng, rolls: () => rolls };
 }
-function finishBeast(ctx, eng) {
-  assert.equal(eng.s.pendingCombatReward.stage, 'beast');
-  assert.equal(eng.claimCombatReward(), true);
+function assertReturned(ctx, eng) {
+  assert.equal(eng.s.pendingCombatReward, null);
   assert.equal(eng.s.phase, ctx.AdventurePhase.MAP);
 }
 function restore(ctx, eng) {
@@ -44,25 +42,25 @@ function restore(ctx, eng) {
   return next;
 }
 
-test('not buying or deferring preserves the same merchant through beast settlement, leaving, and revisiting', () => {
+test('not buying or deferring preserves the same merchant through leaving and revisiting', () => {
   for (const action of ['claimCombatReward', 'deferCombatReward']) {
     const { ctx, dom } = setup(), { eng, rolls } = begin(ctx);
     assert.equal(eng[action](), true);
     assert.equal(eng.currentRoom().stashedLoot.kind, 'merchant');
-    assert.equal(eng.currentRoom().stashedLoot.accessory, 'Magnet');
-    finishBeast(ctx, eng);
+    assert.equal(eng.currentRoom().stashedLoot.accessory, 'RevivalCross');
+    assertReturned(ctx, eng);
     for (let repeat = 0; repeat < 3; repeat++) {
       assert.equal(eng.move(0, 0), true); assert.equal(eng.move(0, 1), true);
       eng.enterCurrent();
       assert.equal(eng.s.phase, ctx.AdventurePhase.REWARD);
-      assert.equal(eng.snapshot().roomInfo.stashedLoot.accessory, 'Magnet');
-      assert.equal(eng.s.currency.tokens.wuneng, 1, 'beast reward is not granted on re-entry');
+      assert.equal(eng.snapshot().roomInfo.stashedLoot.accessory, 'RevivalCross');
+      assert.equal(eng.s.currency.tokens.wuneng, 0, 'beast reward is not granted on re-entry');
       eng.skipReward();
     }
     assert.equal(rolls(), 1, 'no new offer is rolled');
     eng.enterCurrent(); const result = eng.buyMerchantAccessory();
     assert.equal(result.ok, true); assert.equal(result.price, 15);
-    assert.equal(eng.s.currency.gold, 15); assert.deepEqual(Array.from(eng.s.accessories), ['Magnet']);
+    assert.equal(eng.s.currency.gold, 15); assert.deepEqual(Array.from(eng.s.accessories), ['RevivalCross']);
     assert.equal(eng.currentRoom().stashedLoot, null);
     assert.equal(eng.buyMerchantAccessory().ok, false);
     eng.enterCurrent(); assert.equal(eng.s.phase, ctx.AdventurePhase.MAP);
@@ -71,11 +69,11 @@ test('not buying or deferring preserves the same merchant through beast settleme
   }
 });
 
-test('merchant persists when refreshed during beast settlement, on map, and while trading', () => {
+test('merchant persists when refreshed on map, and while trading', () => {
   const { ctx, dom } = setup(); let { eng } = begin(ctx);
   eng.claimCombatReward(); eng = restore(ctx, eng);
   assert.equal(eng.currentRoom().stashedLoot.kind, 'merchant');
-  finishBeast(ctx, eng); eng = restore(ctx, eng); eng.enterCurrent();
+  assertReturned(ctx, eng); eng = restore(ctx, eng); eng.enterCurrent();
   eng = restore(ctx, eng);
   assert.equal(eng.s.phase, ctx.AdventurePhase.REWARD);
   assert.equal(eng.snapshot().roomInfo.stashedLoot.price, 15);
@@ -89,11 +87,11 @@ test('merchant persists when refreshed during beast settlement, on map, and whil
 
 test('merchant failures retain stock; coupon prices update on both snapshot and actual charge', () => {
   const { ctx, dom } = setup(), { eng } = begin(ctx);
-  eng.claimCombatReward(); finishBeast(ctx, eng); eng.enterCurrent();
+  eng.claimCombatReward(); assertReturned(ctx, eng); eng.enterCurrent();
   eng.s.currency.gold = 0;
   assert.equal(eng.buyMerchantAccessory().reason, 'gold');
-  assert.equal(eng.currentRoom().stashedLoot.accessory, 'Magnet');
-  eng.s.currency.gold = 20; eng.addItem('Magnet');
+  assert.equal(eng.currentRoom().stashedLoot.accessory, 'RevivalCross');
+  eng.s.currency.gold = 20; eng.addItem('RevivalCross');
   assert.equal(eng.buyMerchantAccessory().reason, 'accessoryFull');
   assert.equal(eng.s.currency.gold, 20);
   eng.s.accessories = ['Coupon'];
@@ -105,7 +103,7 @@ test('merchant failures retain stock; coupon prices update on both snapshot and 
 
 test('generic reward collection cannot erase a merchant offer', () => {
   const { ctx, dom } = setup(), { eng } = begin(ctx);
-  eng.claimCombatReward(); finishBeast(ctx, eng); eng.enterCurrent();
+  eng.claimCombatReward(); assertReturned(ctx, eng); eng.enterCurrent();
   assert.equal(eng.collectReward(), null);
   assert.equal(eng.currentRoom().stashedLoot.kind, 'merchant');
   assert.equal(eng.s.currency.gold, 30);
@@ -117,7 +115,7 @@ test('purchased initial merchant stays sold in snapshot and cannot be charged tw
   assert.equal(eng.buyMerchantAccessory().ok, true);
   assert.equal(eng.snapshot().pendingCombatReward.basic.sold, true);
   assert.equal(eng.buyMerchantAccessory().reason, 'sold');
-  eng.claimCombatReward(); finishBeast(ctx, eng);
+  eng.claimCombatReward(); assertReturned(ctx, eng);
   assert.equal(eng.currentRoom().stashedLoot, null);
   assert.equal(eng.s.currency.gold, 15);
   dom.window.close();
@@ -125,7 +123,7 @@ test('purchased initial merchant stays sold in snapshot and cannot be charged tw
 
 test('real room UI retains a merchant map badge, supports revisits, and removes the badge after purchase', () => {
   const { ctx, dom } = setup(true), { eng } = begin(ctx);
-  eng.claimCombatReward(); finishBeast(ctx, eng);
+  eng.claimCombatReward(); assertReturned(ctx, eng);
   const ui = new ctx.AdventureUI(dom.window.document.getElementById('app')); ui.eng = eng;
   ui._buildSidebar = ui._buildLog = ui._buildTipsBanner = () => dom.window.document.createElement('div');
   ui._queueMapReturnFeedback = () => {};

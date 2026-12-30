@@ -24,7 +24,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js'
 ]);
 
 for (const relative of sources) {
@@ -32,7 +31,7 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge } = context;
+const { AdventureRegistry, AdventureMonsterBridge } = context;
 const { getMonster, applyStageMods } = (function () {
   const R = AdventureRegistry;
   const bridge = AdventureMonsterBridge;
@@ -49,37 +48,6 @@ test('desert pool registers DesertBison for all stages', () => {
   const pool = context.AdventureMonsterPool.desert['*'];
   assert.ok(pool.includes('DesertBison'));
   assert.ok(getMonster('DesertBison'), 'DesertBison should be registered as a monster');
-});
-
-// ===== loot 掉落测试 =====
-
-test('DesertBison loot: roll 1-3 drops PiercingTrophy', () => {
-  for (const roll of [1, 2]) {
-    const result = AdventureLoot.rollMonsterDrop('desert', 'DesertBison', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'PiercingTrophy');
-  }
-});
-
-test('DesertBison loot: roll 4 drops CritTrophy', () => {
-  const result = AdventureLoot.rollMonsterDrop('desert', 'DesertBison', () => 3 / 12);
-  assert.equal(result.roll, 4);
-  assert.equal(result.drops.length, 1);
-  assert.equal(result.drops[0], 'CritTrophy');
-});
-
-test('DesertBison loot: roll 5-10 drops nothing', () => {
-  for (const roll of [5, 6, 8, 10]) {
-    const result = AdventureLoot.rollMonsterDrop('desert', 'DesertBison', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 0);
-  }
-});
-
-test('DesertBison loot: 11/12 drop dual-source potions', () => {
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertBison', null, 11).drops), ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertBison', null, 12).drops), ['PurifyWaterTrophy']);
 });
 
 // ===== 基础属性测试 =====

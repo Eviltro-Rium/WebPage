@@ -25,6 +25,7 @@ const sources = [
   'adventure/js/items/item_defs.js',
   'adventure/js/items/map_effects.js',
   'adventure/js/engine/adventure_engine.js',
+  ...['castle','forest','ocean','desert'].map(scene => 'adventure/js/monsters/' + scene + '.js'),
   'adventure/js/engine/loot.js',
   'adventure/js/engine/shop.js',
   'adventure/js/engine/rewards.js',
@@ -162,9 +163,9 @@ test('loot 11/12 drop dual-source SmallPotion / PurifyWater', () => {
 });
 
 test('docs loot: Goblin potion+guard; Boss Zero; universal 11/12', () => {
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('castle', 'DungeonGoblin', null, 4).drops), ['SmallPotionTrophy', 'GuardTrophy']);
+  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('castle', 'DungeonGoblin', null, 6).drops), ['SmallPotionTrophy', 'GuardTrophy']);
   assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('castle', 'DungeonGoblin', null, 5).drops), []);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('castle', 'DungeonGoblin', null, 1).drops), ['SmallPotionTrophy', 'GuardTrophy']);
+  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('castle', 'DungeonGoblin', null, 8).drops), ['SmallPotionTrophy', 'GuardTrophy']);
   assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('castle', 'DungeonGoblin', null, 11).drops), ['SmallPotionTrophy']);
   assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('castle', 'CastleGargoyle', null, 6).drops), ['ZeroTrophy']);
   assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('forest', 'ForestDryad', null, 6).drops), ['ZeroTrophy']);

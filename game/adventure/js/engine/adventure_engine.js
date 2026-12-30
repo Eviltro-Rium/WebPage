@@ -4,10 +4,9 @@
  *
  *   - 玩家牌库与手牌跨战斗持久保持：首场战斗初始化，后续战斗沿用上场结束时的状态。
  *   - 玩家状态效果（灼伤/流血/冷冻/守护/飞翔/暴击/混沌）跨战斗持久保持，战斗结束时不清除。
- *   - 普通/Boss房：战斗胜利后先结算基础奖励，可领取或留在房间；
- *     随后再进行专门的兽元结算（普通房），领完再返回地图。
+ *   - 击败怪物时通过战利品骰获得兽元与白卡。普通房与精英房另有可暂存的基础奖励。
  *   - 奖励房：开门后本层只滚动一次奖励；可领取或留在房间，已领取后不能再刷。
- *   - 挑战房：无普通战斗基础奖励；胜利后仅结算挑战房奖励，再进入兽元全选。
+ *   - 挑战房：无普通战斗基础奖励；胜利后仅结算挑战房奖励。
  *   - 商店：6 槽（3 道具 + 2 兽元 + 1 配饰）；道具/配饰刷新 2 金币，配饰 15 金币购买；兽元 2/万能 4 金币。
  */
 (function () {
@@ -27,7 +26,6 @@
     PLAYER_PLAY: 'ADVENTURE_PLAYER_PLAY',
     PLAYER_DEFEND:'ADVENTURE_PLAYER_DEFEND',
     NPC_TURN:    'ADVENTURE_NPC_TURN',
-    BEAST_CHOICE:'ADVENTURE_BEAST_CHOICE',
     BEAST_DISCARD:'ADVENTURE_BEAST_DISCARD',
     ITEM_DISCARD: 'ADVENTURE_ITEM_DISCARD',
     TROPHY_DISCARD: 'ADVENTURE_TROPHY_DISCARD',
@@ -49,7 +47,6 @@
     ADVENTURE_PLAYER_PLAY: '你的回合',
     ADVENTURE_PLAYER_DEFEND:'防御中',
     ADVENTURE_NPC_TURN:    '敌方回合',
-    ADVENTURE_BEAST_CHOICE:'选择兽元',
     ADVENTURE_BEAST_DISCARD:'舍弃兽元',
     ADVENTURE_ITEM_DISCARD:'舍弃道具',
     ADVENTURE_TROPHY_DISCARD:'舍弃战利卡',
@@ -166,8 +163,6 @@
         discardTop: null,
         discardTopOwner: null,
         combat: null,
-        beastReward: null,
-        beastSelection: [],
         pendingDiscard: 0,
         pendingHandDiscard: null,
         pendingItemDiscard: 0,
@@ -226,8 +221,6 @@
         if (room) room.visited = true;
       }
 
-      this._initItemDoorCosts(map);
-
       this._log('进入地牢，主角：' + player.name + '（' + player.type + '）');
       this.emit('start', '冒险开始', { character: characterName });
       return this.s;
@@ -260,9 +253,8 @@
         discardTop: null,
         discardTopOwner: save.discardTopOwner || null,
         combat: null,
-        beastReward: clone(save.beastReward) || null,
-        beastSelection: clone(save.beastSelection) || [],
         pendingDiscard: save.pendingDiscard || 0,
+        beastDiscardReturnPhase: save.beastDiscardReturnPhase || null,
         pendingHandDiscard: clone(save.pendingHandDiscard) || null,
         pendingItemDiscard: save.pendingItemDiscard || 0,
         itemDiscardReturn: clone(save.itemDiscardReturn) || null,
@@ -324,7 +316,6 @@
           room.visited = !!d.visited;
           room.cleared = !!d.cleared;
           room.rewardClaimed = !!d.rewardClaimed;
-          room.beastTokenClaimed = !!d.beastTokenClaimed;
           room.locked = !!d.locked;
           room.stashedLoot = d.stashedLoot ? clone(d.stashedLoot) : null;
           room.glitchEvent = d.glitchEvent ? clone(d.glitchEvent) : null;
@@ -346,7 +337,6 @@
           if (Array.isArray(d.blacksmithTrophySlots)) room.blacksmithTrophySlots = clone(d.blacksmithTrophySlots);
           room.shopItems = d.shopItems ? clone(d.shopItems) : null;
           room.shopSold = clone(d.shopSold) || {};
-          if (Array.isArray(d.doorCost) && d.doorCost.length === 2) room.doorCost = d.doorCost.slice(0, 2);
           room.doorUnlocked = !!d.doorUnlocked;
           if (!save.explorationVersion) {
             // Old builds marked a single click as visited. Retain evidence of
@@ -359,7 +349,6 @@
 
       this._syncBeastCap();
       this._syncHandLimit();
-      this._initItemDoorCosts(map);
       if (this.s.phase === Phase.BLACKSMITH && this.currentRoom() && this.currentRoom().type === window.RoomType.BLACKSMITH) {
         this._ensureBlacksmithSlots(this.currentRoom());
       }
@@ -368,25 +357,15 @@
         this.s.pos = map.start ? {r:map.start.r, c:map.start.c} : null;
       }
       if (!this.s.activeCombat) this.recoverLegacySerenityCards();
-      if ((this.s.consumables || []).length > CONSUMABLE_SLOT_COUNT) this._beginItemDiscard('map');
-      else if ((this.s.trophyWhiteCards || []).length > TROPHY_BACKPACK_MAX) this._beginTrophyDiscard('map');
+      // 旧存档的随机房门报价和独立兽元奖励失效，已付款的房门仍然开放。
+      if (this.s.pendingBeastPayment?.kind === 'door') this.s.pendingBeastPayment = null;
+      if (save.phase === 'ADVENTURE_BEAST_CHOICE' || ['beast', 'beast-pending'].includes(this.s.pendingCombatReward?.stage)) {
+        this.s.pendingCombatReward = null;
+        this.s.phase = Phase.MAP;
+      }
+      if (!this.s.activeCombat && this.s.phase === Phase.MAP) this._finishReward();
       this.emit('restore', '已恢复冒险进度', { character: save.characterName });
       return this.s;
-    }
-
-    _initItemDoorCosts(map) {
-      if (!map || !map.grid) return;
-      const AC = window.AdventureCurrency;
-      for (let r = 0; r < map.rows; r++) {
-        for (let c = 0; c < map.cols; c++) {
-          const room = map.get(r, c);
-          if (!room || room.type !== window.RoomType.ITEM) continue;
-          if (!Array.isArray(room.doorCost) || room.doorCost.length < 2) {
-            room.doorCost = AC.rollDoorCost();
-          }
-          room.doorUnlocked = !!room.doorUnlocked;
-        }
-      }
     }
 
     _doorCostText(cost) {
@@ -416,7 +395,7 @@
     explorableRooms() {
       if (!this.s || this.s.activeCombat) return new Set();
       const blocked = [Phase.PLAYER_PLAY, Phase.PLAYER_DEFEND, Phase.NPC_TURN,
-        Phase.BEAST_CHOICE, Phase.BEAST_DISCARD, Phase.ITEM_DISCARD, Phase.TROPHY_DISCARD,
+        Phase.BEAST_DISCARD, Phase.ITEM_DISCARD, Phase.TROPHY_DISCARD,
         Phase.COMBAT_SETTLE, Phase.GLITCH, Phase.SACRIFICE, Phase.GAME_OVER];
       if (blocked.includes(this.s.phase)) return new Set();
       return this.s.map.explorablePositions();
@@ -516,7 +495,7 @@
         this.s.discardTop = null;
       }
       this.s.discardTopOwner = null;
-      this.s.phase = Phase.MAP;
+      this._finishReward();
       this._log(room && room.type === window.RoomType.GLITCH
         ? '回溯沙漏：已逃离故障房，本房事件不能再次抽取'
         : '回溯沙漏：退出当前房间，下次进入会再次遭遇尚未击败的怪物');
@@ -721,7 +700,7 @@
         this.s.pendingRoomReward = room.stashedLoot ? this._cloneLoot(room.stashedLoot) : null;
         this.s.pendingCombatReward = room.stashedLoot ? {
           stage: 'basic', roomType: window.RoomType.BOSS,
-          basic: this._cloneLoot(room.stashedLoot), beast: null, applied: false
+          basic: this._cloneLoot(room.stashedLoot), applied: false
         } : null;
         this.s.phase = Phase.REWARD;
         this.emit('rewardPending', 'Boss已战胜', {
@@ -780,7 +759,6 @@
       room.cleared = true;
       room.visited = true;
       room.rewardClaimed = true;
-      room.beastTokenClaimed = true;
       this.s.phase = Phase.MAP;
       this._log('该场景的对应怪物已全部出场，本房间没有新的遭遇');
       return { ok: true };
@@ -788,29 +766,22 @@
 
     _handleItem(room, opts) {
       if (!room.doorUnlocked) {
-        const cost = Array.isArray(room.doorCost) ? room.doorCost : [];
-        if (!cost.length) {
-          room.doorCost = window.AdventureCurrency.rollDoorCost();
-        }
-        const need = room.doorCost;
+        const need = window.AdventureCurrency.REWARD_DOOR_COST;
         if (!this.s.currency.canPayBeastCost(need)) {
-          this._log('兽元不足，无法打开奖励房（需要：' + this._doorCostText(need) + '；可用万能兽元替代）');
-          this.emit('doorLocked', '奖励房门未开', { cost: need.slice(), gold: this.s.currency.gold });
+          const message = '兽元不足，需要' + window.AdventureCurrency.REWARD_DOOR_LABEL;
+          this._log(message);
+          this.emit('doorLocked', message, { cost: need.slice() });
           this.s.phase = Phase.MAP;
-          return { ok: false, message: '兽元不足，需要：' + this._doorCostText(need) };
+          return { ok: false, message };
         }
         const payment = opts && opts.beastPayment;
         const pay = this._applyBeastPayment(need, { kind: 'door' }, payment || null);
         if (!pay.ok) {
           this.s.phase = Phase.MAP;
-          if (pay.needBeastChoice) return pay;
-          return { ok: false, message: pay.message || ('兽元不足，需要：' + this._doorCostText(need)) };
+          return pay;
         }
-        room.doorUnlocked = true;
-        this._log('消耗兽元打开奖励房门：' + this._doorCostText(need));
-        this.emit('doorUnlock', '打开奖励房门', { cost: need.slice(), payment: pay.spend || payment || null });
+        return this._completeDoorPay(pay.spend);
       }
-
       return this._enterItemRoomContent(room);
     }
 
@@ -1021,7 +992,14 @@
         huo: plan.huo || 0,
         wuneng: plan.wuneng || 0
       };
-      const need = pending.needed || pending.cost || [];
+      if (pending.kind === 'door') {
+        const room = this.currentRoom();
+        if (room?.type !== window.RoomType.ITEM || room.doorUnlocked) {
+          this.s.pendingBeastPayment = null;
+          return { ok: false, message: '当前房间无需开门' };
+        }
+      }
+      const need = pending.kind === 'door' ? window.AdventureCurrency.REWARD_DOOR_COST : pending.needed || pending.cost || [];
       const kind = pending.kind;
       const context = pending.context || {};
       this.s.pendingBeastPayment = null;
@@ -1053,7 +1031,7 @@
       if (room.doorUnlocked) {
         return this._enterItemRoomContent(room);
       }
-      const need = Array.isArray(room.doorCost) ? room.doorCost : [];
+      const need = window.AdventureCurrency.ALL_BEAST_TYPES.flatMap(t => Array(spend[t] || 0).fill(t));
       room.doorUnlocked = true;
       this._log('消耗兽元打开奖励房门：' + this._doorCostText(need));
       this.emit('doorUnlock', '打开奖励房门', { cost: need.slice(), payment: spend || null });
@@ -1145,18 +1123,6 @@
             discardTop
           };
         })() : null,
-        beastReward: this.s.beastReward ? {
-          scenario: this.s.beastReward.scenario,
-          auto: this.s.beastReward.auto,
-          offered: this.s.beastReward.offered || null,
-          offeredTypes: this.s.beastReward.offeredTypes || null,
-          pickCount: this.s.beastReward.pickCount,
-          selection: this._selectedBeastTypes(),
-          selectedSlots: this.s.beastSelection.slice(),
-          original: this._offeredOriginal(this.s.beastReward),
-          available: this._offeredAvailable(this.s.beastReward),
-          slots: this._offeredSlots(this.s.beastReward)
-        } : null,
         pendingCombatReward: this.s.pendingCombatReward ? {
           stage: this.s.pendingCombatReward.stage || 'basic',
           roomType: this.s.pendingCombatReward.roomType || null,
@@ -1164,7 +1130,6 @@
           bonus: this.s.pendingCombatReward.bonus
             ? this._snapshotLoot(this.s.pendingCombatReward.bonus)
             : null,
-          beast: this.s.pendingCombatReward.beast || null,
           trophyRolls: JSON.parse(JSON.stringify(this.s.pendingCombatReward.trophyRolls || [])),
           applied: !!this.s.pendingCombatReward.applied
         } : null,
@@ -1215,8 +1180,6 @@
           sacrificeResult: room.sacrificeResult ? JSON.parse(JSON.stringify(room.sacrificeResult)) : null,
           cleared: room.cleared,
           rewardClaimed: room.rewardClaimed,
-          beastTokenClaimed: room.beastTokenClaimed,
-          doorCost: Array.isArray(room.doorCost) ? room.doorCost.slice() : null,
           doorUnlocked: !!room.doorUnlocked,
           entryGold: room.type === window.RoomType.BLACKSMITH ? this._blacksmithEntryGold() : 0,
           stashedLoot: this._snapshotLoot(room.stashedLoot),

@@ -161,7 +161,7 @@ test('loot pauses before trophy creation, choosing a face selects the documented
   e.check();assert.equal(e.s.phase,'DICE_CHOICE');assert.equal(e.s.pendingDiceControl.purpose,'trophyDrop');assert.equal(e.h.player.length,hand);
   assert.equal(e.s.pendingDiceControl.presentation.monsterName,e.s.ai.name);
   assert.equal(e.s.pendingDiceControl.presentation.rollIndex,1);
-  choose(e,true,1);assert.equal(e.h.player.length,hand+1);assert.equal(itemCount(e),0);
+  choose(e,true,6);assert.equal(e.h.player.length,hand+1);assert.equal(itemCount(e),0);
   assert.equal(e.s.trophyDrops[0],'GuardTrophy');e.check();assert.equal(e.h.player.length,hand+1);runtime.resetRandomSource();
 });
 test('Russian roulette uses the modified result without drawing or damaging twice',()=>{
@@ -173,8 +173,8 @@ test('Russian roulette uses the modified result without drawing or damaging twic
   assert.equal(e.piles.player.discard.filter(c=>c.trophyName==='RussianRouletteTrophy').length,1);runtime.resetRandomSource();
 });
 test('loot rules can evaluate a chosen face without another random call',()=>{
-  const r=AdventureLoot.rollMonsterDrop('ocean','FrozenMammoth',()=>{throw Error('should not roll');},5);
-  assert.equal(r.roll,5);assert.equal(r.drops[0],'GuardTrophy');
+  const r=AdventureLoot.rollMonsterDrop('castle','CastleWolf',()=>{throw Error('should not roll');},6);
+  assert.equal(r.roll,6);assert.equal(r.drops[0],'GuardTrophy');
 });
 test('random tapes restore the original source after success or exception',()=>{
   let n=0;runtime.setRandomSource(()=>++n/10);const tape=[];
@@ -212,8 +212,8 @@ test('two simultaneous enemy defeats produce two separate controllable loot deci
   e._adventureEngine={s:{consumables:['DiceController','DiceController'],accessories:[]}};e.later=()=>{};
   runtime.setRandomSource(()=>.9);const hand=e.h.player.length;
   e.s.ai.alive=false;e.s.ai.hp=0;e.s.ai2.alive=false;e.s.ai2.hp=0;e.check();
-  assert.equal(e.s.phase,'DICE_CHOICE');choose(e,true,1);assert.equal(e.s.phase,'DICE_CHOICE');assert.equal(itemCount(e),1);
-  assert.equal(e.h.player.length,hand+1);choose(e,true,1);assert.equal(itemCount(e),0);assert.equal(e.h.player.length,hand+2);
+  assert.equal(e.s.phase,'DICE_CHOICE');choose(e,true,6);assert.equal(e.s.phase,'DICE_CHOICE');assert.equal(itemCount(e),1);
+  assert.equal(e.h.player.length,hand+1);choose(e,true,6);assert.equal(itemCount(e),0);assert.equal(e.h.player.length,hand+2);
   assert.deepEqual(Array.from(e.s.trophyDrops),['GuardTrophy','PiercingTrophy']);e.check();assert.equal(e.h.player.length,hand+2);runtime.resetRandomSource();
 });
 test('judgment UI uses a bottom-sheet decision, keeps one dialog and sends one command',async()=>{
@@ -230,15 +230,15 @@ test('judgment UI uses a bottom-sheet decision, keeps one dialog and sends one c
   ui.state={};ui._renderDiceControl();assert.equal(w.document.getElementById('dice-control-dialog'),null);dom.window.close();
 });
 
-test('Boss uses exactly three independent D12 loot rolls, preserving empty and repeated results', () => {
+test('Boss uses exactly three independent D12 loot rolls, preserving exclusive and common rewards', () => {
   const e=battle([], 'CastleChameleon');
   const faces=[2,10,6]; let index=0;
   runtime.setRandomSource(()=> (faces[index++]-1)/12);
   const hand=e.h.player.length; e.s.ai.alive=false; e.s.ai.hp=0; e.check();
   assert.equal(index,3);
   assert.deepEqual(Array.from(e.s.trophyRolls, r=>r.roll),faces);
-  assert.deepEqual(Array.from(e.s.trophyDrops),['PoisonTrophy','GuardTrophy']);
-  assert.equal(e.h.player.length,hand+2);
+  assert.deepEqual(Array.from(e.s.trophyDrops),['PoisonTrophy','DrawTwoTrophy','GuardTrophy']);
+  assert.equal(e.h.player.length,hand+3);
   const dice=e.events.filter(evt=>evt.type==='diceRoll'&&evt.purpose==='trophyDrop');
   assert.deepEqual(Array.from(dice,evt=>evt.rollIndex),[1,2,3]);
   assert.ok(dice.every(evt=>evt.rollCount===3));
@@ -293,13 +293,14 @@ test('restored boss loot keeps earlier Magician costs and pending drop event IDs
   }
 });
 
-test('Boss three misses grant nothing; normal monsters still roll only once', () => {
-  // Face 10 stays empty; 11/12 are universal dual-source potions (tested elsewhere).
+test('Boss face 10 gives three double draws and normal face 10 gives a single wild token', () => {
   for(const [opponent, count] of [['CastleChameleon',3],['CastleWolf',1]]) {
     const e=battle([],opponent);runtime.setRandomSource(()=>.75);const hand=e.h.player.length;
     e.s.ai.alive=false;e.s.ai.hp=0;e.check();
-    assert.equal(e.s.trophyRolls.length,count);assert.equal(e.s.trophyDrops.length,0);
-    assert.equal(e.h.player.length,hand);
+    assert.equal(e.s.trophyRolls.length,count);
+    assert.deepEqual(Array.from(e.s.trophyDrops),count===3 ? Array(3).fill('DrawTwoTrophy') : []);
+    assert.equal(e.h.player.length,hand+(count===3?3:0));
+    if(count===1)assert.equal(e.s.lootTokenBalance.wuneng,1);
     assert.ok(e.s.trophyRolls.every(r=>r.roll===10));
   }
   runtime.resetRandomSource();
@@ -316,13 +317,13 @@ test('Boss can award the same trophy on each of its three rolls', () => {
 });
 test('loot uses the defeated Boss rule even when a legacy/test map has a different scene', () => {
   const e=battle([], 'ForestPanda'); // battle() uses the castle scene, like older/test encounters.
-  runtime.setRandomSource(()=>0);
+  runtime.setRandomSource(()=>.9);
   const before=e.h.player.length;e.s.ai.alive=false;e.s.ai.hp=0;e.check();
   assert.equal(e.s.trophyRolls.length,3);
-  assert.deepEqual(Array.from(e.s.trophyDrops),['LushTrophy','LushTrophy','LushTrophy']);
+  assert.deepEqual(Array.from(e.s.trophyDrops),['SmallPotionTrophy','SmallPotionTrophy','SmallPotionTrophy']);
   assert.equal(e.h.player.length,before+3);
   const result=e.finishAdventureBattle();
-  assert.equal(result.playerPile.hand.filter(c=>c.trophyName==='LushTrophy').length,3);
+  assert.equal(result.playerPile.hand.filter(c=>c.trophyName==='SmallPotionTrophy').length,3);
   runtime.resetRandomSource();
 });
 
@@ -411,4 +412,28 @@ test('confirming remote or Magician dice marks replayed rolls before observers r
       assert.equal(e.s.pendingDialog,null);
     } finally {runtime.resetRandomSource();}
   }
+});
+
+test('Boss 改骰后读档，专属兽元与白卡各结算一次', () => {
+  let e = battle(['DiceController','DiceController','DiceController'], 'CastleChameleon');
+  const adv = e._adventureEngine;
+  adv.s.currency = {tokens:{cao:2,ben:3}};
+  runtime.setRandomSource(()=>.9);
+  try {
+    e.s.ai.hp = 0;
+    e.check();
+    choose(e,true,7);
+    assert.equal(e.s.lootTokenBalance.cao,4);
+    assert.equal(adv.s.currency.tokens.cao,2);
+    const saved = JSON.parse(JSON.stringify({s:e.s,piles:e.piles,events:e.events,ver:e.ver}));
+    e = new context.AdventureBattleEngine();
+    e.restoreSession(saved,adv);
+    choose(e,true,8);
+    choose(e,true,10);
+    e.check();
+    const result = e.finishAdventureBattle();
+    assert.deepEqual({...result.lootTokenBalance},{cao:6,ben:3});
+    assert.deepEqual(Array.from(result.trophyDrops),['DrawTwoTrophy']);
+    assert.deepEqual(Array.from(result.trophyRolls,r=>r.tokens.cao||0),[2,2,0]);
+  } finally { runtime.resetRandomSource(); }
 });

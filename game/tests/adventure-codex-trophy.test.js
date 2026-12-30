@@ -51,6 +51,9 @@ test('trophy codex groups drop/forge/both with real cards and shared rules', () 
   assert.ok(sections[2].querySelector('[data-codex-trophy="SmallPotionTrophy"]'));
   assert.equal(screen.querySelectorAll('.codex-trophy-face').length, screen.querySelectorAll('.codex-trophy-entry').length * 2);
   assert.equal(screen.querySelector('.rules-title').textContent, '战利卡图鉴');
+  const legend = [...screen.querySelectorAll('.codex-trophy-legend [data-badge]')];
+  assert.deepEqual(legend.map(slot => slot.dataset.badge), ['drop', 'forge', 'drop', 'forge']);
+  assert.ok(legend.every(slot => slot.querySelector('canvas')?.width === 22));
   assert.equal(screen.querySelector('.codex-trophy-intro-top').lastElementChild.textContent, '共 28 种');
   assert.equal(sections[0].querySelector('.codex-trophy-cost'), null, 'drop cards have no forge cost');
   for (const name of ['GreenMagicTrophy', 'PurpleMagicTrophy']) {
@@ -73,6 +76,8 @@ test('trophy codex groups drop/forge/both with real cards and shared rules', () 
   for (const canvas of screen.querySelectorAll('.codex-trophy-face')) {
     assert.equal(canvas.width, 88);
     assert.equal(canvas.height, 128);
+    assert.equal(canvas.style.width, '');
+    assert.equal(canvas.style.height, '');
   }
   dom.window.close();
 });

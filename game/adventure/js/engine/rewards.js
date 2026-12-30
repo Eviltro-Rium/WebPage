@@ -14,8 +14,6 @@
   Object.assign(AdventureEngine.prototype, {
 
     _prepareCombatSettlement(room) {
-      this.s.beastReward = null;
-      this.s.beastSelection = [];
       if (room.type === window.RoomType.CHALLENGE) {
         return this._beginChallengeBonusReward(room);
       }
@@ -27,7 +25,6 @@
         stage: 'basic',
         roomType: room.type,
         basic,
-        beast: null,
         applied: false
       };
       this.s.phase = Phase.COMBAT_SETTLE;
@@ -106,7 +103,7 @@
       // Boss loot is already rolled three times in the battle engine and added to the hand.
       room.stashedLoot = null;
       room.rewardClaimed = true;
-      this._log('Boss战利品骰已结算3次，不再奖励随机配饰');
+      this._log('Boss 战利品骰已结算');
       return this._finishBossRewardSettlement(room);
     },
     _finishBossRewardSettlement(room) {
@@ -117,10 +114,7 @@
         trophyRolls: clone(this.s.lastTrophyRolls) || [],
         applied: true
       };
-      this.s.beastReward = null;
-      this.s.beastSelection = [];
-      this.s.phase = Phase.COMBAT_SETTLE;
-      return true;
+      return this._finishReward('boss-exit');
     },
     _basicLootText(loot) {
       if (!loot || loot.kind === 'none') return '无奖励';
@@ -242,16 +236,8 @@
       const returnTo = this.s.itemDiscardReturn;
       this.s.pendingItemDiscard = 0;
       this.s.itemDiscardReturn = null;
-      if (this._beginTrophyDiscard(returnTo)) return true;
-      if (returnTo === 'combat-basic') {
-        const pending = this.s.pendingCombatReward;
-        const room = this.currentRoom();
-        if (room && room.type === window.RoomType.BOSS) return this._finishBossRewardSettlement(room);
-        return this._beginDedicatedBeastSettlement(room);
-      }
-      if (returnTo === 'combat-bonus') return this._beginChallengeBeastSettlement(this.currentRoom());
       this.s.phase = Phase.MAP;
-      return true;
+      return this._finishReward(returnTo);
     },
     _beginTrophyDiscard(returnTo) {
       const count = (this.s.trophyWhiteCards || []).length;
@@ -278,14 +264,16 @@
       const returnTo = this.s.trophyDiscardReturn;
       this.s.pendingTrophyDiscard = 0;
       this.s.trophyDiscardReturn = null;
-      if (this._beginTrophyDiscard(returnTo)) return true;
-      if (returnTo === 'combat-basic') {
-        const room = this.currentRoom();
-        if (room && room.type === window.RoomType.BOSS) return this._finishBossRewardSettlement(room);
-        return this._beginDedicatedBeastSettlement(room);
-      }
-      if (returnTo === 'combat-bonus') return this._beginChallengeBeastSettlement(this.currentRoom());
-      this.s.phase = Phase.MAP;
+      return this._finishReward(returnTo);
+    },
+
+    // 道具、战利卡、兽元按顺序处理超限。Boss 保留离场选项，其他房间直接回地图。
+    _finishReward(returnTo = 'map') {
+      if (this._beginItemDiscard(returnTo) || this._beginTrophyDiscard(returnTo)) return true;
+      const bossExit = returnTo === 'boss-exit';
+      if (!bossExit) this.s.pendingCombatReward = null;
+      this.s.beastDiscardReturnPhase = bossExit ? Phase.COMBAT_SETTLE : Phase.MAP;
+      this._checkBeastOverflow();
       return true;
     },
     claimRoomReward() {
@@ -310,13 +298,7 @@
       this._lastRewardNotice = result.message || null;
       if (result.message) this._log(result.message);
       this.emit('reward', '领取奖励房奖励', { loot: result.granted || loot, remaining: result.remaining || null });
-        if (result.itemOverflow) {
-          this._beginItemDiscard('map');
-          return true;
-        }
-        if (this._beginTrophyDiscard('map')) return true;
-        this.s.phase = Phase.MAP;
-        return true;
+      return this._finishReward();
     },
     deferRoomReward() {
       if (!this.s || this.s.phase !== Phase.REWARD) return false;
@@ -333,15 +315,11 @@
       return true;
     }
 
-    /** 领取基础奖励后进入兽元结算 */,
+    /** 领取战后奖励，处理背包超限 */,
     claimCombatReward() {
       if (!this.s) return false;
       const pending = this.s.pendingCombatReward;
       const room = this.currentRoom();
-
-      if (this.s.phase === Phase.BEAST_CHOICE) {
-        return this.confirmBeastTokenChoice();
-      }
 
       if (this.s.phase !== Phase.COMBAT_SETTLE || !pending) return false;
 
@@ -359,31 +337,8 @@
         pending.applied = true;
         this._log('领取基础奖励：' + this._basicLootText(pending.basic));
         this.emit('reward', '领取战斗基础奖励', { basic: pending.basic });
-        if (result.itemOverflow) {
-          this._beginItemDiscard('combat-basic');
-          return true;
-        }
-        if (this._beginTrophyDiscard('combat-basic')) return true;
-        if (result.beastAdded) {
-          const overflow = this.s.currency.overflowAfter(0);
-          if (overflow > 0) {
-            this.s.pendingDiscard = overflow;
-            this.s.phase = Phase.BEAST_DISCARD;
-            this.s.pendingCombatReward = Object.assign({}, pending, { stage: 'beast-pending', basic: null });
-            this._log('兽元超过上限，需先舍弃再继续结算');
-            this.emit('beastOverflow', '兽元超上限，需舍弃' + overflow + '个', {
-              overflow,
-              total: this.s.currency.totalBeastTokens(),
-              max: this.s.currency.maxBeast,
-              resumeBeastSettle: true
-            });
-            return true;
-          }
-        }
-        if (room && room.type === window.RoomType.BOSS) {
-          return this._finishBossRewardSettlement(room);
-        }
-        return this._beginDedicatedBeastSettlement(room);
+        if (room && room.type === window.RoomType.BOSS) return this._finishBossRewardSettlement(room);
+        return this._finishReward();
       }
 
       if (pending.stage === 'bonus' && !pending.applied) {
@@ -397,28 +352,11 @@
         pending.applied = true;
         this._log('领取挑战房奖励：' + this._roomLootText(pending.bonus));
         this.emit('reward', '领取挑战房奖励', { bonus: pending.bonus });
-        if (result.itemOverflow) {
-          this._beginItemDiscard('combat-bonus');
-          return true;
-        }
-        if (this._beginTrophyDiscard('combat-bonus')) return true;
-        return this._beginChallengeBeastSettlement(room);
+        return this._finishReward();
       }
-
-      if (pending.stage === 'beast' && pending.beast && pending.beast.auto) {
-        this.s.currency.addTokens(pending.beast.offered);
-        if (room) room.beastTokenClaimed = true;
-        this._log('兽元奖励：直接获得' + this._tokenText(pending.beast.offered));
-        this.emit('beastReward', '获得万能兽元', { scenario: pending.beast.scenario, auto: true, tokens: pending.beast.offered });
-        this.s.pendingCombatReward = null;
-        this._checkBeastOverflow(room);
-        return true;
-      }
-
       return false;
-    }
+    },
 
-    /** 基础奖励留在房间，随后进入兽元结算 */,
     deferCombatReward() {
       if (!this.s) return false;
       const pending = this.s.pendingCombatReward;
@@ -433,7 +371,7 @@
       if (room && room.type === window.RoomType.BOSS) {
         return this._finishBossRewardSettlement(room);
       }
-      return this._beginDedicatedBeastSettlement(room);
+      return this._finishReward();
     },
     _beginChallengeBonusReward(room) {
       const bonus = this._rollChallengeBonusReward();
@@ -448,91 +386,10 @@
       this.emit('basicReward', '挑战房奖励', { basic: bonus });
       return true;
     },
-    _beginChallengeBeastSettlement(room) {
-      if (!room || room.beastTokenClaimed) {
-        this.s.pendingCombatReward = null;
-        this.s.beastReward = null;
-        this.s.phase = Phase.MAP;
-        return true;
-      }
-      const r = Math.floor(random() * 8);
-      let offered;
-      let scenario;
-      if (r === 7) {
-        offered = { wuneng: 2 };
-        scenario = 7;
-      } else if (r === 0) {
-        offered = { ben: 1, cao: 1, shui: 1, huo: 1 };
-        scenario = 0;
-      } else {
-        const pair = window.AdventureCurrency.TYPE_PAIRS[r - 1];
-        offered = {};
-        offered[pair[0]] = 2;
-        offered[pair[1]] = 2;
-        scenario = r;
-      }
-      this.s.pendingCombatReward = {
-        stage: 'beast',
-        roomType: window.RoomType.CHALLENGE,
-        beast: { auto: true, offered, scenario },
-        applied: true
-      };
-      this.s.beastReward = null;
-      this.s.beastSelection = [];
-      this.s.phase = Phase.COMBAT_SETTLE;
-      this._log('挑战房兽元：' + this._tokenText(offered) + '（请领取）');
-      this.emit('beastReward', '挑战房兽元结算', { scenario, auto: true, tokens: offered });
-      return true;
-    }
-
-    /** 兽元舍弃完成后，若还欠专属兽元结算则继续 */,
     _resumeAfterBeastDiscard() {
-      const pending = this.s.pendingCombatReward;
-      if (pending && pending.stage === 'beast-pending') {
-        if (pending.roomType === window.RoomType.CHALLENGE) {
-          return this._beginChallengeBeastSettlement(this.currentRoom());
-        }
-        return this._beginDedicatedBeastSettlement(this.currentRoom());
-      }
-      this.s.beastReward = null;
       this.s.pendingDiscard = 0;
       this.s.phase = this.s.beastDiscardReturnPhase || Phase.MAP;
       this.s.beastDiscardReturnPhase = null;
-    },
-    _beginDedicatedBeastSettlement(room) {
-      if (!room || (room.type !== window.RoomType.NORMAL && room.type !== window.RoomType.ELITE) || room.beastTokenClaimed) {
-        this.s.pendingCombatReward = null;
-        this.s.beastReward = null;
-        this.s.phase = Phase.MAP;
-        return true;
-      }
-
-      const beast = this._applyMagnetBeastReward(window.AdventureCurrency.rollBeastReward());
-      if (beast.auto) {
-        this.s.pendingCombatReward = { stage: 'beast', basic: null, beast, applied: true };
-        this.s.beastReward = null;
-        this.s.beastSelection = [];
-        this.s.phase = Phase.COMBAT_SETTLE;
-        this._log('兽元结算：直接获得万能兽元 ×1（请领取）');
-        this.emit('beastReward', '兽元结算', { scenario: beast.scenario, auto: true, tokens: beast.offered });
-        return true;
-      }
-
-      this.s.pendingCombatReward = { stage: 'beast', basic: null, beast, applied: true };
-      this.s.beastReward = beast;
-      this.s.beastSelection = [];
-      this.s.phase = Phase.BEAST_CHOICE;
-      const offeredText = beast.offeredTypes
-        ? beast.offeredTypes.map(t => window.AdventureCurrency.BEAST_LABEL[t] + '×2').join('、')
-        : this._tokenText(beast.offered);
-      this._log('兽元结算（情况' + (beast.scenario + 1) + '）：可选 ' + offeredText + '，请选' + beast.pickCount + '个');
-      this.emit('beastReward', '选择兽元', {
-        scenario: beast.scenario,
-        offered: beast.offered,
-        offeredTypes: beast.offeredTypes,
-        pickCount: beast.pickCount
-      });
-      return true;
     },
     _collectGoldReward(room) {
       const reward = room.reward || this._defaultReward(room);
@@ -618,6 +475,9 @@
       // Reuse the adventure-engine migration guard before exposing the map.
       if (typeof this._normalizePlayerPileCount === 'function') this._normalizePlayerPileCount();
       this.s.lastTrophyRolls = clone(result.trophyRolls) || [];
+      if (result.lootTokenBalance) {
+        Object.assign(this.s.currency.tokens, result.lootTokenBalance);
+      }
       this.emit('combatResourcesSaved', '玩家手牌、牌库与弃牌库状态已保存', {
         deck: this.s.playerPile ? this.s.playerPile.deck.length : 0,
         hand: this.s.playerPile ? this.s.playerPile.hand.length : 0,
@@ -627,38 +487,7 @@
       });
       return true;
     },
-    _startBeastTokenReward(room) {
-      const scenario = this._applyMagnetBeastReward(window.AdventureCurrency.rollBeastReward());
-      this.s.beastReward = scenario;
-      this.s.beastSelection = [];
-
-      if (scenario.auto) {
-        this.s.currency.addTokens(scenario.offered);
-        room.beastTokenClaimed = true;
-        this._log('兽元奖励：直接获得' + this._tokenText(scenario.offered));
-        this.emit('beastReward', '获得万能兽元', { scenario: scenario.scenario, auto: true, tokens: scenario.offered });
-        this._checkBeastOverflow(room);
-      } else {
-        this.s.phase = Phase.BEAST_CHOICE;
-        const offeredText = scenario.offeredTypes
-          ? scenario.offeredTypes.map(t => window.AdventureCurrency.BEAST_LABEL[t] + '×2').join('、')
-          : this._tokenText(scenario.offered);
-        this._log('兽元奖励（情况' + (scenario.scenario + 1) + '）：可选 ' + offeredText + '，请选' + scenario.pickCount + '个');
-        this.emit('beastReward', '选择兽元', { scenario: scenario.scenario, offered: scenario.offered, offeredTypes: scenario.offeredTypes, pickCount: scenario.pickCount });
-      }
-    },
-    _applyMagnetBeastReward(scenario) {
-      if (!scenario || scenario.auto) return scenario;
-      const slots = this._offeredSlotTypes(scenario);
-      const room = typeof this.currentRoom === 'function' ? this.currentRoom() : null;
-      const isNormalRoom = room && (room.type === window.RoomType.NORMAL || room.type === window.RoomType.ELITE);
-      if (isNormalRoom && slots.length === 4 &&
-          typeof this.hasAccessory === 'function' && this.hasAccessory('Magnet')) {
-        scenario.pickCount = 3;
-      }
-      return scenario;
-    },
-    _checkBeastOverflow(room) {
+    _checkBeastOverflow() {
       const overflow = this.s.currency.overflowAfter(0);
       if (overflow > 0) {
         this.s.pendingDiscard = overflow;
@@ -666,74 +495,9 @@
         this._log('兽元超过上限(' + this.s.currency.maxBeast + ')，需舍弃' + overflow + '个');
         this.emit('beastOverflow', '兽元超上限，需舍弃' + overflow + '个', { overflow, total: this.s.currency.totalBeastTokens(), max: this.s.currency.maxBeast });
       } else {
-        this.s.beastReward = null;
         this.s.phase = this.s.beastDiscardReturnPhase || Phase.MAP;
         this.s.beastDiscardReturnPhase = null;
       }
-    },
-    selectBeastToken(type) {
-      if (this.s.phase !== Phase.BEAST_CHOICE) return false;
-      const scenario = this._applyMagnetBeastReward(this.s.beastReward);
-      if (!scenario) return false;
-      const pickCount = scenario.pickCount || 2;
-      if (this.s.beastSelection.length >= pickCount) return false;
-
-      const slots = this._offeredSlotTypes(scenario);
-      const slotIndex = slots.findIndex((t, i) => t === type && this.s.beastSelection.indexOf(i) < 0);
-      if (slotIndex < 0) return false;
-
-      this.s.beastSelection.push(slotIndex);
-      this.emit('beastSelect', '选中' + window.AdventureCurrency.BEAST_LABEL[type], { type, slotIndex, selected: this._selectedBeastTypes() });
-      return true;
-    },
-    confirmBeastTokenChoice() {
-      if (this.s.phase !== Phase.BEAST_CHOICE) return false;
-      const scenario = this._applyMagnetBeastReward(this.s.beastReward);
-      if (!scenario) return false;
-      if (this.s.beastSelection.length < scenario.pickCount) return false;
-      this._confirmBeastTokenChoice();
-      return true;
-    },
-    unselectBeastToken(idx) {
-      if (this.s.phase !== Phase.BEAST_CHOICE) return false;
-      if (idx < 0 || idx >= this.s.beastSelection.length) return false;
-      const slotIndex = this.s.beastSelection.splice(idx, 1)[0];
-      const type = this._offeredSlotTypes(this.s.beastReward)[slotIndex];
-      this.emit('beastUnselect', '取消选中' + window.AdventureCurrency.BEAST_LABEL[type], { type, slotIndex, selected: this._selectedBeastTypes() });
-      return true;
-    },
-    toggleBeastSlot(slotIndex) {
-      if (this.s.phase !== Phase.BEAST_CHOICE) return false;
-      const scenario = this._applyMagnetBeastReward(this.s.beastReward);
-      if (!scenario) return false;
-      const slots = this._offeredSlotTypes(scenario);
-      if (slotIndex < 0 || slotIndex >= slots.length) return false;
-      const pickCount = scenario.pickCount || 2;
-      const selIdx = this.s.beastSelection.indexOf(slotIndex);
-      if (selIdx >= 0) return this.unselectBeastToken(selIdx);
-      if (this.s.beastSelection.length >= pickCount) return false;
-      this.s.beastSelection.push(slotIndex);
-      this.emit('beastSelect', '选中' + window.AdventureCurrency.BEAST_LABEL[slots[slotIndex]], {
-        type: slots[slotIndex],
-        slotIndex,
-        selected: this._selectedBeastTypes()
-      });
-      return true;
-    },
-    _confirmBeastTokenChoice() {
-      const room = this.currentRoom();
-      const selected = this._selectedBeastTypes();
-      const tokenMap = {};
-      selected.forEach(t => { tokenMap[t] = (tokenMap[t] || 0) + 1; });
-
-      this.s.currency.addTokens(tokenMap);
-      room.beastTokenClaimed = true;
-      this.s.pendingCombatReward = null;
-      this._log('兽元奖励：领取' + this._tokenText(tokenMap));
-      this.emit('beastClaim', '领取兽元', { tokens: tokenMap });
-
-      this.s.beastSelection = [];
-      this._checkBeastOverflow(room);
     },
     discardBeastToken(type) {
       if (this.s.phase !== Phase.BEAST_DISCARD) return false;
@@ -750,51 +514,6 @@
         this._resumeAfterBeastDiscard();
       }
       return true;
-    },
-    _selectedBeastTypes() {
-      if (!this.s.beastReward) return [];
-      const slots = this._offeredSlotTypes(this.s.beastReward);
-      return this.s.beastSelection.map(i => slots[i]).filter(Boolean);
-    },
-    _offeredOriginal(scenario) {
-      const orig = { ben: 0, cao: 0, shui: 0, huo: 0, wuneng: 0 };
-      if (!scenario) return orig;
-      if (scenario.offeredTypes) {
-        scenario.offeredTypes.forEach(t => { orig[t] = 2; });
-      } else if (scenario.offered) {
-        for (const k in scenario.offered) orig[k] = scenario.offered[k];
-      }
-      return orig;
-    },
-    _offeredSlotTypes(scenario) {
-      const orig = this._offeredOriginal(scenario);
-      const slots = [];
-      window.AdventureCurrency.ALL_BEAST_TYPES.forEach(type => {
-        const count = orig[type] || 0;
-        for (let i = 0; i < count; i++) slots.push(type);
-      });
-      return slots;
-    },
-    _offeredSlots(scenario) {
-      const slots = this._offeredSlotTypes(scenario);
-      const selected = new Set(this.s.beastSelection || []);
-      return slots.map((type, index) => ({
-        type,
-        index,
-        selected: selected.has(index)
-      }));
-    },
-    _offeredAvailable(scenario) {
-      const avail = this._offeredOriginal(scenario);
-      this._selectedBeastTypes().forEach(t => { avail[t] = Math.max(0, avail[t] - 1); });
-      return avail;
-    },
-    _tokenText(tokenMap) {
-      const parts = [];
-      for (const k in tokenMap) {
-        if (tokenMap[k] > 0) parts.push(window.AdventureCurrency.BEAST_LABEL[k] + '×' + tokenMap[k]);
-      }
-      return parts.join('、') || '无';
     },
     collectReward() {
       const room = this.currentRoom();
@@ -823,16 +542,7 @@
         room.visited = true;
         this._log('领取房间内保留的奖励：' + this._basicLootText(loot));
         this.emit('reward', '领取保留奖励', { basic: loot });
-        if (result.itemOverflow) {
-          this._beginItemDiscard('map');
-          return loot;
-        }
-        if (this._beginTrophyDiscard('map')) return loot;
-        if (result.beastAdded) {
-          this._checkBeastOverflow(room);
-          if (this.s.phase === Phase.BEAST_DISCARD) return loot;
-        }
-        this.s.phase = Phase.MAP;
+        this._finishReward();
         return loot;
       }
 
@@ -869,8 +579,6 @@
     returnToMap() {
       if (!this.s || (this.s.phase === Phase.CLEAR && this.s.stage >= 4)) return false;
       this.s.pendingCombatReward = null;
-      this.s.beastReward = null;
-      this.s.beastSelection = [];
       this.s.pendingDiscard = 0;
       this.s.pendingItemDiscard = 0;
       this.s.itemDiscardReturn = null;
@@ -889,8 +597,6 @@
       this.s.activeCombat = null;
       this.s.pos = map.start ? { r: map.start.r, c: map.start.c } : null;
       this.s.combat = null;
-      this.s.beastReward = null;
-      this.s.beastSelection = [];
       this.s.pendingDiscard = 0;
       this.s.pendingItemDiscard = 0;
       this.s.itemDiscardReturn = null;
@@ -904,7 +610,6 @@
         const room = map.get(this.s.pos.r, this.s.pos.c);
         if (room) room.visited = true;
       }
-      this._initItemDoorCosts(map);
       this._log('进入新地图：' + (opts.scene || this.s.scene) + ' 第' + (opts.stage || this.s.stage) + '层');
       this.emit('continue', '进入新地图', { stage: this.s.stage, scene: this.s.scene });
       // Settle on the map, together with deferred accessories.

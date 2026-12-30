@@ -24,7 +24,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js',
   'adventure/js/deck/adventure_deck.js',
   'adventure/js/battle/battle_engine.js',
   'adventure/js/battle/adventure_battle_items.js'
@@ -35,7 +34,7 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge, Engine, CharacterRegistry } = context;
+const { AdventureRegistry, AdventureMonsterBridge, Engine, CharacterRegistry } = context;
 const getMonster = name => AdventureRegistry.getMonster(name) || AdventureRegistry.getBoss(name);
 const { applyStageMods } = AdventureMonsterBridge;
 
@@ -128,14 +127,6 @@ test('Mammoth stages are cumulative; undefined attacks and defenses gain no effe
     assert.equal(m.attackDamage(numCard(7),{}),0); assert.equal(m.attackDamage(blackCard(),{}),0);
   }
   const e=battle(4),out=defend(e,0,6);assert.equal(out.remaining,0);assert.equal(e.s.player.bleed,2);
-});
-test('Mammoth all 12 loot faces match the documented outcomes',()=>{
-  for(let roll=1;roll<=12;roll++) {
-    const result=AdventureLoot.rollMonsterDrop('ocean',bossName,()=>(roll-1)/12);
-    assert.equal(result.roll,roll);
-    const expected = roll<=3?['PiercingTrophy']:roll<=5?['GuardTrophy']:roll===6?['HypothermiaTrophy']:roll===11?['SmallPotionTrophy']:roll===12?['PurifyWaterTrophy']:[];
-    assert.deepEqual(Array.from(result.drops),expected);
-  }
 });
 test('Mammoth skill descriptions include scaling, hypothermia, guard, immunity and stage buffs',()=>{
   const desc=(v,def,stage=1)=>AdventureMonsterBridge.getAdventureNpcSkillDesc(bossName,numCard(v),def,{stage});

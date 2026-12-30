@@ -212,7 +212,6 @@
           const settlementPhases = [
             window.AdventurePhase.CLEAR,
             window.AdventurePhase.COMBAT_SETTLE,
-            window.AdventurePhase.BEAST_CHOICE,
             window.AdventurePhase.BEAST_DISCARD,
             window.AdventurePhase.ITEM_DISCARD,
             window.AdventurePhase.TROPHY_DISCARD
@@ -323,11 +322,6 @@
         for (let c = 0; c < map.cols; c++) {
           const room = map.get(r, c);
           if (!room) continue;
-          const doorCost = Array.isArray(room.doorCost) ? room.doorCost.map(key => ({
-            key,
-            label: AC.BEAST_LABEL[key] || key,
-            icon: AC.BEAST_ICON[key] || ''
-          })) : [];
           const reachable = explorable.has(r + ',' + c);
           const hasLoot = !!room.stashedLoot;
           const hasMerchant = !!(room.stashedLoot && room.stashedLoot.kind === 'merchant' && !room.stashedLoot.sold);
@@ -336,12 +330,12 @@
           const entryGold = isBlacksmith && typeof this.eng._blacksmithEntryGold === 'function'
             ? this.eng._blacksmithEntryGold()
             : 0;
-          const doorLocked = (isItemRoom && !room.doorUnlocked && doorCost.length > 0) ||
+          const doorLocked = (isItemRoom && !room.doorUnlocked) ||
             (isBlacksmith && !room.doorUnlocked && entryGold > 0);
           const doorUnlocked = (isItemRoom || isBlacksmith) && !!room.doorUnlocked;
           const title = '(' + (r + 1) + ',' + (c + 1) + ') ' + room.label() + '房间' +
             (hasMerchant ? '（流浪商人可交易）' : hasLoot ? '（有待领奖励）' : '') +
-            (isItemRoom && doorLocked ? '（开门：' + doorCost.map(item => item.label).join('+') + '）' : '') +
+            (isItemRoom && doorLocked ? '（开门：' + AC.REWARD_DOOR_LABEL + '）' : '') +
             (isBlacksmith && doorLocked ? '（进入：' + entryGold + '金币）' : '') +
             (doorUnlocked ? '（已开门）' : '') +
             (reachable ? '（单击选中，双击进入）' : '');
@@ -349,7 +343,7 @@
             r, c, type: room.type, visited: !!room.visited, cleared: !!room.cleared,
             rewardClaimed: !!room.rewardClaimed, hasLoot, hasMerchant, lootIcon: hasLoot ? this._stashedLootIconSrc(room.stashedLoot) : null,
             current: !!pos && pos.r === r && pos.c === c, reachable: !!reachable,
-            doorCost, doorLocked, doorUnlocked, entryGold, title
+            doorLocked, doorUnlocked, entryGold, title
           });
         }
       }
@@ -1555,6 +1549,7 @@
       if (document.getElementById('adv-beast-pay-dialog')) return;
       const overlay = document.createElement('div');
       overlay.id = 'adv-beast-pay-dialog';
+      if (this.eng?.s?.pendingBeastPayment?.kind === 'door') overlay.dataset.payment = 'door';
       overlay.className = 'dialog-overlay';
       // No separate "need" row — it duplicated the typed-only plan visually.
       const unique = this._dedupeBeastPlans(plans);
@@ -1563,12 +1558,13 @@
         const usesWild = this._planUsesWild(plan);
         const detail = this._formatBeastSpendIcons(plan);
         return '<button class="adv-btn adv-beast-pay-option' + (usesWild ? '' : ' adv-btn-primary') +
-          '" data-beast-plan="' + i + '">' +
+          '" data-beast-plan="' + i + '" aria-label="' + this._formatBeastSpend(plan) + '">' +
           '<span class="adv-beast-pay-row">' + detail + '</span>' +
           '</button>';
       }).join('');
       overlay.innerHTML = '<div class="dialog-box adv-beast-pay-dialog" style="max-width:400px">' +
         '<div class="dialog-title">选择支付方式</div>' +
+        (overlay.dataset.payment === 'door' ? '<p class="adv-door-hint">' + AC.REWARD_DOOR_LABEL + '</p>' : '') +
         '<div class="dialog-buttons adv-beast-pay-options">' +
         buttons +
         '<button class="adv-btn" id="adv-beast-pay-cancel">取消</button>' +

@@ -72,32 +72,46 @@ function enterBossCombat(eng) {
   return room;
 }
 
-test('Magnet permits three actual selections in every four-token normal-room scenario', () => {
-  const random = context.Math.random;
-  try {
-    for (let scenario = 0; scenario < 7; scenario++) {
-      const eng = startEngine();
-      const room = enterNormalCombat(eng);
-      eng.addItem('Magnet');
-      context.Math.random = () => (scenario + .5) / 8;
-      eng._beginDedicatedBeastSettlement(room);
-      assert.equal(eng.snapshot().beastReward.pickCount, 3);
-      eng.snapshot();
-      assert.equal(eng.s.beastReward.pickCount, 3, 'projection must not keep increasing the limit');
-      for (let slot = 0; slot < 3; slot++) assert.equal(eng.toggleBeastSlot(slot), true);
-      assert.equal(eng.toggleBeastSlot(3), false);
-      assert.equal(eng.confirmBeastTokenChoice(), true);
-      assert.equal(eng.s.currency.totalBeastTokens(), 3);
-      assert.equal(room.beastTokenClaimed, true);
+test('普通房可领取或暂存基础奖励，旧磁铁不会另开兽元选择或重复发放', t => {
+  const runtime = context.FurryGame.CombatRuntime;
+  t.after(() => runtime.resetRandomSource());
+  assert.equal(context.AdventureRegistry.getItem('Magnet').unavailable, true);
+  for (const defer of [false, true]) {
+    const eng = startEngine();
+    const room = enterNormalCombat(eng);
+    eng.s.accessories = ['Magnet'];
+    eng.s.currency.tokens.ben = 2;
+    const gold = eng.s.currency.gold;
+    const battle = {lootTokenBalance: {ben:4}};
+    eng.applyBattleResult(battle);
+    eng.applyBattleResult(battle);
+    runtime.setRandomSource(() => (defer ? 3.5 : 1.5) / 12);
+    eng.onCombatEnd('win');
+    assert.equal(eng.s.phase, AdventurePhase.COMBAT_SETTLE);
+    assert.equal(eng.s.pendingCombatReward.stage, 'basic');
+    assert.equal(eng.s.pendingCombatReward.basic.gold, defer ? 7 : 5);
+    assert.equal(eng.s.currency.gold, gold);
+    assert.ok(room.cleared && room.visited);
+    if (defer) {
+      assert.equal(eng.deferCombatReward(), true);
+      assert.equal(eng.s.phase, AdventurePhase.MAP);
+      assert.equal(eng.s.currency.gold, gold);
+      assert.equal(room.stashedLoot.gold, 7);
+      assert.equal(room.rewardClaimed, false);
+      eng.enterCurrent();
+      assert.equal(eng.s.phase, AdventurePhase.REWARD);
+      assert.equal(eng.collectReward().kind, 'gold');
+    } else {
+      assert.equal(eng.claimCombatReward(), true);
     }
-    const eng = startEngine(); enterNormalCombat(eng);
-    context.Math.random = () => .05;
-    assert.equal(eng._applyMagnetBeastReward(context.AdventureCurrency.rollBeastReward()).pickCount, 2);
-    eng.addItem('Magnet'); eng.currentRoom().type = 'challenge';
-    assert.equal(eng._applyMagnetBeastReward(context.AdventureCurrency.rollBeastReward()).pickCount, 2);
-    context.Math.random = () => .99;
-    assert.equal(eng._applyMagnetBeastReward(context.AdventureCurrency.rollBeastReward()).auto, true);
-  } finally { context.Math.random = random; }
+    assert.equal(eng.s.currency.gold, gold + (defer ? 7 : 5));
+    assert.equal(room.stashedLoot, null);
+    assert.equal(room.rewardClaimed, true);
+    assert.equal(eng.s.phase, AdventurePhase.MAP);
+    assert.equal(eng.s.pendingCombatReward, null);
+    assert.equal(eng.s.currency.totalBeastTokens(), 4);
+    assert.equal(eng.claimCombatReward(), false);
+  }
 });
 
 test('Serenity room completion does not heal and exit marks follow actual HP', () => {
@@ -220,167 +234,6 @@ test('challenge win has no base heal after the second enemy; normal wins also sk
   normalEng.s.player.hp = 10;
   normalEng.onCombatEnd('win');
   assert.equal(normalEng.s.player.hp, 10);
-});
-
-test('same beast token type can be selected twice when two are offered', () => {
-  const eng = startEngine();
-  enterNormalCombat(eng);
-  eng.s.phase = AdventurePhase.BEAST_CHOICE;
-  eng.s.beastReward = { scenario: 1, auto: false, offeredTypes: ['ben', 'cao'], pickCount: 2 };
-  eng.s.beastSelection = [];
-
-  assert.deepEqual(Array.from(eng._offeredSlotTypes(eng.s.beastReward)), ['ben', 'ben', 'cao', 'cao']);
-  assert.equal(eng.toggleBeastSlot(0), true);
-  assert.equal(eng.toggleBeastSlot(1), true);
-  assert.deepEqual(Array.from(eng._selectedBeastTypes()), ['ben', 'ben']);
-  assert.equal(eng.toggleBeastSlot(2), false);
-  assert.equal(eng.selectBeastToken('ben'), false);
-
-  assert.equal(eng.confirmBeastTokenChoice(), true);
-  assert.equal(eng.s.currency.tokens.ben, 2);
-  assert.equal(eng.s.currency.tokens.cao, 0);
-  assert.equal(eng.s.phase, AdventurePhase.MAP);
-});
-
-test('each duplicate color is its own selectable slot', () => {
-  const eng = startEngine();
-  eng.s.phase = AdventurePhase.BEAST_CHOICE;
-  eng.s.beastReward = { scenario: 1, auto: false, offeredTypes: ['ben', 'cao'], pickCount: 2 };
-  eng.s.beastSelection = [];
-  eng.toggleBeastSlot(0);
-  eng.toggleBeastSlot(2);
-  const slots = eng._offeredSlots(eng.s.beastReward);
-  assert.equal(slots[0].selected, true);
-  assert.equal(slots[1].selected, false);
-  assert.equal(slots[2].selected, true);
-  assert.equal(slots[3].selected, false);
-  eng.toggleBeastSlot(0);
-  assert.deepEqual(Array.from(eng._selectedBeastTypes()), ['cao']);
-  assert.equal(eng.toggleBeastSlot(1), true);
-  assert.deepEqual(Array.from(eng._selectedBeastTypes()), ['cao', 'ben']);
-});
-
-test('clicking a selected slot after the pick limit unselects that slot', () => {
-  const eng = startEngine();
-  eng.s.phase = AdventurePhase.BEAST_CHOICE;
-  eng.s.beastReward = { scenario: 1, auto: false, offeredTypes: ['ben', 'cao'], pickCount: 2 };
-  eng.s.beastSelection = [];
-  eng.toggleBeastSlot(0);
-  eng.toggleBeastSlot(2);
-  assert.equal(eng.toggleBeastSlot(1), false);
-  assert.equal(eng.toggleBeastSlot(0), true);
-  assert.deepEqual(Array.from(eng._selectedBeastTypes()), ['cao']);
-  assert.equal(eng.toggleBeastSlot(3), true);
-  assert.deepEqual(Array.from(eng._selectedBeastTypes()), ['cao', 'cao']);
-});
-
-test('combat victory rolls basic reward first, then dedicated beast settlement', () => {
-  const eng = startEngine();
-  const origRoll = context.AdventureCurrency.rollBeastReward;
-  context.AdventureCurrency.rollBeastReward = () => ({
-    scenario: 1, auto: false, offeredTypes: ['ben', 'huo'], pickCount: 2
-  });
-  const origRandom = Math.random;
-  // 权重合计 12：无×1 + 金5–10×1 + 道具×1权重3 + 道具×2权重2；1.5/12 → 5 金币
-  Math.random = () => 1.5 / 12;
-
-  try {
-    enterNormalCombat(eng);
-    const goldBefore = eng.s.currency.gold;
-    eng.onCombatEnd('win');
-    assert.equal(eng.s.phase, AdventurePhase.COMBAT_SETTLE);
-    assert.equal(eng.s.pendingCombatReward.stage, 'basic');
-    assert.equal(eng.s.pendingCombatReward.basic.kind, 'gold');
-    assert.equal(eng.s.pendingCombatReward.basic.gold, 5);
-    assert.equal(eng.s.currency.gold, goldBefore);
-    assert.equal(eng.currentRoom().cleared, true);
-    assert.equal(eng.currentRoom().visited, true);
-
-    assert.equal(eng.claimCombatReward(), true);
-    assert.equal(eng.s.currency.gold, goldBefore + 5);
-    assert.equal(eng.s.phase, AdventurePhase.BEAST_CHOICE);
-    assert.equal(eng.currentRoom().rewardClaimed, true);
-    assert.equal(eng.currentRoom().stashedLoot, null);
-
-    assert.equal(eng.claimCombatReward(), false);
-    eng.toggleBeastSlot(0);
-    eng.toggleBeastSlot(1);
-    assert.equal(eng.claimCombatReward(), true);
-    assert.equal(eng.s.currency.tokens.ben, 2);
-    assert.equal(eng.currentRoom().beastTokenClaimed, true);
-    assert.equal(eng.s.phase, AdventurePhase.MAP);
-    assert.equal(eng.s.pendingCombatReward, null);
-  } finally {
-    context.AdventureCurrency.rollBeastReward = origRoll;
-    Math.random = origRandom;
-  }
-});
-
-test('deferring basic reward stashes loot on the room for later claim', () => {
-  const eng = startEngine();
-  const origRoll = context.AdventureCurrency.rollBeastReward;
-  context.AdventureCurrency.rollBeastReward = () => ({
-    scenario: 7, auto: true, offered: { wuneng: 1 }, pickCount: 0
-  });
-  const origRandom = Math.random;
-  Math.random = () => 3 / 12; // 金币 ×7（权重区间 [3,4)/12）
-
-  try {
-    enterNormalCombat(eng);
-    const goldBefore = eng.s.currency.gold;
-    eng.onCombatEnd('win');
-    assert.equal(eng.deferCombatReward(), true);
-    assert.equal(eng.s.currency.gold, goldBefore);
-    assert.ok(eng.currentRoom().stashedLoot);
-    assert.equal(eng.currentRoom().stashedLoot.kind, 'gold');
-    assert.equal(eng.currentRoom().stashedLoot.gold, 7);
-    assert.equal(eng.currentRoom().rewardClaimed, false);
-    assert.equal(eng.s.phase, AdventurePhase.COMBAT_SETTLE);
-    assert.equal(eng.s.pendingCombatReward.stage, 'beast');
-
-    assert.equal(eng.claimCombatReward(), true);
-    assert.equal(eng.s.currency.tokens.wuneng, 1);
-    assert.equal(eng.s.phase, AdventurePhase.MAP);
-    assert.ok(eng.currentRoom().stashedLoot);
-
-    eng.enterCurrent();
-    assert.equal(eng.s.phase, AdventurePhase.REWARD);
-    assert.equal(eng.collectReward().kind, 'gold');
-    assert.equal(eng.s.currency.gold, goldBefore + 7);
-    assert.equal(eng.currentRoom().stashedLoot, null);
-    assert.equal(eng.currentRoom().rewardClaimed, true);
-    assert.equal(eng.s.phase, AdventurePhase.MAP);
-  } finally {
-    context.AdventureCurrency.rollBeastReward = origRoll;
-    Math.random = origRandom;
-  }
-});
-
-test('auto universal beast token is granted after basic reward claim', () => {
-  const eng = startEngine();
-  const origRoll = context.AdventureCurrency.rollBeastReward;
-  context.AdventureCurrency.rollBeastReward = () => ({
-    scenario: 7, auto: true, offered: { wuneng: 1 }, pickCount: 0
-  });
-  const origRandom = Math.random;
-  Math.random = () => 0.01; // merchant (skip = leave)
-
-  try {
-    enterNormalCombat(eng);
-    eng.onCombatEnd('win');
-    assert.equal(eng.s.phase, AdventurePhase.COMBAT_SETTLE);
-    assert.equal(eng.s.pendingCombatReward.basic.kind, 'merchant');
-    assert.equal(eng.claimCombatReward(), true);
-    assert.equal(eng.s.phase, AdventurePhase.COMBAT_SETTLE);
-    assert.equal(eng.s.pendingCombatReward.stage, 'beast');
-    assert.equal(eng.s.currency.tokens.wuneng, 0);
-    assert.equal(eng.claimCombatReward(), true);
-    assert.equal(eng.s.currency.tokens.wuneng, 1);
-    assert.equal(eng.s.phase, AdventurePhase.MAP);
-  } finally {
-    context.AdventureCurrency.rollBeastReward = origRoll;
-    Math.random = origRandom;
-  }
 });
 
 test('basic reward item rolls support one or two drops', () => {
@@ -854,14 +707,11 @@ test('shop and drop rolls are uniform over consumables only', () => {
   names.forEach(n => assert.equal(counts[n], 1));
 });
 
-test('reward room door costs two random normal beasts and accepts wuneng wildcards', () => {
+test('reward room requires two ordinary tokens or a single wild token', () => {
   const AC = context.AdventureCurrency;
   const eng = startEngine([[0, 3]]);
   const room = eng.s.map.get(0, 1);
   assert.equal(room.type, 'item');
-  assert.ok(Array.isArray(room.doorCost));
-  assert.equal(room.doorCost.length, 2);
-  room.doorCost.forEach(t => assert.ok(AC.BEAST_TYPES.includes(t)));
   assert.equal(room.doorUnlocked, false);
 
   eng.move(0, 1);
@@ -870,10 +720,8 @@ test('reward room door costs two random normal beasts and accepts wuneng wildcar
   assert.equal(eng.s.phase, AdventurePhase.MAP);
   assert.equal(room.doorUnlocked, false);
 
-  room.doorCost = ['ben', 'ben'];
   eng.s.currency.tokens.ben = 1;
   eng.s.currency.tokens.wuneng = 1;
-  // Shortfall filled by wuneng → must choose, not auto-pay
   const pending = eng.enterCurrent();
   assert.equal(pending.ok, false);
   assert.equal(pending.needBeastChoice, true);
@@ -883,7 +731,7 @@ test('reward room door costs two random normal beasts and accepts wuneng wildcar
   const opened = eng.confirmBeastPayment(plan);
   assert.equal(opened.ok, true);
   assert.equal(room.doorUnlocked, true);
-  assert.equal(eng.s.currency.tokens.ben, 0);
+  assert.equal(eng.s.currency.tokens.ben, 1);
   assert.equal(eng.s.currency.tokens.wuneng, 0);
   assert.equal(eng.s.phase, AdventurePhase.REWARD);
   assert.ok(eng.s.pendingRoomReward);
@@ -1057,7 +905,7 @@ test('boss-exit retains battle dice results for snapshots without another beast 
   ];
   eng.onCombatEnd('win');
   assert.equal(eng.snapshot().pendingCombatReward.trophyRolls.length, 3);
-  assert.equal(eng.s.beastReward, null);
+  assert.equal(eng.s.pendingCombatReward.stage, 'boss-exit');
   eng.enterNextStage(); assert.equal(eng.s.phase, AdventurePhase.CLEAR);
 });
 test('returnToMap exits boss-exit settlement to MAP phase', () => {

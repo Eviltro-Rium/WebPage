@@ -16,11 +16,8 @@
   ui.eng.start(new AdventureMap([[0,1,1],[1,1,1],[1,1,2]]), 'Ryan', { scene:'castle', stage:3, gold:20 });
   ui.eng.move(0,1);
   ui.eng.s.combat = { enemy: { name:'CastleWolf' } };
-  ui.eng._rollBasicCombatReward = () => ({ kind:'merchant', accessory:'Magnet', sold:false });
-  const rollBeast = AdventureCurrency.rollBeastReward;
-  AdventureCurrency.rollBeastReward = () => ({ scenario:7, auto:true, offered:{wuneng:1}, pickCount:0 });
-  ui.eng.onCombatEnd('win'); ui.eng.claimCombatReward(); ui.eng.claimCombatReward();
-  AdventureCurrency.rollBeastReward = rollBeast;
+  ui.eng._rollBasicCombatReward = () => ({ kind:'merchant', accessory:'RevivalCross', sold:false });
+  ui.eng.onCombatEnd('win'); ui.eng.claimCombatReward();
   const checkpoint = AdventureSave.serialize(ui.eng);
   ui.eng.restoreFromSave(checkpoint, new AdventureMap(checkpoint.mapLayout));
   ui.bindActions(); ui.render();

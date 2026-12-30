@@ -215,12 +215,11 @@ test('cancelBeastPayment clears pending without spending', () => {
   assert.equal(eng.currentRoom().blacksmithSlots[0], 'FlameFist');
 });
 
-test('door cost same rules: substitute-only requires confirm', () => {
+test('a single wild token opens the door after confirmation and preserves ordinary tokens', () => {
   const map = new AdventureMap([[0, 3]]);
   const eng = new AdventureEngine();
   eng.start(map, 'Ryan');
   const room = eng.s.map.get(0, 1);
-  room.doorCost = ['ben', 'cao'];
   eng.s.currency.tokens.ben = 1;
   eng.s.currency.tokens.wuneng = 1;
   assert.ok(eng.move(0, 1));
@@ -230,7 +229,41 @@ test('door cost same rules: substitute-only requires confirm', () => {
   const opened = eng.confirmBeastPayment(0);
   assert.equal(opened.ok, true);
   assert.equal(room.doorUnlocked, true);
-  assert.equal(eng.s.currency.tokens.ben, 0);
+  assert.equal(eng.s.currency.tokens.ben, 1);
   assert.equal(eng.s.currency.tokens.wuneng, 0);
   assert.equal(eng.s.phase, AdventurePhase.REWARD);
+});
+
+test('奖励房允许同种和混搭，只有一种普通组合时直接支付', () => {
+  for (const tokens of [{huo:2}, {cao:1, shui:1}, {ben:1}]) {
+    const eng = new AdventureEngine();
+    eng.start(new AdventureMap([[0,3]]), 'Ryan');
+    eng.move(0,1);
+    eng.s.currency.addTokens(tokens);
+    const opened = eng.enterCurrent();
+    assert.equal(opened.ok, !tokens.ben);
+    assert.equal(eng.currentRoom().doorUnlocked, !tokens.ben);
+    assert.equal(eng.s.currency.totalBeastTokens(), tokens.ben || 0);
+  }
+});
+
+test('奖励房列出十种普通组合和一种万能方案，取消、混付和重复确认均不扣款', () => {
+  const eng = new AdventureEngine();
+  eng.start(new AdventureMap([[0,3]]), 'Ryan');
+  eng.move(0,1);
+  const currency = eng.s.currency;
+  currency.addTokens({ben:2,cao:2,shui:2,huo:2,wuneng:1});
+  const {plans} = eng.enterCurrent();
+  assert.equal(plans.length,11);
+  assert.equal(new Set(plans.map(p=>JSON.stringify(p))).size,11);
+  assert.equal(eng.cancelBeastPayment().ok,true);
+  assert.equal(currency.totalBeastTokens(),9);
+  eng.enterCurrent();
+  assert.equal(eng.confirmBeastPayment({ben:1,wuneng:1}).ok,false);
+  assert.equal(currency.totalBeastTokens(),9);
+  eng.enterCurrent();
+  const choice = plans.find(p=>p.cao && p.huo);
+  assert.equal(eng.confirmBeastPayment(choice).ok,true);
+  assert.equal(eng.confirmBeastPayment(choice).ok,false);
+  assert.deepEqual({...currency.tokens},{ben:2,cao:1,shui:2,huo:1,wuneng:1});
 });

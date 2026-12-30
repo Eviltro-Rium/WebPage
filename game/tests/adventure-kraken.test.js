@@ -24,7 +24,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js'
 ]);
 
 for (const relative of sources) {
@@ -32,7 +31,7 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge, Engine, CharacterRegistry } = context;
+const { AdventureRegistry, AdventureMonsterBridge, Engine, CharacterRegistry } = context;
 const getMonster = name => AdventureRegistry.getMonster(name) || AdventureRegistry.getBoss(name);
 const { applyStageMods } = AdventureMonsterBridge;
 
@@ -57,21 +56,6 @@ test('FrozenKraken base stats, boss pool from stage 3', () => {
   for (const stage of [3, 4]) {
     assert.ok(pool[stage].includes('FrozenKraken'), 'stage ' + stage);
   }
-});
-
-test('FrozenKraken loot: Zero 1-6; 11/12 dual-source potions', () => {
-  for (const roll of [1, 2, 3, 4]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenKraken', () => (roll - 1) / 12);
-    assert.deepEqual(Array.from(result.drops), ['ZeroTrophy']);
-  }
-  for (const roll of [7, 8, 9, 10]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenKraken', () => (roll - 1) / 12);
-    assert.equal(result.drops.length, 0);
-  }
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('ocean', 'FrozenKraken', null, 11).drops),
-    ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('ocean', 'FrozenKraken', null, 12).drops),
-    ['PurifyWaterTrophy']);
 });
 
 test('FrozenKraken attack hooks', () => {

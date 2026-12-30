@@ -165,7 +165,6 @@ test('save and load persist through localStorage with room diffs', () => {
   const shopRoom = map.get(1, 1);
   shopRoom.shopSlots = [null, null, null, null, null, null];
   const itemRoom = map.get(1, 0);
-  itemRoom.doorCost = ['ben', 'cao'];
   itemRoom.doorUnlocked = true;
 
   AdventureSave.save(eng);
@@ -174,7 +173,7 @@ test('save and load persist through localStorage with room diffs', () => {
   assert.equal(loaded.characterName, 'Leon');
   assert.equal(loaded.scene, 'forest');
   assert.equal(loaded.rooms['0,1'].monsterName, 'ForestPiranha');
-  assert.deepEqual(loaded.rooms['1,0'].doorCost, ['ben', 'cao']);
+  assert.equal(loaded.rooms['1,0'].doorCost, undefined);
   assert.equal(loaded.rooms['1,0'].doorUnlocked, true);
   assert.deepEqual(loaded.rooms['1,1'].shopSlots, [null, null, null, null, null, null]);
 
@@ -495,8 +494,7 @@ test('functional rooms expand exploration only after entry/payment succeeds',()=
   const eng=mapRun(ctx,[[0,code,1]]);eng.move(0,1);
   assert.equal(eng.canMoveTo(0,2),false);
   if(code!==4){const result=eng.enterCurrent();assert.equal(result.ok,false);assert.equal(eng.currentRoom().visited,false);assert.equal(eng.canMoveTo(0,2),false);}
-  eng.s.currency.gold=10;eng.s.currency.addTokens({ben:10,huo:10,shui:10,cao:10,wan:10});
-  if(code===3)eng.currentRoom().doorCost=['ben','ben'];
+  eng.s.currency.gold=10;eng.s.currency.addTokens({ben:2});
   eng.enterCurrent();assert.equal(eng.currentRoom().visited,true);eng.returnToMap();
   assert.equal(eng.canMoveTo(0,2),true);
  }
@@ -749,4 +747,46 @@ test('partially claimed room reward survives save without duplicating granted it
   restored.enterCurrent();
   assert.equal(restored.claimRoomReward(), false);
   assert.equal(restored.s.consumables.length, 1);
+});
+
+test('Boss 掉落导致白卡和兽元同时超限，读档后依次舍弃并保留离场选项', () => {
+  const ctx = createContext();
+  loadSources(ctx);
+  const P = ctx.AdventurePhase;
+  const eng = mapRun(ctx, [[0,2]]);
+  eng.move(0,1);
+  eng.s.combat = {enemy:{name:'CastleChameleon'},kind:'boss'};
+  eng.s.trophyWhiteCards = Array(16).fill('GuardTrophy');
+  eng.s.currency.addTokens({ben:8,cao:2});
+  eng.onCombatEnd('win');
+  assert.equal(eng.s.phase,P.TROPHY_DISCARD);
+  assert.equal(eng.discardTrophyWhiteCard(0).ok,true);
+  assert.equal(eng.s.phase,P.BEAST_DISCARD);
+  const saved = ctx.AdventureSave.serialize(eng);
+  const restored = new ctx.AdventureEngine();
+  restored.restoreFromSave(saved,ctx.AdventureMap.fromGrid(saved.mapLayout));
+  assert.equal(restored.s.pendingDiscard,1);
+  assert.equal(restored.discardBeastToken('cao'),true);
+  assert.equal(restored.s.currency.totalBeastTokens(),9);
+  assert.equal(restored.s.phase,P.COMBAT_SETTLE);
+  assert.equal(restored.s.pendingCombatReward.stage,'boss-exit');
+});
+
+test('旧选兽元存档恢复到地图，保留已有兽元与已付费房门', () => {
+  const ctx = createContext();
+  loadSources(ctx);
+  const eng = mapRun(ctx, [[0,3]]);
+  eng.s.currency.tokens.cao = 3;
+  eng.s.map.get(0,1).doorUnlocked = true;
+  const save = ctx.AdventureSave.serialize(eng);
+  save.phase = 'ADVENTURE_BEAST_CHOICE';
+  save.beastReward = {pickCount:2};
+  save.pendingCombatReward = {stage:'beast-pending'};
+  save.rooms['0,1'].doorCost = ['ben','huo'];
+  const restored = new ctx.AdventureEngine();
+  restored.restoreFromSave(save,ctx.AdventureMap.fromGrid(save.mapLayout));
+  assert.equal(restored.s.phase,ctx.AdventurePhase.MAP);
+  assert.equal(restored.s.pendingCombatReward,null);
+  assert.equal(restored.s.currency.totalBeastTokens(),3);
+  assert.equal(restored.s.map.get(0,1).doorUnlocked,true);
 });

@@ -229,13 +229,26 @@ test('monster white cards use canvas identity instead of a CSS black rim class',
   assert.equal(context.CardStyle.isNpcWhiteCard(player, { isNpc: true }), true);
 });
 
+test('紫色角兽徽章只占怪物白牌右下角，保留左上角牌值', () => {
+  for (const width of [40, 70, 104]) {
+    const height = Math.round(width * 1.45);
+    const npc = context.CardStyle.renderCard(number(4, 'WHITE', true), width, height, false, { isNpc: true });
+    const badge = npc.context.fillPaths.find(path => path.color === '#543383');
+    assert.ok(badge.points.every(([x, y]) => x > width / 2 && x < width && y > height * 2 / 3 && y < height));
+    assert.ok(npc.context.rects.some(({ x, y }) => x === 7 && y === 6));
+    assert.ok(npc.context.strokes.includes('#9263CE'));
+    const player = context.CardStyle.renderCard(number(4, 'WHITE', true), width, height, false);
+    assert.ok(!player.context.fills.includes('#543383'));
+  }
+});
+
 test('trophy source badges occupy the correct top corners at hand and thumbnail sizes', () => {
   const cases = [
     ['BurnTrophy', true, false, '怪物掉落'],
     ['DisarmTrophy', false, true, '铁匠锻造'],
     ['SmallPotionTrophy', true, true, '怪物掉落、铁匠锻造']
   ];
-  for (const width of [46, 70]) {
+  for (const width of [36, 46, 70, 104]) {
     for (const [trophyName, drop, forge, sourceLabel] of cases) {
       const card = item('WHITE', { trophyWhite: true, trophyName, chosenColor: 'GREEN' });
       const canvas = context.CardStyle.renderCard(card, width, Math.round(width * 1.45), false);
@@ -274,6 +287,7 @@ test('upgraded trophies render as black cards and retain their original trophy i
   const card = item('BLACK', {trophyWhite:true,trophyBlack:true,trophyName:'BurnTrophy'});
   assert.equal(context.CardStyle.isWhiteFace(card), false);
   const canvas = context.CardStyle.renderCard(card, 70, 100, false);
+  assert.ok(canvas.context.fills.includes('#0F766E'));
   assert.equal(canvas.context.fills.includes('rgba(0,0,0,0.62)'), false);
   assert.equal(canvas.context.fills.includes('rgba(255,255,255,0.16)'), false);
   assert.match(canvas.getAttribute('aria-label'), /黑色.*黑卡/);

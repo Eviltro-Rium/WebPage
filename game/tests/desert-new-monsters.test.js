@@ -24,7 +24,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js'
 ]);
 
 for (const relative of sources) {
@@ -32,16 +31,12 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge, Engine } = context;
+const { AdventureRegistry, AdventureMonsterBridge, Engine } = context;
 const getMonster = name => AdventureRegistry.getMonster(name);
 const { applyStageMods } = AdventureMonsterBridge;
 
 function numCard(value, color = 'RED') {
   return { value, isNumberCard: true, isItemCard: false, color, isBlack: false, isWhite: false };
-}
-
-function rollDrop(scene, name, roll) {
-  return AdventureLoot.rollMonsterDrop(scene, name, () => (roll - 1) / 12);
 }
 
 // ===== 沙漠蜥蜴 DesertLizard =====
@@ -53,24 +48,6 @@ test('DesertLizard base stats and pool', () => {
   assert.equal(m.icon, '../icons/npc_icons/desert_lizard.webp');
   assert.ok(!context.AdventureMonsterPool.desert['*'].includes('DesertLizard'));
   assert.ok(context.AdventureElitePool.desert[3].includes('DesertLizard'));
-});
-
-test('DesertLizard loot: 1-2 sandblind, 3-4 quicksand', () => {
-  for (const roll of [1, 2]) {
-    const r = rollDrop('desert', 'DesertLizard', roll);
-    assert.equal(r.drops.length, 1);
-    assert.equal(r.drops[0], 'SandblindTrophy');
-  }
-  for (const roll of [3, 4]) {
-    const r = rollDrop('desert', 'DesertLizard', roll);
-    assert.equal(r.drops.length, 1);
-    assert.equal(r.drops[0], 'QuicksandTrophy');
-  }
-  for (const roll of [5, 6, 10]) {
-    assert.equal(rollDrop('desert', 'DesertLizard', roll).drops.length, 0);
-  }
-  assert.deepEqual(Array.from(rollDrop('desert', 'DesertLizard', 11).drops), ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(rollDrop('desert', 'DesertLizard', 12).drops), ['PurifyWaterTrophy']);
 });
 
 test('DesertLizard attack hooks', () => {
@@ -139,17 +116,6 @@ test('DesertSandworm base stats', () => {
   assert.equal(m.hp, 20);
 });
 
-test('DesertSandworm loot: 1-2 sandblind, 3-4 parasite', () => {
-  for (const roll of [1, 2]) {
-    const r = rollDrop('desert', 'DesertSandworm', roll);
-    assert.equal(r.drops[0], 'SandblindTrophy');
-  }
-  for (const roll of [3, 4]) {
-    const r = rollDrop('desert', 'DesertSandworm', roll);
-    assert.equal(r.drops[0], 'ParasiteTrophy');
-  }
-});
-
 test('DesertSandworm attack hooks', () => {
   const m = getMonster('DesertSandworm');
   for (const v of [1, 2]) {
@@ -195,17 +161,6 @@ test('DesertScarab base stats', () => {
   assert.ok(m);
   assert.equal(m.kind, '日轮圣甲');
   assert.equal(m.hp, 18);
-});
-
-test('DesertScarab loot: 1-2 crit, 3-4 fly', () => {
-  for (const roll of [1, 2]) {
-    const r = rollDrop('desert', 'DesertScarab', roll);
-    assert.equal(r.drops[0], 'CritTrophy');
-  }
-  for (const roll of [3, 4]) {
-    const r = rollDrop('desert', 'DesertScarab', roll);
-    assert.equal(r.drops[0], 'FlyTrophy');
-  }
 });
 
 test('DesertScarab attack color buff', () => {
@@ -270,15 +225,6 @@ test('DesertScorpion base stats', () => {
   assert.ok(m);
   assert.equal(m.kind, '赤砂蝎');
   assert.equal(m.hp, 15);
-});
-
-test('DesertScorpion loot: 1-3 poison, 4 thorns', () => {
-  for (const roll of [1, 2, 3]) {
-    const r = rollDrop('desert', 'DesertScorpion', roll);
-    assert.equal(r.drops[0], 'PoisonTrophy');
-  }
-  const r4 = rollDrop('desert', 'DesertScorpion', 4);
-  assert.equal(r4.drops[0], 'ThornsTrophy');
 });
 
 test('DesertScorpion attack hooks', () => {
@@ -356,13 +302,6 @@ test('DesertViper base stats', () => {
   assert.equal(m.minStage, undefined);
 });
 
-test('DesertViper loot: 1-4 poison', () => {
-  for (const roll of [1, 2, 3, 4]) {
-    const r = rollDrop('desert', 'DesertViper', roll);
-    assert.equal(r.drops[0], 'PoisonTrophy');
-  }
-});
-
 test('DesertViper attack hooks', () => {
   const m = getMonster('DesertViper');
   for (const v of [1, 2]) {
@@ -410,17 +349,6 @@ test('DesertVulture base stats', () => {
   assert.ok(m);
   assert.equal(m.kind, '腐风鹫');
   assert.equal(m.hp, 20);
-});
-
-test('DesertVulture loot: 1-2 fly, 3-4 sandblind', () => {
-  for (const roll of [1, 2]) {
-    const r = rollDrop('desert', 'DesertVulture', roll);
-    assert.equal(r.drops[0], 'FlyTrophy');
-  }
-  for (const roll of [3, 4]) {
-    const r = rollDrop('desert', 'DesertVulture', roll);
-    assert.equal(r.drops[0], 'SandblindTrophy');
-  }
 });
 
 test('DesertVulture attack: YELLOW→2 sandblind, else fly', () => {
@@ -533,23 +461,6 @@ test('DesertAntlion attacks and cumulative stages leave pass cards inert', () =>
       if (mod.defendCounter) assert.equal(mod.defendCounter(numCard(value)),0);
     }
   }
-});
-
-test('DesertAntlion D12 loot covers all faces and names the new drops', () => {
-  for(let roll=1;roll<=12;roll++) {
-    const result=rollDrop('desert','DesertAntlion',roll);
-    const expected = roll<=2 ? ['QuicksandTrophy']
-      : roll<=4 ? ['ThornsTrophy']
-      : roll===11 ? ['SmallPotionTrophy']
-      : roll===12 ? ['PurifyWaterTrophy']
-      : [];
-    assert.deepEqual(Array.from(result.drops), expected);
-  }
-  const result=rollDrop('desert','DesertAntlion',1);
-  assert.match(result.summary,/1-2.*流沙/);
-  assert.match(result.summary,/3-4.*荆棘/);
-  assert.equal(/11.*小药剂/.test(result.summary), false);
-  assert.equal(/12.*净化之水/.test(result.summary), false);
 });
 
 function stagedEngine(t, name, stage=2) {

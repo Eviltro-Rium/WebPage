@@ -2255,23 +2255,23 @@ test('a won Boss drop is distributed to the hand, collection and restored map sa
   const map=new context.AdventureMap([[0,2]]),adv=new AdventureEngine();
   adv.start(map,'Ryan',{scene:'desert',stage:1});adv.move(0,1);
   const baseTotal=adv.s.playerPile.deck.length+adv.s.playerPile.hand.length+adv.s.playerPile.discard.length;
-  adv.s.combat={enemy:'ForestPanda',kind:'boss'};
+  adv.s.combat={enemy:'CastleChameleon',kind:'boss'};
   const engine=new AdventureBattleEngine();engine._adventureEngine=adv;
-  engine.startAdventure({player:'Ryan',opponent:'ForestPanda',scene:'desert',stage:1,
+  engine.startAdventure({player:'Ryan',opponent:'CastleChameleon',scene:'desert',stage:1,
     playerState:adv.s.player,playerPile:adv.s.playerPile});
   engine.later=()=>{};runtime.setRandomSource(()=>0);
   const hand=engine.h.player.length;engine.s.ai.hp=0;engine.s.ai.alive=false;engine.check();
   assert.equal(engine.h.player.length,hand+3);
   const result=engine.finishAdventureBattle();
   adv.applyBattleResult(result);adv.applyBattleResult(result);
-  assert.equal(adv.s.trophyWhiteCards.filter(name=>name==='LushTrophy').length,3);
-  assert.equal(adv.s.playerPile.hand.filter(c=>c.trophyName==='LushTrophy').length,3);
+  assert.equal(adv.s.trophyWhiteCards.filter(name=>name==='PoisonTrophy').length,3);
+  assert.equal(adv.s.playerPile.hand.filter(c=>c.trophyName==='PoisonTrophy').length,3);
   assert.equal(adv.s.playerPile.deck.length+adv.s.playerPile.hand.length+adv.s.playerPile.discard.length,baseTotal+3);
   adv.onCombatEnd('win');
   const save=context.AdventureSave.serialize(adv),restored=new AdventureEngine();
   restored.restoreFromSave(save,context.AdventureMap.fromGrid(save.mapLayout));
-  assert.equal(restored.s.playerPile.hand.filter(c=>c.trophyName==='LushTrophy').length,3);
-  assert.equal(restored.s.trophyWhiteCards.filter(name=>name==='LushTrophy').length,3);
+  assert.equal(restored.s.playerPile.hand.filter(c=>c.trophyName==='PoisonTrophy').length,3);
+  assert.equal(restored.s.trophyWhiteCards.filter(name=>name==='PoisonTrophy').length,3);
 });
 
 test('GarbageRecycle opens attack mod even when confirmed damage is zero', () => {

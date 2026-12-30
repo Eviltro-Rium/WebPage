@@ -16,7 +16,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js',
   'adventure/js/content/stage_guide.js'
 ]);
 for (const relative of sources) {
@@ -24,7 +23,7 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge, Engine } = context;
+const { AdventureRegistry, AdventureMonsterBridge, Engine } = context;
 const { applyStageMods, getAdventureNpcSkillDesc: describe } = AdventureMonsterBridge;
 const getBoss = name => AdventureRegistry.getBoss(name);
 
@@ -80,21 +79,6 @@ test('Anubis only appears from Stage 3 in desert boss picks', () => {
     eng.s = { scene, stage: 3 };
     for (let i = 0; i < 30; i++) assert.notEqual(eng._pickBossName({}), 'Anubis');
   }
-});
-
-test('Anubis loot: Zero 1-6; 11/12 dual-source potions', () => {
-  for (const roll of [1, 2, 3, 4, 5, 6]) {
-    const r = AdventureLoot.rollMonsterDrop('desert', 'Anubis', () => (roll - 1) / 12);
-    assert.deepEqual(Array.from(r.drops), ['ZeroTrophy']);
-  }
-  for (const roll of [7, 8, 9, 10]) {
-    const r = AdventureLoot.rollMonsterDrop('desert', 'Anubis', () => (roll - 1) / 12);
-    assert.deepEqual(Array.from(r.drops), []);
-  }
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'Anubis', null, 11).drops),
-    ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'Anubis', null, 12).drops),
-    ['PurifyWaterTrophy']);
 });
 
 test('Anubis attack hooks follow card value and color', () => {

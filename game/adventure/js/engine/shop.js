@@ -436,7 +436,7 @@
       return { kind: 'beast', beastType };
     },
     _rollAccessoryDrop(exclude) {
-      const accessories = window.AdventureRegistry.itemsByKind('accessory');
+      const accessories = window.AdventureRegistry.itemsByKind('accessory').filter(item => !item.unavailable);
       if (!accessories.length) return null;
       const excluded = excludeSet(exclude);
       const owned = this.s.accessories || [];

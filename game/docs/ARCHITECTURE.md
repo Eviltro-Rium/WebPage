@@ -226,7 +226,7 @@ close()
 | `adventure/js/engine/adventure_engine.js` | 地图位置、房间、货币、库存、奖励、商店、铁匠铺、场景历史和跨房间玩家状态 |
 | `adventure/js/engine/glitch.js` | 故障房的一次性 D12 事件和检查点；离开/刷新不会重复投掷 |
 | `adventure/js/engine/sacrifice.js` | 献祭房：同步扣除生命并发放道具或升级战利白卡 |
-| `adventure/js/engine/loot.js` | 按场景和怪物集中管理 D12 战利白卡掉落规则；不参与商店或普通奖励池 |
+| `adventure/js/engine/loot.js` | 按场景和怪物集中管理 D12 兽元和战利白卡掉落规则；不参与商店或普通奖励池 |
 | `adventure/js/engine/rewards.js` / `shop.js` / `inventory.js` | 奖励池、商店与背包/道具槽 |
 | `adventure/js/items/item_defs.js` | 一次性道具、战利白卡、配饰定义 |
 | `adventure/js/items/combat_effects.js` | 战斗内道具效果注册表；新道具按 `combatUse` 注册，不扩引擎 switch |
@@ -264,13 +264,10 @@ close()
 - 故障房每房只投一次 D12，检查点随房间保存；献祭房在保存/播放动画前同步提交扣血，避免刷新重刷。
 - 精英房是 1v1 精英怪，奖励同普通房，但战利品骰投 2 次；Boss 投 3 次，普通怪投 1 次。
 
-### 6.2 战利白卡掉落
+### 6.2 战利品骰
 
-`AdventureLoot` 只负责“场景 + 怪物 + D12 → 战利白卡”的映射，调用方决定何时投骰和如何持久化：
-
-- 普通怪最多 4/12 中签，Boss 最多 6/12；判定使用包含等号的 `roll <= threshold`。
-- 多个 `outcomes` 按阈值从小到大匹配，区间不重叠。
-- 精英怪第 10 面额外掉落 `DrawTwoTrophy`；所有表的 11/12 仍为通用 `SmallPotionTrophy` / `PurifyWaterTrophy`。
+- `AdventureLoot.getDropRule()` 按被击败者所属的场景池和级别查表。`COMMON` 定义投骰次数和通用面，覆盖 `SCENE_RULES` 中重叠的专属面，缺省面无奖励。详见 [掉落规则](adventure_guide/loot.md)。
+- 战斗快照内的 `lootTokenBalance` 累积兽元余额，结算时写回地图，避免改骰或重复应用战果时重复加算。
 - 仅铁匠可获得的战利白卡（俄盘、缴械、暴乱等）不出现在普通/Boss 掉落表。
 - 掉落显示与实际发牌必须查同一张表；`trophyRolls`、`trophyDropHandled` 和录像随机带保证刷新恢复时不重复发牌。
 

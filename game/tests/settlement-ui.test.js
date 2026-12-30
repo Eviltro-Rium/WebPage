@@ -24,7 +24,7 @@ function setup() {
   const html = fs.readFileSync(path.join(__dirname, 'fixtures/settlement-preview.html'), 'utf8');
   const dom = new JSDOM(html, { runScripts: 'outside-only' });
   const w = dom.window;
-  for (const file of ['js/ui/render/runtime.js', 'adventure/js/content/currency.js', 'adventure/js/battle/adventure_battle_controller.js']) {
+  for (const file of ['js/ui/render/runtime.js', 'adventure/js/content/currency.js', 'adventure/js/content/registry.js', 'adventure/js/monsters/castle.js', 'adventure/js/monsters/ocean.js', 'adventure/js/battle/adventure_battle_controller.js']) {
     w.eval(fs.readFileSync(path.join(root, file), 'utf8'));
   }
   w.eval(w.document.getElementById('fixture-state').textContent);
@@ -97,16 +97,19 @@ test('loot sheet shows numeric conditions with card faces and becomes the reward
     };
     for(const file of ['adventure/js/engine/loot.js','js/ui/feedback.js','js/ui/events.js']) w.eval(fs.readFileSync(path.join(root,file),'utf8'));
     const ui=new w.GameUI();
-    const evt={monsterName:'FrozenMammoth',roll:4,drops:['GuardTrophy'],rollIndex:2,rollCount:3};
+    const evt={monsterName:'CastleChameleon',roll:5,drops:['GuardTrophy'],rollIndex:2,rollCount:3};
     const overlay=ui._showTrophySettlement(evt);
-    assert.deepEqual([...overlay.querySelectorAll('.trophy-settle-condition')].map(el=>el.textContent),['1–3：','4–5：','6：','7–10：','11：','12：']);
+    assert.deepEqual([...overlay.querySelectorAll('.trophy-settle-condition')].map(el=>el.textContent),['1–4：','5–6：','7–8：','9：','10：','11：','12：']);
     assert.equal(overlay.querySelectorAll('canvas').length,5);
     assert.equal(overlay.querySelectorAll('.trophy-loot-caption').length,0);
     assert.equal(overlay.querySelectorAll('.is-hit').length,0);
     assert.equal(ui._showTrophySettlement(evt,true),overlay);
     assert.match(overlay.querySelector('.trophy-settle-status').textContent,/第 2 \/ 3 次 · 获得白卡/);
-    assert.equal(overlay.querySelector('.trophy-settle-die strong').textContent,'4');
+    assert.equal(overlay.querySelector('.trophy-settle-die strong').textContent,'5');
     assert.equal(overlay.querySelector('.is-hit canvas').dataset.trophy,'GuardTrophy');
+    ui._showTrophySettlement({monsterName:'CastleBear',roll:5,tokens:{ben:1,cao:1},drops:[]},true);
+    assert.match(overlay.querySelector('.trophy-settle-status').textContent,/获得兽元/);
+    assert.deepEqual([...overlay.querySelectorAll('.is-hit .trophy-settle-token')].map(el=>el.textContent),['本兽元×1','草兽元×1']);
     engine.s.phase=w.AdventurePhase.COMBAT_SETTLE;
     engine.s.pendingCombatReward={stage:'basic',basic:{kind:'gold',gold:3}};
     w.AdventureBattleController.resumeSettlement(engine);
@@ -136,7 +139,7 @@ test('every monster table matches all actual rolls, including universal 11 and 1
   } finally {dom.window.close();}
 });
 
-test('loot playback waits for an explicit click after every hit and miss before the next roll or victory', async () => {
+test('loot playback waits for an explicit click after every card and token drop before the next roll or victory', async () => {
   const {dom,w,document}=setup();
   try {
     document.getElementById('adv-settle-overlay').remove();
@@ -162,7 +165,8 @@ test('loot playback waits for an explicit click after every hit and miss before 
     ui.showError=error=>assert.fail(error);
     const events=[];
     for(const [index,face,drops] of [[1,11,['SmallPotionTrophy']],[2,9,[]],[3,12,['PurifyWaterTrophy']]]) {
-      const props={monsterName:'FrozenMammoth',rollIndex:index,rollCount:3,drops};
+      const props={...w.AdventureLoot.rollMonsterDrop('ocean','FrozenMammoth',null,face),rollIndex:index,rollCount:3};
+      assert.deepEqual([...props.drops],drops);
       events.push({id:index*2,type:'diceRoll',purpose:'trophyDrop',value:face,...props});
       events.push({id:index*2+1,type:'trophyDrop',roll:face,...props});
     }
@@ -182,9 +186,10 @@ test('loot playback waits for an explicit click after every hit and miss before 
     firstButton.click();firstButton.click();await flush();
     assert.deepEqual(confirmed,[[2,3]],'checkpoint records only the confirmed roll and its drop');
     assert.deepEqual(sequence,['die:11','gain:SmallPotionTrophy','die:9']);
-    assert.match(document.querySelector('.trophy-settle-status').textContent,/无掉落/);
+    assert.match(document.querySelector('.trophy-settle-status').textContent,/获得兽元/);
+    assert.equal(document.querySelectorAll('.is-hit .trophy-settle-token').length,2);
     await flush();
-    assert.equal(sequence.length,3,'a miss also blocks the next roll');
+    assert.equal(sequence.length,3,'a token drop also blocks the next roll');
     document.querySelector('.trophy-settle-confirm').click();await flush();
     assert.deepEqual(sequence,['die:11','gain:SmallPotionTrophy','die:9','die:12','gain:PurifyWaterTrophy']);
     assert.equal(document.querySelector('.is-hit canvas').dataset.trophy,'PurifyWaterTrophy');
@@ -223,16 +228,19 @@ test('challenge loot closes and clears its die before subsequent battle feedback
         resumed=true;
       };
       ui.showError=error=>assert.fail(error);
-      const props={monsterName:'FrozenOceanOctopus',battleContinues:true,drops};
+      const face=drops.length?11:6;
+      const props={...w.AdventureLoot.rollMonsterDrop('castle','CastleFirefly',null,face),battleContinues:true};
+      assert.deepEqual([...props.drops],drops);
       const playback=ui._playEvents([
-        {id:1,type:'diceRoll',purpose:'trophyDrop',value:drops.length?11:9,...props},
-        {id:2,type:'trophyDrop',roll:drops.length?11:9,...props},
+        {id:1,type:'diceRoll',purpose:'trophyDrop',value:face,...props},
+        {id:2,type:'trophyDrop',roll:face,...props},
         {id:3,type:'desc',desc:'通用行动提示'},
         {id:4,type:'float',desc:'继续战斗'}
       ],true);
       await new Promise(resolve=>setImmediate(resolve));
       assert.equal(resumed,false);
       assert.match(document.querySelector('h2').textContent,/击败敌人/);
+      if(face===6) assert.match(document.querySelector('.is-hit').textContent,/无掉落/);
       document.querySelector('.trophy-settle-confirm').click();await playback;
       assert.equal(resumed,true);assert.equal(ui.state.phase,'AI_TURN');
     } finally {dom.window.close();}
@@ -264,11 +272,9 @@ test('settlement rewards and inventory share a single card across all reward sta
   try {
     const P = w.AdventurePhase;
     const cases = [
-      [P.BEAST_CHOICE, null],
       [P.COMBAT_SETTLE, { stage: 'basic', basic: { kind: 'gold', gold: 3 } }],
       [P.COMBAT_SETTLE, { stage: 'bonus', bonus: { kind: 'gold', gold: 2 } }],
       [P.COMBAT_SETTLE, { stage: 'boss-exit', roomType: 'boss' }],
-      [P.COMBAT_SETTLE, { stage: 'beast', beast: { auto: true, offered: ['wuneng'] } }],
       [P.BEAST_DISCARD, null],
       [P.ITEM_DISCARD, null]
     ];
@@ -285,14 +291,10 @@ test('settlement rewards and inventory share a single card across all reward sta
   } finally { dom.window.close(); }
 });
 
-test('beast selection rerenders one card and keeps claim enabled only at the pick limit', () => {
+test('basic reward can be claimed directly without a token picker', () => {
   const { dom, document } = setup();
   try {
-    assert.equal(document.getElementById('adv-settle-claim').disabled, true);
-    document.querySelector('[data-beast-slot="1"]').click();
-    document.querySelector('[data-beast-slot="3"]').click();
-    assertSingleCard(document);
-    assert.equal(document.querySelectorAll('.adv-beast-cell.selected').length, 2);
+    assert.equal(document.querySelector('[data-beast-slot]'), null);
     assert.equal(document.getElementById('adv-settle-claim').disabled, false);
     document.getElementById('adv-settle-claim').click();
     assert.equal(document.getElementById('preview-result').textContent, '领取完成');
@@ -372,30 +374,6 @@ test('adv-settle-next selects the next stage map instead of returning to the cur
   } finally { dom.window.close(); }
 });
 
-test('repeated beast clicks retain live icons and do not multiply listeners', () => {
- const {dom,w,document,engine}=setup();
- try {
-  const overlay=document.getElementById('adv-settle-overlay');
-  const images=[...overlay.querySelectorAll('.adv-beast-cell img, .adv-settle-sidebar img')];
-  const buttons=[...overlay.querySelectorAll('[data-beast-slot]')];
-  const observer=new w.MutationObserver(()=>{});observer.observe(overlay,{subtree:true,childList:true,attributes:true,attributeFilter:['src']});
-  let toggles=0;const original=engine.toggleBeastSlot;
-  engine.toggleBeastSlot=function(index){toggles++;original.call(this,index);};
-  for(let i=0;i<40;i++)buttons[i%4].click();
-  assert.equal(toggles,40,'one click invokes exactly one selection');
-  assert.deepEqual([...overlay.querySelectorAll('.adv-beast-cell img, .adv-settle-sidebar img')],images);
-  assert.deepEqual([...overlay.querySelectorAll('[data-beast-slot]')],buttons);
-  for(const record of observer.takeRecords()) {
-   if(record.type==='attributes')assert.ok(!images.includes(record.target),'src must not be assigned again');
-   for(const removed of record.removedNodes)for(const image of images) {
-    assert.ok(removed!==image&&!(removed.contains&&removed.contains(image)),'existing icon stays connected during the whole update');
-   }
-  }
-  observer.disconnect();
- } finally {dom.window.close();}
-});
-
-
 test('map return heal events flash LifeCore and the HP bar with separate floating labels', () => {
  const dom=new JSDOM('<div id="map"><div class="adv-hp-bar"></div><div class="adv-acc-col-slot" data-accessory-name="LifeCore"></div></div>',{runScripts:'outside-only'});
  const w=dom.window,tasks=[],listeners={};
@@ -457,7 +435,7 @@ test('restored victory waits for pending or finish-generated loot before saving 
    w.Bridge={};
    w.AdventureBattleSession={save:active=>{if(active.events.length)order.push('checkpoint-loot');},clear:()=>{}};
    w.AdventureSave={save:()=>{},isSafePhase:()=>true};
-   adventure.s.beastReward=null;adventure.s.pendingCombatReward={stage:'boss-exit',roomType:'boss',applied:true};
+   adventure.s.pendingCombatReward={stage:'boss-exit',roomType:'boss',applied:true};
    adventure.applyBattleResult=()=>order.push('save-rewards');
    adventure.onCombatEnd=()=>{order.push('end');adventure.s.phase=w.AdventurePhase.COMBAT_SETTLE;};
    const loot=[{id:1,type:'diceRoll',purpose:'trophyDrop',value:1},{id:2,type:'trophyDrop',drops:['GuardTrophy']}];

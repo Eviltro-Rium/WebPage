@@ -24,7 +24,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js'
 ]);
 
 for (const relative of sources) {
@@ -32,7 +31,7 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge } = context;
+const { AdventureRegistry, AdventureMonsterBridge } = context;
 const getMonster = name => AdventureRegistry.getMonster(name);
 const { applyStageMods } = AdventureMonsterBridge;
 
@@ -52,27 +51,6 @@ test('FrozenOceanTubeWorm base stats and pool', () => {
   assert.ok(context.AdventureElitePool.ocean[3].includes('FrozenOceanTubeWorm'));
   assert.ok(context.AdventureElitePool.ocean[4].includes('FrozenOceanTubeWorm'));
   assert.ok(!pool['*'].includes('FrozenOceanTubeWorm'));
-});
-
-test('FrozenOceanTubeWorm loot: 1-2 BurnTrophy, 3-4 DivingTrophy', () => {
-  for (const roll of [1, 2]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOceanTubeWorm', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'BurnTrophy');
-  }
-  for (const roll of [3, 4]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOceanTubeWorm', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'DivingTrophy');
-  }
-  for (const roll of [5, 6, 7, 8, 9, 10]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOceanTubeWorm', () => (roll - 1) / 12);
-    assert.equal(result.drops.length, 0);
-  }
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('ocean', 'FrozenOceanTubeWorm', null, 11).drops), ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('ocean', 'FrozenOceanTubeWorm', null, 12).drops), ['PurifyWaterTrophy']);
 });
 
 test('FrozenOceanTubeWorm attack 1/2: damage + burn', () => {

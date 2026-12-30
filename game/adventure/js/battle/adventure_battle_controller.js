@@ -314,11 +314,7 @@
         if (eng.s.phase === window.AdventurePhase.MAP) leave();
         else renderSettlement(overlay, eng, leave);
       };
-      if (button.hasAttribute('data-beast-slot')) {
-        eng.toggleBeastSlot(Number(button.getAttribute('data-beast-slot')));
-        saveAdventureProgress(eng);
-        renderSettlement(overlay, eng, leave);
-      } else if (button.hasAttribute('data-beast-discard')) {
+      if (button.hasAttribute('data-beast-discard')) {
         eng.discardBeastToken(button.getAttribute('data-beast-discard'));
         refresh();
       } else if (button.hasAttribute('data-trophy-discard')) {
@@ -396,20 +392,6 @@
         goToGameHome();
       }
     });
-  }
-
-  function beastAutoRewardHtml(beast, AC) {
-    if (!beast || !beast.offered) return '';
-    const rows = [];
-    for (const key in beast.offered) {
-      if (!beast.offered[key]) continue;
-      const label = AC.BEAST_LABEL[key] || key;
-      const icon = AC.BEAST_ICON[key]
-        ? '<img src="' + AC.BEAST_ICON[key] + '" class="adv-settle-icon" alt="' + label + '">'
-        : '';
-      rows.push('<div class="adv-settle-row">' + icon + label + ' ×' + beast.offered[key] + '</div>');
-    }
-    return rows.join('');
   }
 
   function merchantPrice(basic, def) {
@@ -596,7 +578,7 @@
           '</div>';
       } else if (snap.phase === Phase.COMBAT_SETTLE && pending && pending.stage === 'boss-exit') {
         html += '<div class="adv-settle-section-title">Boss已战胜</div>';
-        html += '<div class="adv-settle-row">已按Boss掉落规则独立投掷3次战利品骰，所得白卡已加入手牌。' + (snap.stage >= 4 ? '唤醒堕落 Ryan，完成最后的战斗。' : '选择返回地图，或进入下一层。') + '</div>';
+        html += '<div class="adv-settle-row">战利品骰已结算，获得的兽元和白卡已收取。' + (snap.stage >= 4 ? '唤醒堕落 Ryan，完成最后的战斗。' : '选择返回地图，或进入下一层。') + '</div>';
         html += '</div>';
         html += '<div class="adv-settle-actions">' +
           '<button id="adv-settle-map">返回地图</button>' +
@@ -609,29 +591,6 @@
         html += '<div class="adv-settle-actions">' +
           '<button id="adv-settle-claim">领取</button>' +
           '</div>';
-      } else if (snap.phase === Phase.BEAST_CHOICE && snap.beastReward) {
-        const br = snap.beastReward;
-        const selection = br.selection || [];
-        const pickCount = br.pickCount || 2;
-        const slots = br.slots || [];
-        const atPickLimit = selection.length >= pickCount;
-        html += '<div class="adv-beast-panel-title">兽元结算（选' + pickCount + '个）</div>';
-        html += '<div class="adv-beast-grid">';
-        slots.forEach(slot => {
-          const isSelected = !!slot.selected;
-          const isMaxed = atPickLimit && !isSelected;
-          html += '<button class="adv-beast-cell' + (isSelected ? ' selected' : '') + (isMaxed ? ' maxed' : '') + '" data-beast-slot="' + slot.index + '" title="' + AC.BEAST_LABEL[slot.type] + '">' +
-            '<img src="' + AC.BEAST_ICON[slot.type] + '" class="adv-beast-cell-icon" alt="' + AC.BEAST_LABEL[slot.type] + '">' +
-            '<span class="adv-beast-cell-label">' + AC.BEAST_LABEL[slot.type] + '</span>' +
-          '</button>';
-        });
-        html += '</div>';
-        const selText = selection.length
-          ? selection.map(k => '<img src="' + AC.BEAST_ICON[k] + '" class="adv-beast-sel-icon" alt="' + AC.BEAST_LABEL[k] + '">').join(' ')
-          : '（未选）';
-        html += '<div class="adv-beast-selection">已选：' + selText + ' (' + selection.length + '/' + pickCount + ')</div>';
-        html += '</div>';
-        html += '<button id="adv-settle-claim"' + (selection.length >= pickCount ? '' : ' disabled') + '>领取并返回</button>';
       } else if (snap.phase === Phase.BEAST_DISCARD) {
         const t = snap.currency.tokens;
         const types = (AC.ALL_BEAST_TYPES || []).filter(k => t[k] > 0);
@@ -664,11 +623,6 @@
             '<button class="adv-beast-pick adv-trophy-pack-discard" data-trophy-discard="' + card.index + '">丢弃</button></div>';
         });
         html += '</div></div>';
-      } else if (snap.phase === Phase.COMBAT_SETTLE && pending && pending.stage === 'beast' && pending.beast && pending.beast.auto) {
-        html += '<div class="adv-settle-section-title">兽元结算</div>';
-        html += beastAutoRewardHtml(pending.beast, AC);
-        html += '</div>';
-        html += '<button id="adv-settle-claim">领取并返回</button>';
       } else {
         html += '</div>';
         html += '<button id="adv-settle-claim">领取并返回</button>';
@@ -711,7 +665,7 @@
   function resumeSettlement(eng, callback) {
     if (!eng || !eng.s) return false;
     const Phase = window.AdventurePhase || {};
-    const resumable = [Phase.COMBAT_SETTLE, Phase.BEAST_CHOICE, Phase.BEAST_DISCARD, Phase.ITEM_DISCARD, Phase.TROPHY_DISCARD];
+    const resumable = [Phase.COMBAT_SETTLE, Phase.BEAST_DISCARD, Phase.ITEM_DISCARD, Phase.TROPHY_DISCARD];
     const adventureWon = eng.s.phase === Phase.CLEAR && eng.s.stage >= 4;
     if (!adventureWon && resumable.indexOf(eng.s.phase) < 0) return false;
     if (adventureWon) clearCombatSession();

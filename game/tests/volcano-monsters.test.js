@@ -81,26 +81,13 @@ test('volcano attacks defer status gains and Boar reads the actual target burn',
   a.commitAttackStatuses('afterDamage');assert.equal(a.s[who][status],value);
  }
 });
-test('all twelve loot faces match volcano.md and map names normalize correctly',()=>{
- const tables=[
-  ['BurnTrophy','BurnTrophy','BurnTrophy','ScorchTrophy'],
-  ['MagmaVeinTrophy','MagmaVeinTrophy','GuardTrophy','GuardTrophy'],
-  ['BurnTrophy','BurnTrophy','BurnTrophy','BurnTrophy'],
-  ['BurnTrophy','BurnTrophy','BurnTrophy','PiercingTrophy']
- ];
- const expectFace=(table,face)=>{
-  if(face<=table.length) return [table[face-1]];
-  if(face===11) return ['SmallPotionTrophy'];
-  if(face===12) return ['PurifyWaterTrophy'];
-  return [];
- };
- names.forEach((name,i)=>{for(let face=1;face<=12;face++){
-  const loot=w.AdventureLoot.rollMonsterDrop('火山',name,null,face);
+test('火山场景中文名对应通用掉落表',()=>{
+ for (const name of names) {
+  const loot=w.AdventureLoot.rollMonsterDrop('火山',name,null,10);
   assert.equal(loot.scene,'volcano');
-  assert.deepEqual(Array.from(loot.drops),expectFace(tables[i],face));
- }});
- assert.match(w.AdventureLoot.describeMonsterDrop('VolcanoCrab'),/熔脉/);
- assert.equal(w.AdventureLoot.describeMonsterDrop('VolcanoCrab').includes('MagmaVeinTrophy'),false);
+  assert.equal(loot.tokens.wuneng,1);
+ }
+ assert.match(w.AdventureLoot.describeMonsterDrop('VolcanoCrab'),/万能兽元/);
 });
 test('Sulfur Weasel deals 3 with either low card and only bypasses defense while hardened from Stage 3',()=>{
  const base=w.AdventureRegistry.getMonster('VolcanoSulfurWeasel');
@@ -134,20 +121,10 @@ test('volcano bosses register with pools, loot, icons and stage gates',()=>{
   assert.equal(s3.attackDamage(C(4)),base.attackDamage(C(4))+(name==='VolcanoCinderPhoenix'?0:1));
   assert.equal(s3.attackDamage(C(0)),base.attackDamage(C(0))+(name==='VolcanoMagmaRhino'?1:0));
  });
- const faces={
-  VolcanoFlameLion:['BurnTrophy','BurnTrophy','BurnTrophy','BurnTrophy','ScorchTrophy','ScorchTrophy'],
-  VolcanoMagmaRhino:['MagmaVeinTrophy','MagmaVeinTrophy','MagmaVeinTrophy','PiercingTrophy','PiercingTrophy','GuardTrophy'],
-  VolcanoCinderPhoenix:['FlyTrophy','FlyTrophy','FlyTrophy','ScorchTrophy','ScorchTrophy','BurnTrophy']
- };
- bosses.forEach(name=>{for(let face=1;face<=12;face++){
-  const loot=w.AdventureLoot.rollMonsterDrop('volcano',name,null,face);
-  const table=faces[name];
-  let expected=[];
-  if(face<=table.length) expected=[table[face-1]];
-  else if(face===11) expected=['SmallPotionTrophy'];
-  else if(face===12) expected=['PurifyWaterTrophy'];
-  assert.deepEqual(Array.from(loot.drops),expected);
- }});
+ bosses.forEach(name=>{
+  assert.equal(w.AdventureLoot.getDropRule(name).rank,'boss');
+  assert.deepEqual(Array.from(w.AdventureLoot.rollMonsterDrop('volcano',name,null,10).drops),['DrawTwoTrophy']);
+ });
 });
 test('volcano boss attack and defend hooks follow volcano.md',()=>{
  const lion=w.AdventureRegistry.getBoss('VolcanoFlameLion');

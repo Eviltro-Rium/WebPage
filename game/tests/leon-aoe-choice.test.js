@@ -74,6 +74,7 @@ test('defeating both opponents after selection can pause for loot dice without s
   assert.equal(e.s.phase,'DICE_CHOICE');assert.equal(e.s.pendingLeonZeroDiscard,null);
   for(let i=0;i<2;i++){assert.ok(e.s.pendingDiceControl);e.dispatch('chooseDiceControl',{use:false});}
   assert.equal(e.s.phase,'GAME_OVER');assert.equal(e.s.trophyRolls.length,2);assert.equal(e.s.pendingLeonZeroDiscard,null);
-  assert.equal(e.s.player.hp,66);assert.equal(e.h.player.filter(c=>c.trophyWhite).length,2);
+  assert.equal(e.s.player.hp,66);assert.equal(e.h.player.filter(c=>c.trophyWhite).length,0);
+  assert.equal(e.s.lootTokenBalance.huo,2,'each enemy contributes one fire token on face 1');
  }finally{ctx.FurryGame.CombatRuntime.resetRandomSource();}
 });

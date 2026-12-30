@@ -75,26 +75,6 @@ test('FrozenOceanShark is elite only (not normal pool)', () => {
   assert.equal(context.AdventureLoot.isEliteMonster('FrozenOceanShark'), true);
 });
 
-test('FrozenOceanOctopus loot: 1-2 diving, 3-4 ice seal', () => {
-  for (const roll of [1, 2]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOceanOctopus', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'DivingTrophy');
-  }
-  for (const roll of [3, 4]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOceanOctopus', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'IceSealTrophy');
-  }
-  for (const roll of [5, 6, 7, 8, 9, 10]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOceanOctopus', () => (roll - 1) / 12);
-    assert.equal(result.drops.length, 0);
-  }
-});
-
-
 test('FrozenOceanOctopus attack hooks', () => {
   const m = getMonster('FrozenOceanOctopus');
   for (const v of [3, 4]) {

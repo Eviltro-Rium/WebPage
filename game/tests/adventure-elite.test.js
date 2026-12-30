@@ -72,18 +72,14 @@ test('AdventureLoot marks castle elite monsters', () => {
 test('elite loot: face 10 grants DrawTwo; 11/12 stay universal', () => {
   assert.deepEqual(
     Array.from(AdventureLoot.rollMonsterDrop('castle', 'CastleBat', null, 10).drops),
-    []
-  );
-  assert.deepEqual(
-    Array.from(AdventureLoot.rollMonsterDrop('castle', 'CastleBat', null, 10, { elite: true }).drops),
     ['DrawTwoTrophy']
   );
   assert.deepEqual(
-    Array.from(AdventureLoot.rollMonsterDrop('castle', 'CastleBat', null, 11, { elite: true }).drops),
+    Array.from(AdventureLoot.rollMonsterDrop('castle', 'CastleBat', null, 11).drops),
     ['SmallPotionTrophy']
   );
   assert.deepEqual(
-    Array.from(AdventureLoot.rollMonsterDrop('castle', 'DungeonGoblin', null, 12, { elite: true }).drops),
+    Array.from(AdventureLoot.rollMonsterDrop('castle', 'DungeonGoblin', null, 12).drops),
     ['PurifyWaterTrophy']
   );
 });
@@ -209,7 +205,7 @@ test('an escaped elite marks its room explored without rewards or victory recove
   assert.equal(eng.s.phase, context.AdventurePhase.MAP);
   assert.equal(eng.s.player.hp,30);
   assert.equal(eng.currentRoom().cleared,true);
-  assert.equal(eng.currentRoom().beastTokenClaimed,true);
+  assert.equal(eng.s.pendingCombatReward, null);
   assert.equal(eng.s.pendingCombatReward,null);
   assert.equal(eng.s.pendingMapReturnEffects,null);
 });

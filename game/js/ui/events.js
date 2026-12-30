@@ -101,6 +101,9 @@ _trophyResultText(evt) {
         const def = registry && registry.getItem(name);
         return '[' + String(def && def.displayName || name).replace(/战利白卡$/, '') + ']';
     });
+    for (const [type, count] of Object.entries(evt.tokens || {})) {
+        names.push((global.AdventureCurrency?.BEAST_LABEL[type] || type) + '×' + count);
+    }
     const progress = evt.rollCount > 1 ? '第' + evt.rollIndex + '/' + evt.rollCount + '次 · ' : '';
     const face = Number.isFinite(Number(evt.roll)) ? '投出' + evt.roll + '，' : '';
     return progress + face + (names.length ? '获得' + names.join('、') : Array.isArray(evt.drops) ? '无收获' : '等待确认骰面');
@@ -297,7 +300,10 @@ _showTrophySettlement(evt, landed = false) {
     status.className = 'trophy-settle-status';
     status.setAttribute('role', 'status');
     const progress = evt.rollCount > 1 ? '第 ' + evt.rollIndex + ' / ' + evt.rollCount + ' 次 · ' : '';
-    const result = !evt.awaitControl && Array.isArray(evt.drops) ? (evt.drops.length ? '获得白卡' : '无掉落') : '等待确认骰面';
+    const hasTokens = Object.keys(evt.tokens || {}).length > 0;
+    const result = !evt.awaitControl && Array.isArray(evt.drops)
+        ? (hasTokens ? (evt.drops.length ? '获得兽元和白卡' : '获得兽元') : evt.drops.length ? '获得白卡' : '无掉落')
+        : '等待确认骰面';
     status.textContent = progress + (landed ? result : '投掷中…');
     const die = document.createElement('div');
     die.className = 'trophy-settle-die';
@@ -305,18 +311,16 @@ _showTrophySettlement(evt, landed = false) {
     if (landed && Number.isFinite(face)) {
         die.setAttribute('aria-label', '战利品骰面 ' + face);
         const outcome = !evt.awaitControl && Array.isArray(evt.drops)
-            ? (evt.drops.length ? 'success' : 'fail') : null;
+            ? (evt.drops.length || hasTokens ? 'success' : 'fail') : null;
         this._paintD12(die, face, { outcome });
     }
     sheet.append(heading, die, status);
     const rules = document.createElement('div');
     rules.className = 'trophy-settle-rules';
     const outcomes = global.AdventureLoot && global.AdventureLoot.getDropTable
-        ? global.AdventureLoot.getDropTable(evt.monsterName, {
-            elite: !!(global.AdventureLoot.isEliteMonster && global.AdventureLoot.isEliteMonster(evt.monsterName))
-        }) : [];
+        ? global.AdventureLoot.getDropTable(evt.monsterName) : [];
     const value = Number(evt.roll ?? evt.value);
-    const addRow = (label, drops, hit) => {
+    const addRow = (label, drops, hit, tokens = {}) => {
         const row = document.createElement('div');
         row.className = 'trophy-settle-rule' + (hit ? ' is-hit' : '') + (landed && !hit ? ' is-muted' : '');
         const condition = document.createElement('span');
@@ -325,6 +329,20 @@ _showTrophySettlement(evt, landed = false) {
         row.appendChild(condition);
         const cards = document.createElement('div');
         cards.className = 'trophy-settle-cards';
+        for (const [type, count] of Object.entries(tokens)) {
+            const currency = global.AdventureCurrency;
+            const token = document.createElement('span');
+            token.className = 'trophy-settle-token';
+            token.dataset.token = type;
+            if (currency?.BEAST_ICON[type]) {
+                const icon = document.createElement('img');
+                icon.src = currency.BEAST_ICON[type];
+                icon.alt = '';
+                token.appendChild(icon);
+            }
+            token.append((currency?.BEAST_LABEL[type] || type) + '×' + count);
+            cards.appendChild(token);
+        }
         for (const name of drops) {
             const preview = this._createTrophyFlyCard(name);
             preview.className = 'trophy-settle-card';
@@ -334,16 +352,16 @@ _showTrophySettlement(evt, landed = false) {
             if (caption) caption.remove();
             cards.appendChild(preview);
         }
-        if (!drops.length) cards.textContent = '无掉落';
+        if (!cards.childElementCount) cards.textContent = '无掉落';
         row.appendChild(cards);
         rules.appendChild(row);
     };
     for (const outcome of outcomes) {
         const { first, last, drops } = outcome;
-        addRow(first === last ? String(first) : first + '–' + last, drops, landed && value >= first && value <= last);
+        addRow(first === last ? String(first) : first + '–' + last, drops, landed && value >= first && value <= last, outcome.tokens);
     }
     // Legacy events or item-granted cards may have no monster rule attached.
-    if (!outcomes.length) addRow(Number.isFinite(value) ? String(value) : '获得', evt.drops || [], landed);
+    if (!outcomes.length) addRow(Number.isFinite(value) ? String(value) : '获得', evt.drops || [], landed, evt.tokens);
     sheet.appendChild(rules);
     const actions = document.createElement('div');
     actions.className = 'adv-settle-actions trophy-settle-actions';
@@ -798,7 +816,7 @@ async _playEvents(events, fast = false) {
                 try {
                     this._judgmentCards = [];
                     const drops = Array.isArray(evt.drops) ? evt.drops : lootResults.get(evt) || (evt.outcome === 'fail' ? [] : undefined);
-                    this._showTrophySettlement(Object.assign({}, evt, { roll: value, drops }), true);
+                    this._showTrophySettlement(Object.assign({}, evt, { roll: value, drops, tokens: evt.tokens || lootTrophyByDie.get(evt)?.tokens }), true);
                     const dropNames = Array.isArray(drops) ? drops.filter(Boolean) : [];
                     if (dropNames.length) {
                         this._renderPlayerHand({ hideTrailing: drawRemaining.player });

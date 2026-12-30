@@ -135,7 +135,6 @@
       if (ri.cleared) roomStatus += '已清除 ';
       if (ri.stashedLoot) roomStatus += merchant ? '商人可交易 ' : '有待领奖励 ';
       else if (ri.rewardClaimed) roomStatus += '奖励已领 ';
-      if (ri.beastTokenClaimed) roomStatus += '兽元已领';
       let html = '';
       if (roomStatus) html += '<div class="adv-room-status">' + roomStatus + '</div>';
       if (ri.stashedLoot && snap.phase === window.AdventurePhase.REWARD && !snap.pendingRoomReward) {
@@ -586,11 +585,8 @@
           btns += '<button class="adv-btn adv-btn-primary" id="adv-enter">' +
             (hasMerchant ? '与商人交易' : needItemDoor ? '开启房门' : needBlacksmithDoor ? ('支付' + ri.entryGold + '金币进入') : '进入房间') + '</button>';
         }
-        if (needItemDoor && ri.doorCost && ri.doorCost.length) {
-          const icons = ri.doorCost.map(k =>
-            '<img class="adv-door-hint-icon" src="' + (AC.BEAST_ICON[k] || '') + '" alt="' + (AC.BEAST_LABEL[k] || k) + '">'
-          ).join('');
-          btns += '<div class="adv-door-hint">需要兽元：' + icons + '（万能可替代）</div>';
+        if (needItemDoor) {
+          btns += '<div class="adv-door-hint">开门需要' + AC.REWARD_DOOR_LABEL + '</div>';
         } else if (needBlacksmithDoor) {
           btns += '<div class="adv-door-hint">进入需 ' + ri.entryGold + ' 金币（第' + ['一', '二', '三', '四'][(snap.stage || 1) - 1] + '层）</div>';
         }

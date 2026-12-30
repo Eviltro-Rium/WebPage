@@ -41,14 +41,12 @@
           room.cleared = true;
           room.visited = true;
           room.rewardClaimed = true;
-          room.beastTokenClaimed = true;
           room.stashedLoot = null;
         }
         this.s.pendingMapReturnEffects = null;
         this.s.pendingCombatReward = null;
-        this.s.beastReward = null;
         this.s.combat = null;
-        this.s.phase = Phase.MAP;
+        this._finishReward();
         this._log('怪物脱离战斗：房间已探索，无奖励');
         this.emit('combatEnd', '怪物脱离战斗，无奖励', {result:'escape'});
         return;
@@ -86,7 +84,7 @@
             room.glitchEvent.status = 'done';
             room.glitchEvent.message = '异常遭遇已结束，战利品已结算。';
             this.s.pendingCombatReward = null;
-            this.s.phase = Phase.MAP;
+            this._finishReward();
           } else if (!isBoss || !this.completeAdventure()) this._prepareCombatSettlement(room);
         } else {
           this.s.pendingMapReturnEffects = null;
@@ -138,8 +136,6 @@
       this.s.combat = null;
       this.s.pendingCombatReward = null;
       this.s.pendingRoomReward = null;
-      this.s.beastReward = null;
-      this.s.beastSelection = [];
       this.s.pendingDiscard = 0;
       this.s.pendingItemDiscard = 0;
       this.s.itemDiscardReturn = null;

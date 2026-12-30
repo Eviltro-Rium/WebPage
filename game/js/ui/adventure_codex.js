@@ -432,7 +432,7 @@
     return html;
   }
 
-  function collectSpecialNotes(entity, name, opts) {
+  function collectSpecialNotes(entity, name) {
     const fromMd = (window.AdventureMonsterNotes && window.AdventureMonsterNotes[name]) || [];
     const notes = [];
     const dropNotes = [];
@@ -484,8 +484,7 @@
       pushAuto('被动', '手牌上限 ' + entity.handLimit + ' 张');
     }
     if (window.AdventureLoot && typeof window.AdventureLoot.describeMonsterDrop === 'function' && !hasTitle(/掉落/)) {
-      const eliteDrop = !!(opts && opts.elite);
-      const dropLine = window.AdventureLoot.describeMonsterDrop(name, eliteDrop ? { elite: true } : undefined);
+      const dropLine = window.AdventureLoot.describeMonsterDrop(name);
       if (dropLine) pushAuto('掉落', dropLine, dropNotes);
     }
     return { notes, dropNotes };
@@ -548,7 +547,7 @@
     const icon = resolveIcon(m.icon);
     const iconHtml = icon ? `<img class="char-detail-hero-avatar" src="${icon}" onerror="this.style.display='none'" alt="${m.name}">` : `<div class="char-detail-hero-avatar codex-no-icon">${m.name[0]}</div>`;
     const elite = tier === 'elite';
-    const { notes, dropNotes } = collectSpecialNotes(m, name, elite ? { elite: true } : undefined);
+    const { notes, dropNotes } = collectSpecialNotes(m, name);
     const tierLabel = codexTierLabel(tier);
 
     let html = '<div class="char-detail-page">';
@@ -598,7 +597,7 @@
           ? ' · 上限' + it.maxStacks
           : '';
         html += `<article class="codex-all-item codex-item-entry">`;
-        html += `<div class="codex-all-item-header">${iconHtml}<div class="codex-all-item-info"><span class="codex-all-item-name">${it.displayName}</span><span class="codex-all-item-meta">${kindLabel} · ${price}金币${stackLabel}${useSceneLabel}</span></div></div>`;
+        html += `<div class="codex-all-item-header">${iconHtml}<div class="codex-all-item-info"><span class="codex-all-item-name">${it.displayName}</span><span class="codex-all-item-meta">${kindLabel} · ${it.unavailable ? '暂停投放' : price + '金币'}${stackLabel}${useSceneLabel}</span></div></div>`;
         const descText = window.descToEmoji ? window.descToEmoji(it.description || '') : (it.description || '无描述');
         html += `<div class="codex-all-item-desc">${descText}</div>`;
         if (it.statBonus) {
@@ -613,7 +612,7 @@
             html += '</div></div>';
           }
         }
-        if (it.kind === 'accessory' && it.beastTradeCost && it.beastTradeCost.length) {
+        if (!it.unavailable && it.kind === 'accessory' && it.beastTradeCost && it.beastTradeCost.length) {
           html += '<div class="codex-stat-bonus"><div class="codex-stat-list">';
           const beastNames = { huo: '火兽元', shui: '水兽元', cao: '草兽元', ben: '本兽元', wuneng: '万能兽元' };
           const beastColors = { huo: '#ff5555', shui: '#55aaff', cao: '#55cc55', ben: '#ffcc44', wuneng: '#cc88ff' };
@@ -712,10 +711,7 @@
   }
 
   function trophySourceSymbol(kind) {
-    const paths = kind === 'drop'
-      ? '<path d="M8 3v7m-3-3 3 3 3-3M3 11v2h10v-2"/>'
-      : '<path d="m5 12 5-7M7 3l5 3-2 3-5-3Z"/>';
-    return `<svg class="codex-trophy-source-icon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
+    return `<span class="codex-trophy-source-icon" data-badge="${kind}" aria-hidden="true"></span>`;
   }
 
   function trophyEntryMarkup(it) {
@@ -773,12 +769,18 @@
 
   function mountCodexTrophyCards(root) {
     if (!root || typeof window.renderCard !== 'function') return;
+    root.querySelectorAll('.codex-trophy-source-icon').forEach(slot => {
+      slot.replaceChildren(window.CardStyle.renderBadge(slot.dataset.badge));
+    });
     const width = 88, height = 128;
     root.querySelectorAll('.codex-trophy-face-slot').forEach(slot => {
       try {
         const name = slot.getAttribute('data-codex-trophy');
         const card = trophyCardObject(name, slot.getAttribute('data-codex-kind'), slot.getAttribute('data-codex-variant'));
         const canvas = window.renderCard(card, width, height, false);
+        // 保留绘图分辨率，由图鉴的双牌布局决定显示尺寸。
+        canvas.style.removeProperty('width');
+        canvas.style.removeProperty('height');
         canvas.classList.add('codex-trophy-face');
         slot.replaceChildren(canvas);
       } catch (err) {

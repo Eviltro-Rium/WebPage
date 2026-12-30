@@ -1,220 +1,141 @@
-/**
- * Adventure trophy loot rules.
- *
- * This module is deliberately independent from the adventure engine and battle
- * engine.  It only owns scene/monster -> d12 -> trophy-card mapping; callers
- * decide when to roll and how to persist the resulting card.
- *
- * Cap: ordinary <= 4/12; Boss <= 6/12 (does not block universal 11/12).
- * Forge-only (RR / Disarm / Riot) never drop. Dual-source (SmallPotion / Purify / Zero / DrawTwo)
- * may drop; faces 11/12 are universal SmallPotion / PurifyWater on every table.
- * Elite defeats: face 10 adds DrawTwoTrophy; 11/12 stay universal.
- */
-
+/** 战利品 D12。通用面优先，专属面只填空位，未配置的点数无奖励。 */
 (function () {
-  const random = () => window.FurryGame && window.FurryGame.CombatRuntime
-    ? window.FurryGame.CombatRuntime.random() : Math.random();
+  const reward = (tokens = {}, ...drops) => Object.freeze({
+    tokens: Object.freeze(tokens), drops: Object.freeze(drops)
+  });
+  const cards = (...names) => reward({}, ...names);
+  const none = reward();
+  const ordinary = {
+    1: reward({ huo: 1 }), 2: reward({ shui: 1 }),
+    3: reward({ cao: 1 }), 4: reward({ ben: 1 })
+  };
+  const potions = { 11: cards('SmallPotionTrophy'), 12: cards('PurifyWaterTrophy') };
+  const wild = reward({ wuneng: 1 });
+  const doubleDraw = cards('DrawTwoTrophy');
+  const COMMON = {
+    normal: { rolls: 1, faces: { ...ordinary, 10: wild, ...potions } },
+    elite:  { rolls: 2, faces: { ...ordinary, 9: wild, 10: doubleDraw, ...potions } },
+    boss:   { rolls: 3, faces: { 10: doubleDraw, ...potions } }
+  };
 
-  const CASTLE_RULES = Object.freeze({
-    CastleGhost: Object.freeze({ threshold: 4, drops: Object.freeze(['FlyTrophy']) }),
-    CastleFirefly: Object.freeze({ threshold: 3, drops: Object.freeze(['FlyTrophy']) }),
-    CastleWolf: Object.freeze({ threshold: 4, drops: Object.freeze(['GuardTrophy']) }),
-    CastleFox: Object.freeze({ threshold: 4, drops: Object.freeze(['PiercingTrophy']) }),
-    CastleBear: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['GuardTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['PiercingTrophy']) })
-    ]) }),
-    CastleTiger: Object.freeze({ threshold: 4, drops: Object.freeze(['PiercingTrophy']) }),
-    CastleCrow: Object.freeze({ threshold: 3, drops: Object.freeze(['FlyTrophy']) }),
-    CastleBat: Object.freeze({ threshold: 3, drops: Object.freeze(['PiercingTrophy']) }),
-    // Goblin: SmallPotion + Guard on 1-4 (universal 11 still adds another SmallPotion).
-    DungeonGoblin: Object.freeze({ threshold: 4, drops: Object.freeze(['SmallPotionTrophy', 'GuardTrophy']) }),
-    CastleChameleon: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 4, drops: Object.freeze(['PoisonTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['GuardTrophy']) })
-    ]) }),
-    CastleEagle: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['CritTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['FlyTrophy']) })
-    ]) }),
-    // Gargoyle: Zero 1-6 (both; forge also).
-    CastleGargoyle: Object.freeze({ threshold: 6, drops: Object.freeze(['ZeroTrophy']) })
-  });
+  // 闭区间。例如 { 5: reward({ ben: 1, huo: 1 }), ...range(6, 9, cards('FlyTrophy')) }。
+  // 一面可同时掉多张牌，或用 reward({ ben: 1 }, 'GuardTrophy') 同发兽元和牌。
+  function range(first, last, value) {
+    const faces = {};
+    for (let i = first; i <= last; i++) faces[i] = value;
+    return faces;
+  }
 
-  // Forest rules mirror docs/adventure_guide/forest.md. Most monsters use a
-  // simple threshold (roll <= threshold), while Deer and Rafflesia have two
-  // distinct successful outcomes, represented by ordered outcomes.
-  const FOREST_RULES = Object.freeze({
-    ForestMonkey: Object.freeze({ threshold: 4, drops: Object.freeze(['LushTrophy']) }),
-    ForestDeer: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['LushTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['GuardTrophy']) })
-    ]) }),
-    ForestLeech: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['ParasiteTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['PiercingTrophy']) })
-    ]) }),
-    ForestCrocodile: Object.freeze({ threshold: 4, drops: Object.freeze(['PiercingTrophy']) }),
-    ForestDendrobatidFrog: Object.freeze({ threshold: 3, drops: Object.freeze(['PoisonTrophy']) }),
-    ForestLadybug: Object.freeze({ threshold: 3, drops: Object.freeze(['LushTrophy']) }),
-    ForestCapybara: Object.freeze({ threshold: 4, drops: Object.freeze(['GuardTrophy']) }),
-    ForestRafflesia: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['LushTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['PoisonTrophy']) })
-    ]) }),
-    ForestPiranha: Object.freeze({ threshold: 3, drops: Object.freeze(['PiercingTrophy']) }),
-    ForestPanda: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 4, drops: Object.freeze(['LushTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['GuardTrophy']) })
-    ]) }),
-    ForestPython: Object.freeze({ threshold: 6, drops: Object.freeze(['PoisonTrophy']) }),
-    // Dryad: Zero 1-6 (both).
-    ForestDryad: Object.freeze({ threshold: 6, drops: Object.freeze(['ZeroTrophy']) })
-  });
-
-  // Ocean rules mirror docs/adventure_guide/ocean.md.
-  const OCEAN_RULES = Object.freeze({
-    FrozenOceanLynx: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['FreezeTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['IceSealTrophy']) })
-    ]) }),
-    FrozenWhale: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['DivingTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['HypothermiaTrophy']) })
-    ]) }),
-    FrozenOceanShark: Object.freeze({ threshold: 4, drops: Object.freeze(['PiercingTrophy']) }),
-    FrozenOceanSeal: Object.freeze({ threshold: 3, drops: Object.freeze(['FreezeTrophy']) }),
-    FrozenPolarBear: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['PiercingTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['HypothermiaTrophy']) })
-    ]) }),
-    FrozenOrca: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['DivingTrophy']) }),
-      Object.freeze({ threshold: 5, drops: Object.freeze(['PiercingTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['HypothermiaTrophy']) })
-    ]) }),
-    FrozenOceanSnowyOwl: Object.freeze({ threshold: 4, drops: Object.freeze(['FlyTrophy']) }),
-    FrozenOceanSamoyed: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['FreezeTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['IceSealTrophy']) })
-    ]) }),
-    FrozenOceanTubeWorm: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['BurnTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['DivingTrophy']) })
-    ]) }),
-    FrozenOceanOctopus: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['DivingTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['IceSealTrophy']) })
-    ]) }),
-    FrozenMammoth: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['PiercingTrophy']) }),
-      Object.freeze({ threshold: 5, drops: Object.freeze(['GuardTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['HypothermiaTrophy']) })
-    ]) }),
-    // Kraken: Zero 1-6 (both).
-    FrozenKraken: Object.freeze({ threshold: 6, drops: Object.freeze(['ZeroTrophy']) })
-  });
-
-  // Desert rules mirror docs/adventure_guide/desert.md.
-  const DESERT_RULES = Object.freeze({
-    DesertBison: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['PiercingTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['CritTrophy']) })
-    ]) }),
-    DesertCamel: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['SandblindTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['ThornsTrophy']) })
-    ]) }),
-    DesertLizard: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['SandblindTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['QuicksandTrophy']) })
-    ]) }),
-    DesertSandworm: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['SandblindTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['ParasiteTrophy']) })
-    ]) }),
-    DesertScarab: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['CritTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['FlyTrophy']) })
-    ]) }),
-    DesertScorpion: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['PoisonTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['ThornsTrophy']) })
-    ]) }),
-    DesertViper: Object.freeze({ threshold: 4, drops: Object.freeze(['PoisonTrophy']) }),
-    DesertAntlion: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['QuicksandTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['ThornsTrophy']) })
-    ]) }),
-    DesertVulture: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['FlyTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['SandblindTrophy']) })
-    ]) }),
-    // Anubis: Zero 1-6 (both).
-    Anubis: Object.freeze({ threshold: 6, drops: Object.freeze(['ZeroTrophy']) }),
-    DesertHyena: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 4, drops: Object.freeze(['PiercingTrophy']) }),
-      Object.freeze({ threshold: 5, drops: Object.freeze(['CritTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['ThornsTrophy']) })
-    ]) }),
-    DesertSobek: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 4, drops: Object.freeze(['LushTrophy']) }),
-      Object.freeze({ threshold: 5, drops: Object.freeze(['CritTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['PiercingTrophy']) })
-    ]) })
-  });
-
-  const VOLCANO_RULES = Object.freeze({
-    VolcanoSalamander: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['BurnTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['ScorchTrophy']) })
-    ]) }),
-    VolcanoCrab: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['MagmaVeinTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['GuardTrophy']) })
-    ]) }),
-    VolcanoAshWolf: Object.freeze({ threshold: 4, drops: Object.freeze(['BurnTrophy']) }),
-    VolcanoObsidianBoar: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['BurnTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['PiercingTrophy']) })
-    ]) }),
-    VolcanoCinderBadger: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 1, drops: Object.freeze(['GuardTrophy']) }),
-      Object.freeze({ threshold: 2, drops: Object.freeze(['BurnTrophy']) }),
-      Object.freeze({ threshold: 3, drops: Object.freeze(['PoisonTrophy']) })
-    ]) }),
-    VolcanoObsidianArmadillo: Object.freeze({ threshold: 4, drops: Object.freeze(['GuardTrophy']) }),
-    VolcanoBasaltCentipede: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['BurnTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['PoisonTrophy']) })
-    ]) }),
-    VolcanoMagmaSlug: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 2, drops: Object.freeze(['GuardTrophy']) }),
-      Object.freeze({ threshold: 4, drops: Object.freeze(['SandblindTrophy']) })
-    ]) }),
-    VolcanoSulfurWeasel: Object.freeze({ threshold: 4, drops: Object.freeze(['BurnTrophy']) }),
-    VolcanoFlameLion: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 4, drops: Object.freeze(['BurnTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['ScorchTrophy']) })
-    ]) }),
-    VolcanoMagmaRhino: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['MagmaVeinTrophy']) }),
-      Object.freeze({ threshold: 5, drops: Object.freeze(['PiercingTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['GuardTrophy']) })
-    ]) }),
-    VolcanoCinderPhoenix: Object.freeze({ outcomes: Object.freeze([
-      Object.freeze({ threshold: 3, drops: Object.freeze(['FlyTrophy']) }),
-      Object.freeze({ threshold: 5, drops: Object.freeze(['ScorchTrophy']) }),
-      Object.freeze({ threshold: 6, drops: Object.freeze(['BurnTrophy']) })
-    ]) })
-  });
-  const SCENE_RULES = Object.freeze({
-    castle: CASTLE_RULES,
-    forest: FOREST_RULES,
-    ocean: OCEAN_RULES,
-    desert: DESERT_RULES,
-    volcano: VOLCANO_RULES
-  });
+  const twoOrigin = reward({ ben: 2 });
+  const fly = cards('FlyTrophy');
+  const bleed = cards('PiercingTrophy');
+  const guard = cards('GuardTrophy');
+  const crit = cards('CritTrophy');
+  const poison = cards('PoisonTrophy');
+  const sandblind = cards('SandblindTrophy');
+  const quicksand = cards('QuicksandTrophy');
+  const thorns = cards('ThornsTrophy');
+  const originFire = reward({ ben: 1, huo: 1 });
+  const originGrass = reward({ ben: 1, cao: 1 });
+  const originWater = reward({ ben: 1, shui: 1 });
+  const grassWater = reward({ cao: 1, shui: 1 });
+  const waterFire = reward({ shui: 1, huo: 1 });
+  const fireGrass = reward({ huo: 1, cao: 1 });
+  const twoWater = reward({ shui: 2 });
+  const twoFire = reward({ huo: 2 });
+  const lush = cards('LushTrophy');
+  const parasite = cards('ParasiteTrophy');
+  const freeze = cards('FreezeTrophy');
+  const seal = cards('IceSealTrophy');
+  const dive = cards('DivingTrophy');
+  const cold = cards('HypothermiaTrophy');
+  const burn = cards('BurnTrophy');
+  const scorch = cards('ScorchTrophy');
+  const magma = cards('MagmaVeinTrophy');
+  const zero = cards('ZeroTrophy');
+  const twoGrass = reward({ cao: 2 });
+  // 专属表显式标注级别，单独读取掉落配置时也能正确区分三种通用面。
+  const normal = faces => ({ rank: 'normal', faces });
+  const elite = faces => ({ rank: 'elite', faces });
+  const boss = faces => ({ rank: 'boss', faces });
+  const SCENE_RULES = {
+    castle: {
+      CastleFirefly: normal({ 5: twoOrigin, ...range(7, 9, fly) }),
+      CastleWolf: normal({ 5: twoOrigin, ...range(6, 9, guard) }),
+      CastleFox: normal({ 5: reward({ ben: 1, huo: 1 }), ...range(6, 9, bleed) }),
+      CastleBear: normal({ 5: reward({ ben: 1, cao: 1 }), ...range(6, 7, guard), ...range(8, 9, bleed) }),
+      CastleTiger: normal({ 5: reward({ shui: 1, huo: 1 }), ...range(6, 9, bleed) }),
+      CastleCrow: normal({ 5: originWater, ...range(7, 9, fly) }),
+      CastleBat: elite({ 5: twoOrigin, 7: bleed, 8: fly }),
+      CastleGhost: elite({ 5: twoOrigin, ...range(6, 8, fly) }),
+      DungeonGoblin: elite(range(6, 8, cards('SmallPotionTrophy', 'GuardTrophy'))),
+      CastleChameleon: boss({
+        ...range(1, 4, cards('PoisonTrophy')), ...range(5, 6, guard),
+        ...range(7, 8, reward({ cao: 2 })), 9: wild
+      }),
+      CastleEagle: boss({
+        ...range(1, 3, cards('CritTrophy')), ...range(4, 6, fly),
+        ...range(7, 8, reward({ ben: 1 })), 9: reward({ shui: 1 })
+      }),
+      CastleGargoyle: boss({ ...range(1, 6, zero), ...range(7, 9, wild) })
+    },
+    desert: {
+      DesertBison: normal({ 5: originFire, ...range(6, 7, bleed), ...range(8, 9, crit) }),
+      DesertSandworm: normal({ 5: twoGrass, ...range(6, 7, sandblind), ...range(8, 9, parasite) }),
+      DesertScarab: normal({ ...range(5, 6, crit), ...range(7, 8, fly), 9: wild }),
+      DesertScorpion: normal({ 5: originGrass, ...range(6, 7, poison), ...range(8, 9, thorns) }),
+      DesertViper: normal({ 5: twoGrass, ...range(6, 9, poison) }),
+      DesertVulture: normal({ 5: originFire, ...range(6, 7, fly), ...range(8, 9, sandblind) }),
+      DesertLizard: elite({ ...range(5, 6, sandblind), ...range(7, 8, quicksand) }),
+      DesertAntlion: elite({ 5: originFire, 6: quicksand, ...range(7, 8, thorns) }),
+      DesertCamel: elite({ 5: originGrass, ...range(6, 7, sandblind), 8: thorns }),
+      DesertSobek: boss({ ...range(1, 4, lush), 5: crit, 6: bleed, ...range(7, 9, originGrass) }),
+      DesertHyena: boss({ ...range(1, 3, bleed), ...range(4, 5, crit), 6: thorns, ...range(7, 9, originGrass) }),
+      Anubis: boss({ ...range(1, 6, zero), ...range(7, 9, wild) })
+    },
+    forest: {
+      ForestMonkey: normal({ 5: twoGrass, ...range(6, 9, lush) }),
+      ForestDeer: normal({ 5: originGrass, ...range(6, 7, lush), ...range(8, 9, guard) }),
+      ForestLeech: normal({ 5: grassWater, ...range(6, 7, parasite), ...range(8, 9, bleed) }),
+      ForestCrocodile: normal({ 5: originWater, ...range(6, 9, bleed) }),
+      ForestLadybug: normal({ 5: twoOrigin, ...range(7, 9, lush) }),
+      ForestRafflesia: normal({ 5: twoGrass, ...range(6, 7, lush), ...range(8, 9, poison) }),
+      ForestDendrobatidFrog: elite({ 5: grassWater, ...range(7, 8, poison) }),
+      ForestCapybara: elite({ ...range(5, 6, grassWater), ...range(7, 8, guard) }),
+      ForestPiranha: elite({ 5: waterFire, ...range(6, 8, bleed) }),
+      ForestPanda: boss({ ...range(1, 4, lush), ...range(5, 6, guard), ...range(7, 8, twoGrass), 9: wild }),
+      ForestPython: boss({ ...range(1, 6, poison), ...range(7, 9, originGrass) }),
+      ForestDryad: boss({ ...range(1, 6, zero), ...range(7, 9, wild) })
+    },
+    ocean: {
+      FrozenOceanLynx: normal({ 5: originWater, ...range(6, 7, freeze), ...range(8, 9, seal) }),
+      FrozenWhale: normal({ 5: twoWater, ...range(6, 7, dive), ...range(8, 9, cold) }),
+      FrozenOceanSeal: normal({ 5: waterFire, ...range(6, 8, freeze), 9: wild }),
+      FrozenPolarBear: normal({ 5: grassWater, ...range(6, 7, bleed), ...range(8, 9, cold) }),
+      FrozenOceanSnowyOwl: normal({ 5: originWater, ...range(6, 9, fly) }),
+      FrozenOceanSamoyed: normal({ 5: grassWater, ...range(6, 7, freeze), ...range(8, 9, seal) }),
+      FrozenOceanOctopus: elite({ 5: twoWater, 6: dive, ...range(7, 8, seal) }),
+      FrozenOceanShark: elite({ 5: twoWater, ...range(6, 8, bleed) }),
+      FrozenOceanTubeWorm: elite({ 5: waterFire, ...range(6, 7, burn), 8: dive }),
+      FrozenOrca: boss({ ...range(1, 3, cold), ...range(4, 5, bleed), 6: dive, ...range(7, 8, twoWater), 9: wild }),
+      FrozenMammoth: boss({ ...range(1, 3, cold), ...range(4, 5, guard), 6: bleed, ...range(7, 9, originWater) }),
+      FrozenKraken: boss({ ...range(1, 6, zero), ...range(7, 9, wild) })
+    },
+    volcano: {
+      VolcanoSalamander: normal({ 5: fireGrass, ...range(6, 7, burn), ...range(8, 9, scorch) }),
+      VolcanoCrab: normal({ 5: waterFire, ...range(6, 8, magma), 9: guard }),
+      VolcanoAshWolf: normal({ 5: twoFire, ...range(6, 9, burn) }),
+      VolcanoObsidianBoar: normal({ 5: originFire, ...range(6, 8, burn), 9: bleed }),
+      VolcanoCinderBadger: normal({ 5: twoOrigin, 7: guard, 8: burn, 9: poison }),
+      VolcanoMagmaSlug: normal({ 5: fireGrass, ...range(6, 7, guard), ...range(8, 9, sandblind) }),
+      VolcanoBasaltCentipede: elite({ 5: fireGrass, 6: burn, ...range(7, 8, poison) }),
+      VolcanoObsidianArmadillo: elite({ 5: originFire, 6: guard, ...range(7, 8, scorch) }),
+      VolcanoSulfurWeasel: elite({ 5: twoFire, ...range(6, 8, burn) }),
+      VolcanoFlameLion: boss({ ...range(1, 2, burn), ...range(3, 4, magma), ...range(5, 6, scorch), ...range(7, 8, twoFire), 9: wild }),
+      VolcanoMagmaRhino: boss({ ...range(1, 3, magma), ...range(4, 5, bleed), 6: guard, ...range(7, 9, originFire) }),
+      VolcanoCinderPhoenix: boss({ ...range(1, 3, fly), ...range(4, 5, scorch), 6: burn, ...range(7, 9, wild) })
+    }
+  };
 
   const TROPHY_TAGS = Object.freeze({
     BurnTrophy: "灼伤", PiercingTrophy: "流血", FreezeTrophy: "冰冻",
@@ -227,57 +148,6 @@
     PurifyWaterTrophy: "净化之水", RiotTrophy: "暴乱", DrawTwoTrophy: "双抽"
   });
 
-  const ELITE_FACE_TEN_DROP = 'DrawTwoTrophy';
-
-  function formatDropSummary(rule) {
-    if (!rule) return "";
-    const outcomes = Array.isArray(rule.outcomes)
-      ? rule.outcomes
-      : [{ threshold: rule.threshold, drops: rule.drops }];
-    const parts = [];
-    let first = 1;
-    for (const outcome of outcomes) {
-      const last = Number(outcome && outcome.threshold) || 0;
-      const drops = Array.isArray(outcome && outcome.drops) ? outcome.drops : [];
-      if (last >= first && drops.length) {
-        const counts = new Map();
-        for (const item of drops) counts.set(item, (counts.get(item) || 0) + 1);
-        const range = first === last ? String(first) : first + "-" + last;
-        const cards = [...counts.entries()].map(([item, count]) =>
-          "[" + (TROPHY_TAGS[item] || item) + "]战利白卡" + (count > 1 ? "×" + count : "")
-        );
-        parts.push(range + cards.join("、"));
-      }
-      first = Math.max(first, last + 1);
-    }
-    return parts.length ? "掉落，" + parts.join("；") : "";
-  }
-
-  function getDropRule(monsterName) {
-    if (!monsterName) return null;
-    for (const sceneKey of Object.keys(SCENE_RULES)) {
-      const rule = SCENE_RULES[sceneKey][monsterName];
-      if (rule) return Object.freeze({ scene: sceneKey, rule });
-    }
-    return null;
-  }
-
-  function describeMonsterDrop(monsterName, opts) {
-    const found = getDropRule(monsterName);
-    if (!found) return "";
-    const summary = formatDropSummary(found.rule);
-    const elite = !!(opts && opts.elite);
-    if (!summary && !elite) return "";
-    let text = summary
-      ? "击败后投掷12面骰。" + summary.replace(/^掉落，/, "")
-      : "击败后投掷12面骰。";
-    if (elite) {
-      const tag = TROPHY_TAGS[ELITE_FACE_TEN_DROP] || ELITE_FACE_TEN_DROP;
-      text += "投出10，掉落[" + tag + "]战利白卡；投出11-12与普通怪相同。";
-    }
-    return text;
-  }
-
   function normalizeScene(scene) {
     const value = String(scene || '').trim().toLowerCase();
     if (value === 'castle' || value === '城堡' || value === 'castle_scene') return 'castle';
@@ -289,87 +159,85 @@
   }
 
   function rollD12(randomFn) {
-    const source = typeof randomFn === 'function' ? randomFn : random;
+    const source = typeof randomFn === 'function' ? randomFn : () => window.FurryGame.CombatRuntime.random();
     return Math.floor(Math.max(0, Math.min(0.999999999, Number(source()) || 0)) * 12) + 1;
   }
 
-  // Faces 11/12 always grant dual-source potions; exclusive caps do not block these.
-  const UNIVERSAL_HIGH_FACES = Object.freeze({
-    11: Object.freeze(['SmallPotionTrophy']),
-    12: Object.freeze(['PurifyWaterTrophy'])
-  });
-
-  function attachUniversalHighFaces(roll, drops) {
-    const extra = UNIVERSAL_HIGH_FACES[roll];
-    if (!extra || !extra.length) return drops;
-    return drops.concat(extra);
+  function inPool(pool, name) {
+    return !!pool && Object.values(pool).flat().includes(name);
   }
 
-  function rollMonsterDrop(scene, monsterName, randomFn, selectedRoll, opts) {
-    const sceneKey = normalizeScene(scene);
-    const rule = SCENE_RULES[sceneKey] && SCENE_RULES[sceneKey][monsterName];
-    if (!rule) {
-      return Object.freeze({ scene: sceneKey, monsterName, roll: null, threshold: 0, drops: Object.freeze([]), summary: "" });
+  function isEliteMonster(name) {
+    return getDropRule(name)?.rank === 'elite';
+  }
+
+  // 未填写专属表的怪物从实际怪物池识别。故障房可能遇到其他场景的怪物。
+  function poolRank(scene, name) {
+    if (inPool(window.AdventureBossPool?.[scene], name)) return 'boss';
+    if (inPool(window.AdventureElitePool?.[scene], name)) return 'elite';
+    if (inPool(window.AdventureMonsterPool?.[scene], name)) return 'normal';
+    return null;
+  }
+
+  function getDropRule(monsterName) {
+    if (!monsterName) return null;
+    for (const [scene, rules] of Object.entries(SCENE_RULES)) {
+      const entry = rules[monsterName];
+      const rank = entry?.rank || poolRank(scene, monsterName);
+      if (!rank) continue;
+      const common = COMMON[rank];
+      const rule = { ...entry?.faces, ...common.faces };
+      return { scene, rank, rollCount: common.rolls, rule };
     }
-    const elite = !!(opts && opts.elite);
-    const roll = Number.isInteger(selectedRoll) && selectedRoll >= 1 && selectedRoll <= 12
-      ? selectedRoll : rollD12(randomFn);
-    const outcome = Array.isArray(rule.outcomes)
-      ? rule.outcomes.find(item => roll <= item.threshold)
-      : (roll <= rule.threshold ? rule : null);
-    let drops = outcome ? outcome.drops.slice() : [];
-    if (elite && roll === 10) drops = drops.concat([ELITE_FACE_TEN_DROP]);
-    drops = attachUniversalHighFaces(roll, drops);
-    return Object.freeze({
-      scene: sceneKey,
-      monsterName,
-      roll,
-      threshold: outcome ? outcome.threshold : (rule.threshold || (Array.isArray(rule.outcomes) ? Math.max(...rule.outcomes.map(item => item.threshold)) : 0)),
-      drops: Object.freeze(drops),
-      summary: formatDropSummary(rule)
-    });
+    return null;
   }
 
-  // Build the visible table from the same results used by combat, including
-  // universal faces, so presentation cannot silently omit a granted card.
-  function getDropTable(monsterName, opts) {
-    const found = getDropRule(monsterName);
-    if (!found) return [];
+  function tableFor(rule) {
     const rows = [];
     for (let face = 1; face <= 12; face++) {
-      const drops = rollMonsterDrop(found.scene, monsterName, null, face, opts).drops;
+      const value = rule[face] || none;
       const previous = rows[rows.length - 1];
-      if (previous && previous.drops.length === drops.length && previous.drops.every((name, i) => name === drops[i])) {
+      if (previous && previous.drops === value.drops && previous.tokens === value.tokens) {
         previous.last = face;
       } else {
-        rows.push({ first: face, last: face, drops });
+        rows.push({ first: face, last: face, ...value });
       }
     }
     return rows;
   }
 
-  function isEliteMonster(monsterName) {
-    if (!monsterName) return false;
-    const pools = window.AdventureElitePool || {};
-    for (const sceneKey of Object.keys(pools)) {
-      const pool = pools[sceneKey];
-      if (!pool) continue;
-      const names = Array.isArray(pool) ? pool : Object.values(pool).flat();
-      if (names.includes(monsterName)) return true;
-    }
-    return false;
+  function getDropTable(monsterName) {
+    const found = getDropRule(monsterName);
+    return found ? tableFor(found.rule) : [];
+  }
+
+  function formatDropSummary(rule) {
+    if (!rule) return '';
+    const labels = window.AdventureCurrency?.BEAST_LABEL ||
+      { ben: '本兽元', cao: '草兽元', shui: '水兽元', huo: '火兽元', wuneng: '万能兽元' };
+    return tableFor(rule).map(({ first, last, drops, tokens }) => {
+      const rewards = Object.entries(tokens).map(([type, count]) => labels[type] + '×' + count);
+      for (const name of drops) rewards.push('[' + (TROPHY_TAGS[name] || name) + ']战利白卡');
+      return (first === last ? first : first + '–' + last) + '点 ' + (rewards.join('、') || '无掉落');
+    }).join('；');
+  }
+
+  function describeMonsterDrop(monsterName) {
+    const found = getDropRule(monsterName);
+    return found ? '击败后投掷' + found.rollCount + '次12面骰。' + formatDropSummary(found.rule) : '';
+  }
+
+  function rollMonsterDrop(scene, monsterName, randomFn, selectedRoll) {
+    const found = getDropRule(monsterName);
+    const key = normalizeScene(scene);
+    if (!found || found.scene !== key) return { scene: key, monsterName, roll: null, ...none, summary: '' };
+    const roll = Number.isInteger(selectedRoll) && selectedRoll >= 1 && selectedRoll <= 12
+      ? selectedRoll : rollD12(randomFn);
+    return { scene: key, monsterName, roll, ...(found.rule[roll] || none), summary: formatDropSummary(found.rule) };
   }
 
   window.AdventureLoot = Object.freeze({
-    SCENE_RULES,
-    TROPHY_TAGS,
-    normalizeScene,
-    rollD12,
-    formatDropSummary,
-    getDropRule,
-    getDropTable,
-    describeMonsterDrop,
-    rollMonsterDrop,
-    isEliteMonster
+    SCENE_RULES, TROPHY_TAGS, normalizeScene, rollD12, formatDropSummary,
+    getDropRule, getDropTable, describeMonsterDrop, rollMonsterDrop, isEliteMonster
   });
 })();

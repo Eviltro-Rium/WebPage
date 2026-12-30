@@ -24,7 +24,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js'
 ]);
 
 for (const relative of sources) {
@@ -32,7 +31,7 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge, Engine } = context;
+const { AdventureRegistry, AdventureMonsterBridge, Engine } = context;
 const { getBoss, applyStageMods } = (function () {
   const R = AdventureRegistry;
   const bridge = AdventureMonsterBridge;
@@ -53,46 +52,6 @@ function stagedEngine(t, stage = 1) {
 function numCard(value) {
   return { value, isNumberCard: true, isItemCard: false, color: 'RED', isBlack: false, isWhite: false };
 }
-
-// ===== loot 掉落测试 =====
-
-test('FrozenOrca loot: roll 1-3 drops DivingTrophy', () => {
-  for (const roll of [1, 2]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOrca', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'DivingTrophy');
-  }
-});
-
-test('FrozenOrca loot: roll 4-5 drops PiercingTrophy', () => {
-  for (const roll of [4, 5]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOrca', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'PiercingTrophy');
-  }
-});
-
-test('FrozenOrca loot: roll 6 drops HypothermiaTrophy', () => {
-  const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOrca', () => 5 / 12);
-  assert.equal(result.roll, 6);
-  assert.equal(result.drops.length, 1);
-  assert.equal(result.drops[0], 'HypothermiaTrophy');
-});
-
-test('FrozenOrca loot: roll 7-10 drops nothing', () => {
-  for (const roll of [7, 8, 9, 10]) {
-    const result = AdventureLoot.rollMonsterDrop('ocean', 'FrozenOrca', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 0);
-  }
-});
-
-test('FrozenOrca loot: 11/12 drop dual-source potions', () => {
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('ocean', 'FrozenOrca', null, 11).drops), ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('ocean', 'FrozenOrca', null, 12).drops), ['PurifyWaterTrophy']);
-});
 
 // ===== boss 基础属性测试 =====
 

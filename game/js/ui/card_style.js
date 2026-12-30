@@ -216,47 +216,104 @@
     return ['drop', 'forge', 'both'].includes(kind) ? kind : '';
   }
 
-  function drawTrophyBadge(g, w, kind) {
-    const size = Math.max(9, Math.round(w * 0.18));
-    const inset = Math.max(3, Math.round(w * 0.055));
-    const x = kind === 'drop' ? inset : w - inset - size;
-    const y = inset;
-    const cx = x + size / 2;
-    const px = n => Math.round(x + size * n);
-    const py = n => Math.round(y + size * n);
-    g.save();
-    g.fillStyle = kind === 'drop' ? '#0F766E' : '#B45309';
-    roundRect(g, x, y, size, size, Math.max(2, Math.floor(size * 0.25)));
-    g.fill();
-    g.strokeStyle = 'rgba(255,255,255,0.88)';
-    g.lineWidth = Math.max(1, Math.round(size * 0.06));
-    g.stroke();
-    g.fillStyle = '#FFFFFF';
-    g.strokeStyle = '#FFFFFF';
-    g.lineWidth = Math.max(1.2, size * 0.11);
-    g.lineCap = 'square';
-    g.lineJoin = 'miter';
-    if (kind === 'drop') {
-      // Solid pixel download mark: short stem plus a filled chevron.
-      const stemW = Math.max(2, Math.round(size * 0.18));
-      g.fillRect(Math.round(cx - stemW / 2), Math.round(y + size * 0.2), stemW, Math.max(2, Math.round(size * 0.34)));
-      g.beginPath();
-      g.moveTo(Math.round(cx), Math.round(y + size * 0.8));
-      g.lineTo(Math.round(cx - size * 0.28), Math.round(y + size * 0.5));
-      g.lineTo(Math.round(cx + size * 0.28), Math.round(y + size * 0.5));
-      g.closePath();
-      g.fill();
-    } else {
-      g.beginPath();
-      g.moveTo(px(0.51), py(0.43)); g.lineTo(px(0.28), py(0.76));
-      g.stroke();
-      g.beginPath();
-      g.moveTo(px(0.42), py(0.2)); g.lineTo(px(0.79), py(0.45));
-      g.lineTo(px(0.68), py(0.61)); g.lineTo(px(0.31), py(0.36));
-      g.closePath();
-      g.fill();
+  // 角标共用盾形外框。像素画不依赖字体或图片加载，缩略牌和图鉴也能直接绘制。
+  const BADGES = {
+    monster: {
+      base: '#543383', rim: '#C2A5FF',
+      colors: { h: '#FFF0CB', p: '#C494FF', v: '#9152DD', k: '#28153E', y: '#FFDA54' },
+      pixels: [
+        'h.......h',
+        'hh.ppp.hh',
+        'vhppppphv',
+        'vkkpppkkv',
+        'vkykkkykv',
+        'vkykvkykv',
+        '.vvpppvv.',
+        '..hkkkh..',
+        '..h...h..'
+      ]
+    },
+    drop: {
+      base: '#0F766E', rim: '#74EFD1',
+      colors: { k: '#332038', g: '#FFB43B', h: '#FFF5B3', b: '#A24729' },
+      pixels: [
+        '..kkkkk..',
+        '.khhhhhk.',
+        'khgbbbghk',
+        'kgghhhggk',
+        'kkkgkgkkk',
+        'kgbgggbgk',
+        'kgbbbbbgk',
+        'kgggggggk',
+        '.kkkkkkk.'
+      ]
+    },
+    forge: {
+      base: '#B45309', rim: '#FFD073',
+      colors: { k: '#432137', h: '#FFF9DE', b: '#B5C8EF', s: '#7182B4', g: '#FFCD68' },
+      pixels: [
+        '...kk....',
+        '..khhk...',
+        '.khhbhk..',
+        '.kbbbhhk.',
+        '..ksgbhhk',
+        '..kgksbbk',
+        '.kgk.kbk.',
+        'kgk...k..',
+        '.k.......'
+      ]
     }
+  };
+
+  function drawBadge(g, x, y, size, kind) {
+    const badge = BADGES[kind];
+    g.save();
+    const edge = Math.max(1, Math.round(size / 15));
+    const bottom = y + size;
+    const right = x + size;
+    const corner = Math.round(size * 0.23);
+    g.beginPath();
+    g.moveTo(x + corner, y);
+    g.lineTo(right - corner, y);
+    g.quadraticCurveTo(right, y, right, y + corner);
+    g.lineTo(right, bottom - corner * 1.5);
+    g.quadraticCurveTo(right, bottom - corner * 0.5, x + size / 2, bottom);
+    g.quadraticCurveTo(x, bottom - corner * 0.5, x, bottom - corner * 1.5);
+    g.lineTo(x, y + corner);
+    g.quadraticCurveTo(x, y, x + corner, y);
+    g.closePath();
+    g.fillStyle = badge.base;
+    g.fill();
+    g.strokeStyle = '#32213F';
+    g.lineWidth = edge * 2;
+    g.stroke();
+    g.clip();
+    g.strokeStyle = badge.rim;
+    g.lineWidth = edge * 1.6;
+    g.stroke();
+
+    // 先对齐相邻色块的边界，避免缩放时出现半透明的细缝。
+    const span = Math.max(9, Math.round(size * 0.78));
+    const left = x + Math.round((size - span) / 2);
+    const top = y + Math.round((size - span) / 3);
+    const step = i => Math.round(span * i / badge.pixels.length);
+    badge.pixels.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] === '.') continue;
+        g.fillStyle = badge.colors[row[i]];
+        g.fillRect(left + step(i), top + step(j), step(i + 1) - step(i), step(j + 1) - step(j));
+      }
+    });
     g.restore();
+  }
+
+  function renderBadge(kind) {
+    const ratio = cardPixelRatio();
+    const canvas = createCardCanvas(22, 22, ratio);
+    const g = canvas.getContext('2d');
+    g.scale(canvas.width / 22, canvas.height / 22);
+    drawBadge(g, 1, 1, 20, kind);
+    return canvas;
   }
 
   function cardDescription(card, opts) {
@@ -316,54 +373,6 @@
     g.fillStyle = 'rgba(255,255,255,0.24)';
     g.fillRect(0, 0, w, 3);
     g.fillRect(0, 0, 2, h - 5);
-
-    // Monster whites: pixel purple bracket marks plus a compact pixel monster badge at bottom-right.
-    if (npcWhite) {
-      const purple = '#8B5CF6';
-      const arm = Math.max(6, Math.round(w * 0.2));
-      const inset = Math.max(3, Math.round(w * 0.08));
-      const lw = Math.max(2, Math.round(w * 0.045));
-      g.save();
-      g.strokeStyle = purple;
-      g.lineCap = 'square';
-      g.lineJoin = 'miter';
-      g.lineWidth = lw;
-      g.beginPath();
-      g.moveTo(w - inset, inset + arm);
-      g.lineTo(w - inset, inset);
-      g.lineTo(w - inset - arm, inset);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(inset, h - inset - arm);
-      g.lineTo(inset, h - inset);
-      g.lineTo(inset + arm, h - inset);
-      g.stroke();
-      const badgeSize = Math.max(10, Math.round(w * 0.24));
-      const bx = w - inset - badgeSize;
-      const by = h - inset - badgeSize;
-      const badgeX = bx + badgeSize / 2;
-      const badgeY = by + badgeSize / 2;
-      g.fillStyle = '#1E1138';
-      g.strokeStyle = '#C4B5FD';
-      g.lineWidth = Math.max(1, Math.round(w * 0.024));
-      roundRect(g, bx, by, badgeSize, badgeSize, Math.max(2, Math.floor(badgeSize * 0.25)));
-      g.fill();
-      g.stroke();
-      // Pixel monster ears + mask silhouette.
-      const unit = Math.max(1, Math.floor(badgeSize / 8));
-      const mx = Math.round(badgeX - unit * 2.5);
-      const my = Math.round(badgeY - unit * 2.5);
-      g.fillStyle = purple;
-      g.fillRect(mx, my, unit, unit * 4);
-      g.fillRect(mx + unit * 4, my, unit, unit * 4);
-      g.fillRect(mx + unit, my + unit, unit * 3, unit * 4);
-      g.fillStyle = '#FCFBF7';
-      g.fillRect(mx + unit, my + unit * 2, unit, unit);
-      g.fillRect(mx + unit * 3, my + unit * 2, unit, unit);
-      g.fillRect(mx + unit * 2, my + unit * 4, unit, unit);
-      g.restore();
-    }
-
     g.restore();
 
     g.strokeStyle = 'rgba(14,18,24,0.48)'; g.lineWidth = 1;
@@ -372,16 +381,16 @@
     g.lineWidth = 1;
     roundRect(g, 3, 3, w - 6, h - 6, Math.max(2, r - 2)); g.stroke();
 
-    if (card.trophyWhite) {
-      g.strokeStyle = '#D7B76C';
+    if (npcWhite || card.trophyWhite) {
+      g.strokeStyle = npcWhite ? '#9263CE' : '#D7B76C';
       g.lineWidth = Math.max(1, Math.round(w * 0.02));
       roundRect(g, 2, 2, w - 4, h - 4, r);
       g.stroke();
-      if (w >= 48) {
+      if (!npcWhite && w >= 48) {
         const px = 6, py = h - 9;
         g.fillStyle = '#F4DF9A';
         g.fillRect(px, py, 2, 2);
-        if (!npcWhite) g.fillRect(w - px - 2, py, 2, 2);
+        g.fillRect(w - px - 2, py, 2, 2);
       }
     }
 
@@ -486,8 +495,14 @@
       if (!sourceKind) g.fillText(cornerMark, RIM + 3, RIM + 3);
     }
 
-    if (sourceKind === 'drop' || sourceKind === 'both') drawTrophyBadge(g, w, 'drop');
-    if (sourceKind === 'forge' || sourceKind === 'both') drawTrophyBadge(g, w, 'forge');
+    if (npcWhite || sourceKind) {
+      const inset = Math.max(3, Math.round(w * 0.07));
+      const size = Math.max(12, Math.round(w * 0.28));
+      const right = w - inset - size;
+      if (npcWhite) drawBadge(g, right, h - inset - size, size, 'monster');
+      if (sourceKind === 'drop' || sourceKind === 'both') drawBadge(g, inset, inset, size, 'drop');
+      if (sourceKind === 'forge' || sourceKind === 'both') drawBadge(g, right, inset, size, 'forge');
+    }
 
     remember(faceCache,cacheKey,c);
     return c;
@@ -563,6 +578,7 @@
     isNpcWhiteCard,
     isWhiteFace,
     renderCard,
+    renderBadge,
     renderCardBack,
     roundRect,
     cardIconsReady: Promise.all(iconLoadPromises)

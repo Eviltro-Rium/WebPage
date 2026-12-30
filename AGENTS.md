@@ -240,7 +240,7 @@ npx wrangler deploy --config wrangler.jsonc
 | 文件 | 职责 |
 | --- | --- |
 | `game/adventure/js/engine/adventure_engine.js` | 地图、房间、货币、库存、奖励、商店、铁匠铺、场景历史 |
-| `game/adventure/js/engine/loot.js` | 场景/怪物 → D12 → 战利白卡 |
+| `game/adventure/js/engine/loot.js` | 场景/怪物 → D12 → 兽元和战利白卡 |
 | `game/adventure/js/engine/glitch.js` | 故障房一次性 D12 事件与检查点 |
 | `game/adventure/js/engine/sacrifice.js` | 献祭房扣血换道具/升级白卡 |
 | `game/adventure/js/battle/battle_engine.js` | `AdventureBattleEngine`，冒险战斗和双牌堆 |
@@ -284,7 +284,7 @@ npx wrangler deploy --config wrangler.jsonc
 1. `game/adventure/js/monsters/<scene>.js`：`registerMonster`/`registerBoss`，并维护 `AdventureMonsterPool`、`AdventureElitePool`、`AdventureBossPool` 的层数与 `minStage`。
 2. `game/adventure/js/content/monster_registry.js`：桥接 `attack*`/`defend*`/阶段修正/技能文本。
 3. `game/adventure/js/content/stage_guide.js`：图鉴文案、出现条件和阶段强化。
-4. `game/adventure/js/engine/loot.js`：掉落表（区间用包含等号的 `roll <= threshold`；普通 ≤4/12，Boss ≤6/12；精英第 10 面 `DrawTwoTrophy`）。
+4. `game/adventure/js/engine/loot.js`：掉落表（通用面优先，专属区间含两端，Boss 只用 Boss 通用面和自身专属面）。
 5. `game/docs/adventure_guide/<scene>.md`、`loot.md`、必要时 `rooms.md`。
 6. 测试：基础数值、阶段修正、攻击/防御钩子、掉落边界（1/4/6/10/11/12）、Boss 池层数。
 

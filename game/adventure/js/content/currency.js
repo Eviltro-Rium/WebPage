@@ -4,14 +4,11 @@
  * 兽元：5种——本兽元(ben)、草兽元(cao)、水兽元(shui)、火兽元(huo)、万能兽元(wuneng)。
  *   默认上限 9；每件「兽元袋」增加 3（最多两件）。超过需舍弃（类似桌游璀璨宝石）。
  *
- * 兽元奖励8种等可能情况（普通房间完成后结算）：
- *   情况0：4种普通兽元各1个 → 玩家选2个
- *   情况1-6：2种普通兽元各2个 → 玩家选2个
- *   情况7：直接获得1个万能兽元
+ * 战斗兽元由战利品骰统一发放。奖励房门票与铁匠铺的指定类型费用分开计算。
  */
 (function () {
-  const random = () => window.FurryGame && window.FurryGame.CombatRuntime
-    ? window.FurryGame.CombatRuntime.random() : Math.random();
+  const REWARD_DOOR_COST = Object.freeze(['any', 'any']);
+  const isDoor = need => Array.isArray(need) && need.length === 2 && need.every(t => t === 'any');
   const BEAST_TYPES = ['ben', 'cao', 'shui', 'huo'];
   const UNIVERSAL_TYPE = 'wuneng';
   const ALL_BEAST_TYPES = ['ben', 'cao', 'shui', 'huo', 'wuneng'];
@@ -53,11 +50,6 @@
     huo: 'red',
     wuneng: 'purple'
   };
-
-  const TYPE_PAIRS = [
-    ['ben', 'cao'], ['ben', 'shui'], ['ben', 'huo'],
-    ['cao', 'shui'], ['cao', 'huo'], ['shui', 'huo']
-  ];
 
   class AdventureCurrency {
     constructor() {
@@ -110,6 +102,7 @@
 
     /** needed: 普通兽元类型数组，如 ['ben','huo']；不足时可用万能兽元替代 */
     canPayBeastCost(needed) {
+      if (isDoor(needed)) return this.listBeastPaymentPlans(needed).length > 0;
       const req = this._countBeastNeed(needed);
       if (!req) return false;
       let wild = (this.tokens.wuneng || 0) - (req.wuneng || 0);
@@ -130,6 +123,23 @@
      *  { ben,cao,shui,huo,wuneng, usesWild }. usesWild = substitute for typed
      *  slots only (explicit cost wuneng does not count). Empty when unaffordable. */
     listBeastPaymentPlans(needed) {
+      if (isDoor(needed)) {
+        const plans = [];
+        const empty = { ben: 0, cao: 0, shui: 0, huo: 0, wuneng: 0, usesWild: false };
+        // 同色和混色都能支付，万能单独抵整扇门，不与普通兽元混用。
+        BEAST_TYPES.forEach((a, index) => {
+          if (!this.tokens[a]) return;
+          for (const b of BEAST_TYPES.slice(index)) {
+            if (this.tokens[b] < (a === b ? 2 : 1)) continue;
+            const plan = { ...empty };
+            plan[a]++;
+            plan[b]++;
+            plans.push(plan);
+          }
+        });
+        if (this.tokens.wuneng >= 1) plans.push({ ...empty, wuneng: 1, usesWild: true });
+        return plans;
+      }
       const req = this._countBeastNeed(needed);
       if (!req) return [];
       const wildBase = req.wuneng || 0;
@@ -187,8 +197,9 @@
      */
     payBeastCost(needed, spend) {
       if (!this.canPayBeastCost(needed)) return false;
-      if (spend) {
+      if (spend || isDoor(needed)) {
         const plans = this.listBeastPaymentPlans(needed);
+        if (!spend) spend = plans[0];
         const match = plans.find(p =>
           BEAST_TYPES.every(t => (p[t] || 0) === (spend[t] || 0)) &&
           (p.wuneng || 0) === (spend.wuneng || 0)
@@ -253,29 +264,8 @@
       };
     }
 
-    static rollBeastReward() {
-      const r = Math.floor(random() * 8);
-      if (r === 7) {
-        return { scenario: r, auto: true, offered: { wuneng: 1 }, pickCount: 0 };
-      }
-      if (r === 0) {
-        return { scenario: r, auto: false, offered: { ben: 1, cao: 1, shui: 1, huo: 1 }, pickCount: 2 };
-      }
-      const pair = TYPE_PAIRS[r - 1];
-      return {
-        scenario: r, auto: false,
-        offered: {}, pickCount: 2,
-        offeredTypes: pair
-      };
-    }
-
-    /** 奖励房开门：随机两个普通兽元（可相同，不含万能） */
-    static rollDoorCost() {
-      const a = BEAST_TYPES[Math.floor(random() * BEAST_TYPES.length)];
-      const b = BEAST_TYPES[Math.floor(random() * BEAST_TYPES.length)];
-      return [a, b];
-    }
-
+    static REWARD_DOOR_COST = REWARD_DOOR_COST;
+    static REWARD_DOOR_LABEL = '任意普通兽元×2 或 万能兽元×1';
     static BEAST_TYPES = BEAST_TYPES;
     static UNIVERSAL_TYPE = UNIVERSAL_TYPE;
     static ALL_BEAST_TYPES = ALL_BEAST_TYPES;
@@ -287,7 +277,6 @@
     static BEAST_COLOR = BEAST_COLOR;
     static BEAST_ICON = BEAST_ICON;
     static GOLD_ICON = GOLD_ICON;
-    static TYPE_PAIRS = TYPE_PAIRS;
   }
 
   window.AdventureCurrency = AdventureCurrency;

@@ -24,7 +24,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js'
 ]);
 
 for (const relative of sources) {
@@ -32,7 +31,7 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge, Engine } = context;
+const { AdventureRegistry, AdventureMonsterBridge, Engine } = context;
 const getMonster = name => AdventureRegistry.getMonster(name);
 const { applyStageMods } = AdventureMonsterBridge;
 
@@ -51,27 +50,6 @@ test('DesertCamel base stats and pool', () => {
   assert.ok(pool['*'].includes('DesertBison'));
   assert.ok(!pool['*'].includes('DesertCamel'));
   assert.ok(context.AdventureElitePool.desert[3].includes('DesertCamel'));
-});
-
-test('DesertCamel loot: 1-2 sandblind, 3-4 thorns', () => {
-  for (const roll of [1, 2]) {
-    const result = AdventureLoot.rollMonsterDrop('desert', 'DesertCamel', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'SandblindTrophy');
-  }
-  for (const roll of [3, 4]) {
-    const result = AdventureLoot.rollMonsterDrop('desert', 'DesertCamel', () => (roll - 1) / 12);
-    assert.equal(result.roll, roll);
-    assert.equal(result.drops.length, 1);
-    assert.equal(result.drops[0], 'ThornsTrophy');
-  }
-  for (const roll of [5, 6, 7, 8, 9, 10]) {
-    const result = AdventureLoot.rollMonsterDrop('desert', 'DesertCamel', () => (roll - 1) / 12);
-    assert.equal(result.drops.length, 0);
-  }
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertCamel', null, 11).drops), ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertCamel', null, 12).drops), ['PurifyWaterTrophy']);
 });
 
 test('DesertCamel attack hooks', () => {

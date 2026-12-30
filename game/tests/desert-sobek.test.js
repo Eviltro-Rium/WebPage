@@ -16,7 +16,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js',
   'adventure/js/content/stage_guide.js',
   'adventure/js/battle/battle_engine.js',
   'adventure/js/battle/adventure_battle_items.js'
@@ -27,7 +26,7 @@ for (const relative of sources) {
 }
 
 const {
-  AdventureRegistry, AdventureLoot, AdventureMonsterBridge, Engine,
+  AdventureRegistry, AdventureMonsterBridge, Engine,
   CharacterRegistry, AdventureBattleEngine, AdventureStageGuide, AdventureMonsterNotes
 } = context;
 const { applyStageMods, getAdventureNpcSkillDesc: describe } = AdventureMonsterBridge;
@@ -77,20 +76,6 @@ test('DesertSobek base stats, boss pool, icon, whiteZeros', () => {
     assert.equal(pool[stage].includes('Anubis'), stage >= 3);
     assert.ok(pool[stage].includes('DesertHyena'));
   }
-});
-
-test('DesertSobek loot: 1-4 LushTrophy, 5 CritTrophy, 6 PiercingTrophy', () => {
-  for (const roll of [1, 2, 3, 4]) {
-    const r = AdventureLoot.rollMonsterDrop('desert', 'DesertSobek', () => (roll - 1) / 12);
-    assert.deepEqual(Array.from(r.drops), ['LushTrophy']);
-  }
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertSobek', () => 4 / 12).drops), ['CritTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertSobek', () => 5 / 12).drops), ['PiercingTrophy']);
-  for (const roll of [7, 10]) {
-    assert.equal(AdventureLoot.rollMonsterDrop('desert', 'DesertSobek', () => (roll - 1) / 12).drops.length, 0);
-  }
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertSobek', null, 11).drops), ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertSobek', null, 12).drops), ['PurifyWaterTrophy']);
 });
 
 test('DesertSobek attack 1/2/3: 4 damage + bleed', () => {

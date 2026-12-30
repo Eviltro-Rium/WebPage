@@ -109,7 +109,6 @@
           visited: !!room.visited,
           cleared: !!room.cleared,
           rewardClaimed: !!room.rewardClaimed,
-          beastTokenClaimed: !!room.beastTokenClaimed,
           locked: !!room.locked,
           stashedLoot: CLONE(room.stashedLoot) || null,
           glitchEvent: CLONE(room.glitchEvent) || null,
@@ -122,7 +121,6 @@
           blacksmithSlots: Array.isArray(room.blacksmithSlots) ? CLONE(room.blacksmithSlots) : null,
           shopItems: CLONE(room.shopItems) || null,
           shopSold: CLONE(room.shopSold) || {},
-          doorCost: Array.isArray(room.doorCost) ? room.doorCost.slice(0, 2) : null,
           doorUnlocked: !!room.doorUnlocked
         };
         if (room.blacksmithTrophySlot !== undefined) entry.blacksmithTrophySlot = CLONE(room.blacksmithTrophySlot);
@@ -169,9 +167,8 @@
       trophyWhiteCards: (s.trophyWhiteCards || []).slice(),
       accessories: (s.accessories || []).slice(),
       magazineReserve: CLONE(s.magazineReserve) || [],
-      beastReward: CLONE(s.beastReward) || null,
-      beastSelection: CLONE(s.beastSelection) || [],
       pendingDiscard: s.pendingDiscard || 0,
+      beastDiscardReturnPhase: s.beastDiscardReturnPhase || null,
       pendingItemDiscard: s.pendingItemDiscard || 0,
       itemDiscardReturn: CLONE(s.itemDiscardReturn) || null,
       pendingTrophyDiscard: s.pendingTrophyDiscard || 0,

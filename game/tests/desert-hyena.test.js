@@ -16,7 +16,6 @@ const context = vm.createContext({
 context.window = context;
 
 const sources = expand(['characters', 'ai', 'combat', 'adventure_content']).concat([
-  'adventure/js/engine/loot.js',
   'adventure/js/content/stage_guide.js'
 ]);
 for (const relative of sources) {
@@ -24,7 +23,7 @@ for (const relative of sources) {
   vm.runInContext(fs.readFileSync(file, 'utf8'), context, { filename: file });
 }
 
-const { AdventureRegistry, AdventureLoot, AdventureMonsterBridge, Engine, CharacterRegistry } = context;
+const { AdventureRegistry, AdventureMonsterBridge, Engine, CharacterRegistry } = context;
 const { applyStageMods, getAdventureNpcSkillDesc: describe } = AdventureMonsterBridge;
 const getBoss = name => AdventureRegistry.getBoss(name);
 
@@ -74,20 +73,6 @@ test('DesertHyena base stats, boss pool, icon, whiteZeros', () => {
     assert.ok(pool[stage].includes('DesertHyena'), 'stage ' + stage);
     assert.equal(pool[stage].includes('Anubis'), stage >= 3);
   }
-});
-
-test('DesertHyena loot: 1-4 piercing, 5 crit, 6 thorns', () => {
-  for (const roll of [1, 2, 3, 4]) {
-    const r = AdventureLoot.rollMonsterDrop('desert', 'DesertHyena', null, roll);
-    assert.deepEqual(Array.from(r.drops), ['PiercingTrophy']);
-  }
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertHyena', null, 5).drops), ['CritTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertHyena', null, 6).drops), ['ThornsTrophy']);
-  for (const roll of [7, 8, 9, 10]) {
-    assert.equal(AdventureLoot.rollMonsterDrop('desert', 'DesertHyena', null, roll).drops.length, 0);
-  }
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertHyena', null, 11).drops), ['SmallPotionTrophy']);
-  assert.deepEqual(Array.from(AdventureLoot.rollMonsterDrop('desert', 'DesertHyena', null, 12).drops), ['PurifyWaterTrophy']);
 });
 
 test('DesertHyena attack 1/2 scales with bleed (3 + layers)', () => {

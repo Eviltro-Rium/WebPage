@@ -189,7 +189,7 @@ test('glitch victory keeps normal monster trophy drops and skips normal rewards 
   const battle = new ctx.AdventureBattleEngine();
   battle._adventureEngine = eng;
   battle.startAdventure({ player: 'Ryan', opponent: eng.s.combat.enemy.name, stage: 3, scene: 'castle' });
-  const dropRow = ctx.AdventureLoot.getDropTable(eng.s.combat.enemy.name).find(row => row.first <= 10 && row.drops.length);
+  const dropRow = ctx.AdventureLoot.getDropTable(eng.s.combat.enemy.name).find(row => row.first === 11);
   assert.ok(dropRow, 'foreign monster has its own trophy rule');
   ctx.FurryGame.CombatRuntime.setRandomSource(() => (dropRow.first - .5) / 12);
   battle.s.ai.hp = 0; battle.s.ai.alive = false; battle.check();
@@ -201,7 +201,7 @@ test('glitch victory keeps normal monster trophy drops and skips normal rewards 
   eng.onCombatEnd('win');
   assert.equal(eng.s.phase, ctx.AdventurePhase.MAP);
   assert.equal(eng.s.pendingCombatReward, null);
-  assert.equal(eng.s.beastReward, null);
+  assert.equal(eng.s.currency.tokens.wuneng, 0);
   assert.equal(eng.s.currency.gold, gold);
   assert.equal(eng.s.player.hp, hp);
   eng.enterCurrent();
