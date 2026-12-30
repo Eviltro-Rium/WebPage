@@ -113,9 +113,9 @@ test('loot sheet shows numeric conditions with card faces and becomes the reward
     ui._showTrophySettlement({monsterName:'DungeonGoblin',roll:7,drops:['SmallPotionTrophy','GuardTrophy']},true);
     assert.equal(overlay.querySelector('td.is-hit').colSpan,3);
     assert.equal(overlay.querySelectorAll('td.is-hit canvas').length,2);
-    ui._showTrophySettlement({monsterName:'CastleBear',roll:5,tokens:{ben:1,cao:1},drops:[]},true);
+    ui._showTrophySettlement({monsterName:'CastleBear',roll:5,tokens:{ben:2,cao:2},drops:[]},true);
     assert.match(overlay.querySelector('.trophy-settle-status').textContent,/获得兽元/);
-    assert.deepEqual([...overlay.querySelectorAll('.is-hit .trophy-settle-token')].map(el=>el.textContent),['×1','×1']);
+    assert.deepEqual([...overlay.querySelectorAll('.is-hit .trophy-settle-token')].map(el=>el.textContent),['×2','×2']);
     engine.s.phase=w.AdventurePhase.COMBAT_SETTLE;
     engine.s.pendingCombatReward={stage:'basic',basic:{kind:'gold',gold:3}};
     w.AdventureBattleController.resumeSettlement(engine);

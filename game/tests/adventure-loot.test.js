@@ -14,74 +14,74 @@ const loot = ctx.AdventureLoot;
 
 // 独立列出各面期望，普通与精英从 5 点开始，Boss 从 1 点开始。
 const castle = {
-  CastleFirefly: ['ben*2', '-', 'Fly', 'Fly', 'Fly'],
-  CastleWolf: ['ben*2', 'Guard', 'Guard', 'Guard', 'Guard'],
-  CastleFox: ['ben huo', 'Piercing', 'Piercing', 'Piercing', 'Piercing'],
-  CastleBear: ['ben cao', 'Guard', 'Guard', 'Piercing', 'Piercing'],
-  CastleTiger: ['huo shui', 'Piercing', 'Piercing', 'Piercing', 'Piercing'],
-  CastleCrow: ['ben shui', '-', 'Fly', 'Fly', 'Fly'],
-  CastleBat: ['ben*2', '-', 'Piercing', 'Fly'],
-  CastleGhost: ['ben*2', 'Fly', 'Fly', 'Fly'],
+  CastleFirefly: ['ben*4', '-', 'Fly', 'Fly', 'Fly'],
+  CastleWolf: ['ben*4', 'Guard', 'Guard', 'Guard', 'Guard'],
+  CastleFox: ['ben*2 huo*2', 'Piercing', 'Piercing', 'Piercing', 'Piercing'],
+  CastleBear: ['ben*2 cao*2', 'Guard', 'Guard', 'Piercing', 'Piercing'],
+  CastleTiger: ['huo*2 shui*2', 'Piercing', 'Piercing', 'Piercing', 'Piercing'],
+  CastleCrow: ['ben*2 shui*2', '-', 'Fly', 'Fly', 'Fly'],
+  CastleBat: ['ben*4', '-', 'Piercing', 'Fly'],
+  CastleGhost: ['ben*4', 'Fly', 'Fly', 'Fly'],
   DungeonGoblin: ['-', 'Guard SmallPotion', 'Guard SmallPotion', 'Guard SmallPotion'],
-  CastleChameleon: ['Poison', 'Poison', 'Poison', 'Poison', 'Guard', 'Guard', 'cao*2', 'cao*2', 'wuneng'],
-  CastleEagle: ['Crit', 'Crit', 'Crit', 'Fly', 'Fly', 'Fly', 'ben', 'ben', 'shui'],
-  CastleGargoyle: ['Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'wuneng', 'wuneng', 'wuneng']
+  CastleChameleon: ['Poison', 'Poison', 'Poison', 'Poison', 'Guard', 'Guard', 'cao*4', 'cao*4', 'wuneng*2'],
+  CastleEagle: ['Crit', 'Crit', 'Crit', 'Fly', 'Fly', 'Fly', 'ben*4', 'ben*4', 'shui*4'],
+  CastleGargoyle: ['Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'wuneng*2', 'wuneng*2', 'wuneng*2']
 };
 const desert = {
-  DesertBison: ['ben huo', 'Piercing', 'Piercing', 'Crit', 'Crit'],
-  DesertSandworm: ['cao*2', 'Sandblind', 'Sandblind', 'Parasite', 'Parasite'],
-  DesertScarab: ['Crit', 'Crit', 'Fly', 'Fly', 'wuneng'],
-  DesertScorpion: ['ben cao', 'Poison', 'Poison', 'Thorns', 'Thorns'],
-  DesertViper: ['cao*2', 'Poison', 'Poison', 'Poison', 'Poison'],
-  DesertVulture: ['ben huo', 'Fly', 'Fly', 'Sandblind', 'Sandblind'],
+  DesertBison: ['ben*2 huo*2', 'Piercing', 'Piercing', 'Crit', 'Crit'],
+  DesertSandworm: ['cao*4', 'Sandblind', 'Sandblind', 'Parasite', 'Parasite'],
+  DesertScarab: ['Crit', 'Crit', 'Fly', 'Fly', 'wuneng*2'],
+  DesertScorpion: ['ben*2 cao*2', 'Poison', 'Poison', 'Thorns', 'Thorns'],
+  DesertViper: ['cao*4', 'Poison', 'Poison', 'Poison', 'Poison'],
+  DesertVulture: ['ben*2 huo*2', 'Fly', 'Fly', 'Sandblind', 'Sandblind'],
   DesertLizard: ['Sandblind', 'Sandblind', 'Quicksand', 'Quicksand'],
-  DesertAntlion: ['ben huo', 'Quicksand', 'Thorns', 'Thorns'],
-  DesertCamel: ['ben cao', 'Sandblind', 'Sandblind', 'Thorns'],
-  DesertSobek: ['Lush', 'Lush', 'Lush', 'Lush', 'Crit', 'Piercing', 'ben cao', 'ben cao', 'ben cao'],
-  DesertHyena: ['Piercing', 'Piercing', 'Piercing', 'Crit', 'Crit', 'Thorns', 'ben cao', 'ben cao', 'ben cao'],
-  Anubis: ['Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'wuneng', 'wuneng', 'wuneng']
+  DesertAntlion: ['ben*2 huo*2', 'Quicksand', 'Thorns', 'Thorns'],
+  DesertCamel: ['ben*2 cao*2', 'Sandblind', 'Sandblind', 'Thorns'],
+  DesertSobek: ['Lush', 'Lush', 'Lush', 'Lush', 'Crit', 'Piercing', 'ben*2 cao*2', 'ben*2 cao*2', 'ben*2 cao*2'],
+  DesertHyena: ['Piercing', 'Piercing', 'Piercing', 'Crit', 'Crit', 'Thorns', 'ben*2 cao*2', 'ben*2 cao*2', 'ben*2 cao*2'],
+  Anubis: ['Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'wuneng*2', 'wuneng*2', 'wuneng*2']
 };
 const forest = {
-  ForestMonkey: ['cao*2', 'Lush', 'Lush', 'Lush', 'Lush'],
-  ForestDeer: ['ben cao', 'Lush', 'Lush', 'Guard', 'Guard'],
-  ForestLeech: ['cao shui', 'Parasite', 'Parasite', 'Piercing', 'Piercing'],
-  ForestCrocodile: ['ben shui', 'Piercing', 'Piercing', 'Piercing', 'Piercing'],
-  ForestLadybug: ['ben*2', '-', 'Lush', 'Lush', 'Lush'],
-  ForestRafflesia: ['cao*2', 'Lush', 'Lush', 'Poison', 'Poison'],
-  ForestDendrobatidFrog: ['cao shui', '-', 'Poison', 'Poison'],
-  ForestCapybara: ['cao shui', 'cao shui', 'Guard', 'Guard'],
-  ForestPiranha: ['huo shui', 'Piercing', 'Piercing', 'Piercing'],
-  ForestPanda: ['Lush', 'Lush', 'Lush', 'Lush', 'Guard', 'Guard', 'cao*2', 'cao*2', 'wuneng'],
-  ForestPython: ['Poison', 'Poison', 'Poison', 'Poison', 'Poison', 'Poison', 'ben cao', 'ben cao', 'ben cao'],
-  ForestDryad: ['Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'wuneng', 'wuneng', 'wuneng']
+  ForestMonkey: ['cao*4', 'Lush', 'Lush', 'Lush', 'Lush'],
+  ForestDeer: ['ben*2 cao*2', 'Lush', 'Lush', 'Guard', 'Guard'],
+  ForestLeech: ['cao*2 shui*2', 'Parasite', 'Parasite', 'Piercing', 'Piercing'],
+  ForestCrocodile: ['ben*2 shui*2', 'Piercing', 'Piercing', 'Piercing', 'Piercing'],
+  ForestLadybug: ['ben*4', '-', 'Lush', 'Lush', 'Lush'],
+  ForestRafflesia: ['cao*4', 'Lush', 'Lush', 'Poison', 'Poison'],
+  ForestDendrobatidFrog: ['cao*2 shui*2', '-', 'Poison', 'Poison'],
+  ForestCapybara: ['cao*2 shui*2', 'cao*2 shui*2', 'Guard', 'Guard'],
+  ForestPiranha: ['huo*2 shui*2', 'Piercing', 'Piercing', 'Piercing'],
+  ForestPanda: ['Lush', 'Lush', 'Lush', 'Lush', 'Guard', 'Guard', 'cao*4', 'cao*4', 'wuneng*2'],
+  ForestPython: ['Poison', 'Poison', 'Poison', 'Poison', 'Poison', 'Poison', 'ben*2 cao*2', 'ben*2 cao*2', 'ben*2 cao*2'],
+  ForestDryad: ['Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'wuneng*2', 'wuneng*2', 'wuneng*2']
 };
 const ocean = {
-  FrozenOceanLynx: ['ben shui', 'Freeze', 'Freeze', 'IceSeal', 'IceSeal'],
-  FrozenWhale: ['shui*2', 'Diving', 'Diving', 'Hypothermia', 'Hypothermia'],
-  FrozenOceanSeal: ['huo shui', 'Freeze', 'Freeze', 'Freeze', 'wuneng'],
-  FrozenPolarBear: ['cao shui', 'Piercing', 'Piercing', 'Hypothermia', 'Hypothermia'],
-  FrozenOceanSnowyOwl: ['ben shui', 'Fly', 'Fly', 'Fly', 'Fly'],
-  FrozenOceanSamoyed: ['cao shui', 'Freeze', 'Freeze', 'IceSeal', 'IceSeal'],
-  FrozenOceanOctopus: ['shui*2', 'Diving', 'IceSeal', 'IceSeal'],
-  FrozenOceanShark: ['shui*2', 'Piercing', 'Piercing', 'Piercing'],
-  FrozenOceanTubeWorm: ['huo shui', 'Burn', 'Burn', 'Diving'],
-  FrozenOrca: ['Hypothermia', 'Hypothermia', 'Hypothermia', 'Piercing', 'Piercing', 'Diving', 'shui*2', 'shui*2', 'wuneng'],
-  FrozenMammoth: ['Hypothermia', 'Hypothermia', 'Hypothermia', 'Guard', 'Guard', 'Piercing', 'ben shui', 'ben shui', 'ben shui'],
-  FrozenKraken: ['Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'wuneng', 'wuneng', 'wuneng']
+  FrozenOceanLynx: ['ben*2 shui*2', 'Freeze', 'Freeze', 'IceSeal', 'IceSeal'],
+  FrozenWhale: ['shui*4', 'Diving', 'Diving', 'Hypothermia', 'Hypothermia'],
+  FrozenOceanSeal: ['huo*2 shui*2', 'Freeze', 'Freeze', 'Freeze', 'wuneng*2'],
+  FrozenPolarBear: ['cao*2 shui*2', 'Piercing', 'Piercing', 'Hypothermia', 'Hypothermia'],
+  FrozenOceanSnowyOwl: ['ben*2 shui*2', 'Fly', 'Fly', 'Fly', 'Fly'],
+  FrozenOceanSamoyed: ['cao*2 shui*2', 'Freeze', 'Freeze', 'IceSeal', 'IceSeal'],
+  FrozenOceanOctopus: ['shui*4', 'Diving', 'IceSeal', 'IceSeal'],
+  FrozenOceanShark: ['shui*4', 'Piercing', 'Piercing', 'Piercing'],
+  FrozenOceanTubeWorm: ['huo*2 shui*2', 'Burn', 'Burn', 'Diving'],
+  FrozenOrca: ['Hypothermia', 'Hypothermia', 'Hypothermia', 'Piercing', 'Piercing', 'Diving', 'shui*4', 'shui*4', 'wuneng*2'],
+  FrozenMammoth: ['Hypothermia', 'Hypothermia', 'Hypothermia', 'Guard', 'Guard', 'Piercing', 'ben*2 shui*2', 'ben*2 shui*2', 'ben*2 shui*2'],
+  FrozenKraken: ['Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'Zero', 'wuneng*2', 'wuneng*2', 'wuneng*2']
 };
 const volcano = {
-  VolcanoSalamander: ['cao huo', 'Burn', 'Burn', 'Scorch', 'Scorch'],
-  VolcanoCrab: ['huo shui', 'MagmaVein', 'MagmaVein', 'MagmaVein', 'Guard'],
-  VolcanoAshWolf: ['huo*2', 'Burn', 'Burn', 'Burn', 'Burn'],
-  VolcanoObsidianBoar: ['ben huo', 'Burn', 'Burn', 'Burn', 'Piercing'],
-  VolcanoCinderBadger: ['ben*2', '-', 'Guard', 'Burn', 'Poison'],
-  VolcanoMagmaSlug: ['cao huo', 'Guard', 'Guard', 'Sandblind', 'Sandblind'],
-  VolcanoBasaltCentipede: ['cao huo', 'Burn', 'Poison', 'Poison'],
-  VolcanoObsidianArmadillo: ['ben huo', 'Guard', 'Scorch', 'Scorch'],
-  VolcanoSulfurWeasel: ['huo*2', 'Burn', 'Burn', 'Burn'],
-  VolcanoFlameLion: ['Burn', 'Burn', 'MagmaVein', 'MagmaVein', 'Scorch', 'Scorch', 'huo*2', 'huo*2', 'wuneng'],
-  VolcanoMagmaRhino: ['MagmaVein', 'MagmaVein', 'MagmaVein', 'Piercing', 'Piercing', 'Guard', 'ben huo', 'ben huo', 'ben huo'],
-  VolcanoCinderPhoenix: ['Fly', 'Fly', 'Fly', 'Scorch', 'Scorch', 'Burn', 'wuneng', 'wuneng', 'wuneng']
+  VolcanoSalamander: ['cao*2 huo*2', 'Burn', 'Burn', 'Scorch', 'Scorch'],
+  VolcanoCrab: ['huo*2 shui*2', 'MagmaVein', 'MagmaVein', 'MagmaVein', 'Guard'],
+  VolcanoAshWolf: ['huo*4', 'Burn', 'Burn', 'Burn', 'Burn'],
+  VolcanoObsidianBoar: ['ben*2 huo*2', 'Burn', 'Burn', 'Burn', 'Piercing'],
+  VolcanoCinderBadger: ['ben*4', '-', 'Guard', 'Burn', 'Poison'],
+  VolcanoMagmaSlug: ['cao*2 huo*2', 'Guard', 'Guard', 'Sandblind', 'Sandblind'],
+  VolcanoBasaltCentipede: ['cao*2 huo*2', 'Burn', 'Poison', 'Poison'],
+  VolcanoObsidianArmadillo: ['ben*2 huo*2', 'Guard', 'Scorch', 'Scorch'],
+  VolcanoSulfurWeasel: ['huo*4', 'Burn', 'Burn', 'Burn'],
+  VolcanoFlameLion: ['Burn', 'Burn', 'MagmaVein', 'MagmaVein', 'Scorch', 'Scorch', 'huo*4', 'huo*4', 'wuneng*2'],
+  VolcanoMagmaRhino: ['MagmaVein', 'MagmaVein', 'MagmaVein', 'Piercing', 'Piercing', 'Guard', 'ben*2 huo*2', 'ben*2 huo*2', 'ben*2 huo*2'],
+  VolcanoCinderPhoenix: ['Fly', 'Fly', 'Fly', 'Scorch', 'Scorch', 'Burn', 'wuneng*2', 'wuneng*2', 'wuneng*2']
 };
 const exclusive = { castle, desert, forest, ocean, volcano };
 function contents({ tokens, drops }) {
@@ -104,7 +104,7 @@ for (const [rank, pool, rolls] of [
       assert.equal(rule.scene, scene);
       assert.equal(rule.rank, rank);
       assert.equal(rule.rollCount, rolls);
-      const start = rank === 'boss' ? [] : ['huo', 'shui', 'cao', 'ben'];
+      const start = rank === 'boss' ? [] : ['huo*2', 'shui*2', 'cao*2', 'ben*2'];
       const end = rank === 'normal' ? ['wuneng'] : rank === 'elite' ? ['wuneng', 'DrawTwo'] : ['DrawTwo'];
       const middle = exclusive[scene][name];
       const faces = [...start, ...middle, ...end, 'SmallPotion', 'PurifyWater'];

@@ -6,11 +6,12 @@
   const cards = (...names) => reward({}, ...names);
   const none = reward();
   const ordinary = {
-    1: reward({ huo: 1 }), 2: reward({ shui: 1 }),
-    3: reward({ cao: 1 }), 4: reward({ ben: 1 })
+    1: reward({ huo: 2 }), 2: reward({ shui: 2 }),
+    3: reward({ cao: 2 }), 4: reward({ ben: 2 })
   };
   const potions = { 11: cards('SmallPotionTrophy'), 12: cards('PurifyWaterTrophy') };
   const wild = reward({ wuneng: 1 });
+  const exclusiveWild = reward({ wuneng: 2 });
   const doubleDraw = cards('DrawTwoTrophy');
   const COMMON = {
     normal: { rolls: 1, faces: { ...ordinary, 10: wild, ...potions } },
@@ -26,7 +27,7 @@
     return faces;
   }
 
-  const twoOrigin = reward({ ben: 2 });
+  const twoOrigin = reward({ ben: 4 });
   const fly = cards('FlyTrophy');
   const bleed = cards('PiercingTrophy');
   const guard = cards('GuardTrophy');
@@ -35,14 +36,14 @@
   const sandblind = cards('SandblindTrophy');
   const quicksand = cards('QuicksandTrophy');
   const thorns = cards('ThornsTrophy');
-  const originFire = reward({ ben: 1, huo: 1 });
-  const originGrass = reward({ ben: 1, cao: 1 });
-  const originWater = reward({ ben: 1, shui: 1 });
-  const grassWater = reward({ cao: 1, shui: 1 });
-  const waterFire = reward({ shui: 1, huo: 1 });
-  const fireGrass = reward({ huo: 1, cao: 1 });
-  const twoWater = reward({ shui: 2 });
-  const twoFire = reward({ huo: 2 });
+  const originFire = reward({ ben: 2, huo: 2 });
+  const originGrass = reward({ ben: 2, cao: 2 });
+  const originWater = reward({ ben: 2, shui: 2 });
+  const grassWater = reward({ cao: 2, shui: 2 });
+  const waterFire = reward({ shui: 2, huo: 2 });
+  const fireGrass = reward({ huo: 2, cao: 2 });
+  const twoWater = reward({ shui: 4 });
+  const twoFire = reward({ huo: 4 });
   const lush = cards('LushTrophy');
   const parasite = cards('ParasiteTrophy');
   const freeze = cards('FreezeTrophy');
@@ -53,7 +54,7 @@
   const scorch = cards('ScorchTrophy');
   const magma = cards('MagmaVeinTrophy');
   const zero = cards('ZeroTrophy');
-  const twoGrass = reward({ cao: 2 });
+  const twoGrass = reward({ cao: 4 });
   // 专属表显式标注级别，单独读取掉落配置时也能正确区分三种通用面。
   const normal = faces => ({ rank: 'normal', faces });
   const elite = faces => ({ rank: 'elite', faces });
@@ -62,27 +63,27 @@
     castle: {
       CastleFirefly: normal({ 5: twoOrigin, ...range(7, 9, fly) }),
       CastleWolf: normal({ 5: twoOrigin, ...range(6, 9, guard) }),
-      CastleFox: normal({ 5: reward({ ben: 1, huo: 1 }), ...range(6, 9, bleed) }),
-      CastleBear: normal({ 5: reward({ ben: 1, cao: 1 }), ...range(6, 7, guard), ...range(8, 9, bleed) }),
-      CastleTiger: normal({ 5: reward({ shui: 1, huo: 1 }), ...range(6, 9, bleed) }),
+      CastleFox: normal({ 5: originFire, ...range(6, 9, bleed) }),
+      CastleBear: normal({ 5: originGrass, ...range(6, 7, guard), ...range(8, 9, bleed) }),
+      CastleTiger: normal({ 5: waterFire, ...range(6, 9, bleed) }),
       CastleCrow: normal({ 5: originWater, ...range(7, 9, fly) }),
       CastleBat: elite({ 5: twoOrigin, 7: bleed, 8: fly }),
       CastleGhost: elite({ 5: twoOrigin, ...range(6, 8, fly) }),
       DungeonGoblin: elite(range(6, 8, cards('SmallPotionTrophy', 'GuardTrophy'))),
       CastleChameleon: boss({
         ...range(1, 4, cards('PoisonTrophy')), ...range(5, 6, guard),
-        ...range(7, 8, reward({ cao: 2 })), 9: wild
+        ...range(7, 8, twoGrass), 9: exclusiveWild
       }),
       CastleEagle: boss({
         ...range(1, 3, cards('CritTrophy')), ...range(4, 6, fly),
-        ...range(7, 8, reward({ ben: 1 })), 9: reward({ shui: 1 })
+        ...range(7, 8, twoOrigin), 9: twoWater
       }),
-      CastleGargoyle: boss({ ...range(1, 6, zero), ...range(7, 9, wild) })
+      CastleGargoyle: boss({ ...range(1, 6, zero), ...range(7, 9, exclusiveWild) })
     },
     desert: {
       DesertBison: normal({ 5: originFire, ...range(6, 7, bleed), ...range(8, 9, crit) }),
       DesertSandworm: normal({ 5: twoGrass, ...range(6, 7, sandblind), ...range(8, 9, parasite) }),
-      DesertScarab: normal({ ...range(5, 6, crit), ...range(7, 8, fly), 9: wild }),
+      DesertScarab: normal({ ...range(5, 6, crit), ...range(7, 8, fly), 9: exclusiveWild }),
       DesertScorpion: normal({ 5: originGrass, ...range(6, 7, poison), ...range(8, 9, thorns) }),
       DesertViper: normal({ 5: twoGrass, ...range(6, 9, poison) }),
       DesertVulture: normal({ 5: originFire, ...range(6, 7, fly), ...range(8, 9, sandblind) }),
@@ -91,7 +92,7 @@
       DesertCamel: elite({ 5: originGrass, ...range(6, 7, sandblind), 8: thorns }),
       DesertSobek: boss({ ...range(1, 4, lush), 5: crit, 6: bleed, ...range(7, 9, originGrass) }),
       DesertHyena: boss({ ...range(1, 3, bleed), ...range(4, 5, crit), 6: thorns, ...range(7, 9, originGrass) }),
-      Anubis: boss({ ...range(1, 6, zero), ...range(7, 9, wild) })
+      Anubis: boss({ ...range(1, 6, zero), ...range(7, 9, exclusiveWild) })
     },
     forest: {
       ForestMonkey: normal({ 5: twoGrass, ...range(6, 9, lush) }),
@@ -103,23 +104,23 @@
       ForestDendrobatidFrog: elite({ 5: grassWater, ...range(7, 8, poison) }),
       ForestCapybara: elite({ ...range(5, 6, grassWater), ...range(7, 8, guard) }),
       ForestPiranha: elite({ 5: waterFire, ...range(6, 8, bleed) }),
-      ForestPanda: boss({ ...range(1, 4, lush), ...range(5, 6, guard), ...range(7, 8, twoGrass), 9: wild }),
+      ForestPanda: boss({ ...range(1, 4, lush), ...range(5, 6, guard), ...range(7, 8, twoGrass), 9: exclusiveWild }),
       ForestPython: boss({ ...range(1, 6, poison), ...range(7, 9, originGrass) }),
-      ForestDryad: boss({ ...range(1, 6, zero), ...range(7, 9, wild) })
+      ForestDryad: boss({ ...range(1, 6, zero), ...range(7, 9, exclusiveWild) })
     },
     ocean: {
       FrozenOceanLynx: normal({ 5: originWater, ...range(6, 7, freeze), ...range(8, 9, seal) }),
       FrozenWhale: normal({ 5: twoWater, ...range(6, 7, dive), ...range(8, 9, cold) }),
-      FrozenOceanSeal: normal({ 5: waterFire, ...range(6, 8, freeze), 9: wild }),
+      FrozenOceanSeal: normal({ 5: waterFire, ...range(6, 8, freeze), 9: exclusiveWild }),
       FrozenPolarBear: normal({ 5: grassWater, ...range(6, 7, bleed), ...range(8, 9, cold) }),
       FrozenOceanSnowyOwl: normal({ 5: originWater, ...range(6, 9, fly) }),
       FrozenOceanSamoyed: normal({ 5: grassWater, ...range(6, 7, freeze), ...range(8, 9, seal) }),
       FrozenOceanOctopus: elite({ 5: twoWater, 6: dive, ...range(7, 8, seal) }),
       FrozenOceanShark: elite({ 5: twoWater, ...range(6, 8, bleed) }),
       FrozenOceanTubeWorm: elite({ 5: waterFire, ...range(6, 7, burn), 8: dive }),
-      FrozenOrca: boss({ ...range(1, 3, cold), ...range(4, 5, bleed), 6: dive, ...range(7, 8, twoWater), 9: wild }),
+      FrozenOrca: boss({ ...range(1, 3, cold), ...range(4, 5, bleed), 6: dive, ...range(7, 8, twoWater), 9: exclusiveWild }),
       FrozenMammoth: boss({ ...range(1, 3, cold), ...range(4, 5, guard), 6: bleed, ...range(7, 9, originWater) }),
-      FrozenKraken: boss({ ...range(1, 6, zero), ...range(7, 9, wild) })
+      FrozenKraken: boss({ ...range(1, 6, zero), ...range(7, 9, exclusiveWild) })
     },
     volcano: {
       VolcanoSalamander: normal({ 5: fireGrass, ...range(6, 7, burn), ...range(8, 9, scorch) }),
@@ -131,9 +132,9 @@
       VolcanoBasaltCentipede: elite({ 5: fireGrass, 6: burn, ...range(7, 8, poison) }),
       VolcanoObsidianArmadillo: elite({ 5: originFire, 6: guard, ...range(7, 8, scorch) }),
       VolcanoSulfurWeasel: elite({ 5: twoFire, ...range(6, 8, burn) }),
-      VolcanoFlameLion: boss({ ...range(1, 2, burn), ...range(3, 4, magma), ...range(5, 6, scorch), ...range(7, 8, twoFire), 9: wild }),
+      VolcanoFlameLion: boss({ ...range(1, 2, burn), ...range(3, 4, magma), ...range(5, 6, scorch), ...range(7, 8, twoFire), 9: exclusiveWild }),
       VolcanoMagmaRhino: boss({ ...range(1, 3, magma), ...range(4, 5, bleed), 6: guard, ...range(7, 9, originFire) }),
-      VolcanoCinderPhoenix: boss({ ...range(1, 3, fly), ...range(4, 5, scorch), 6: burn, ...range(7, 9, wild) })
+      VolcanoCinderPhoenix: boss({ ...range(1, 3, fly), ...range(4, 5, scorch), 6: burn, ...range(7, 9, exclusiveWild) })
     }
   };
 
