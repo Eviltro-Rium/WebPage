@@ -708,25 +708,12 @@
   .trophy-settle-sheet .trophy-settle-die .d12-die { width: 84px; height: 84px; }
   .game-over-box.trophy-settle-sheet h2 { grid-area: 1 / 2; align-self: end; margin: 0; }
   .trophy-settle-sheet .trophy-settle-status { grid-area: 2 / 2; text-align: left; margin: 0; }
-  .trophy-settle-sheet .trophy-settle-rules {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .trophy-settle-sheet .trophy-settle-rule { min-width: 0; padding: 5px 1px; gap: 2px; }
-  .trophy-settle-sheet .trophy-settle-rule:has(.trophy-settle-cards > :nth-child(2)) { grid-column: span 2; }
-  .trophy-settle-sheet .trophy-settle-condition { font-size: 12px; }
-  .trophy-settle-sheet .trophy-settle-token { font-size: 11px; gap: 1px; }
-  .trophy-settle-sheet .trophy-settle-token img { width: 16px; height: 16px; }
+  .trophy-settle-sheet .trophy-settle-rules { grid-column: 1 / -1; }
   .trophy-settle-sheet .trophy-settle-actions, .trophy-settle-sheet .trophy-dice-control {
     grid-column: 1 / -1;
     margin-top: 6px;
   }
   .trophy-settle-sheet .trophy-settle-confirm { width: 100%; }
-}
-@media (max-width: 339px) {
-  .trophy-settle-sheet .trophy-settle-rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .adv-settle-wrapper.dialog-bottom-sheet h2 { font-size: 1.3rem; margin-bottom: 12px; }
 .adv-settle-content {
@@ -1424,3 +1411,10 @@ div.adv-trophy-forge-fly { display: grid; place-items: center; background: #f8f4
   .adv-shop-page .adv-shop-page-leave { padding-inline: 6px; font-size: 14px; }
 }
 .adv-settle-box #adv-settle-claim:disabled { background: var(--ui-disabled); color: #afa2bd; }
+.adventure-sidebar .hand-discard-picker-bar { position: sticky; bottom: 0; padding: 8px; }
+.adventure-sidebar .hand-discard-picker-bar button { display: inline-flex; min-height: 36px; align-items: center; }
+.adv-hand-zone .hand-discard-allowed { cursor: pointer; pointer-events: auto; }
+.adv-hand-zone .hand-discard-allowed.selected { outline: 2px solid #ffe291; outline-offset: -2px; }
+.adv-slot-actions:has([data-coupon], [data-steal]) { flex-wrap: wrap; }
+#game-screen .adv-combat-acc-slot.active-accessory { cursor: pointer; outline: 1px solid #89e7cf; }
+#game-screen .adv-combat-acc-slot.active-accessory.selected { outline: 2px solid #ffdc85; background: #58482e; }

@@ -326,8 +326,8 @@
       } else if (button.hasAttribute('data-item-discard')) {
         eng.discardConsumable(Number(button.getAttribute('data-item-discard')));
         refresh();
-      } else if (button.id === 'adv-settle-merchant-buy') {
-        const buy = typeof eng.buyMerchantAccessory === 'function' ? eng.buyMerchantAccessory() : { ok: false, message: '流浪商人暂不可用' };
+      } else if (button.id === 'adv-settle-merchant-buy' || button.id === 'adv-settle-steal') {
+        const buy = typeof eng.buyMerchantAccessory === 'function' ? eng.buyMerchantAccessory(button.id === 'adv-settle-steal') : { ok: false, message: '流浪商人暂不可用' };
         if (buy?.ok) window.FurryGame?.Sound?.play('coin');
         if (!buy || !buy.ok) {
           saveAdventureProgress(eng);
@@ -566,6 +566,7 @@
           const canBuy = !!mdef && !merchant.sold && gold >= price;
           const buyLabel = merchant.sold ? '已购买' : (gold >= price ? '购买（' + price + ' 金币）' : '金币不足（' + gold + '/' + price + '）');
           html += '<div class="adv-settle-actions">' +
+            (eng.hasAccessory?.('BanditMask') && !merchant.sold && !eng.currentRoom()?.theftAttempts?.merchant ? '<button id="adv-settle-steal">顺走</button>' : '') +
             '<button id="adv-settle-merchant-buy"' + (canBuy ? '' : ' disabled') + '>' + buyLabel + '</button>' +
             '<button id="adv-settle-claim" class="adv-settle-secondary">' + (merchant.sold ? '继续' : '不买，继续') + '</button>' +
             '</div>';

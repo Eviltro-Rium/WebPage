@@ -553,9 +553,15 @@
           eng.emit('desc', a.name + '清除自身所有负面状态');
         }
         // 进攻抽牌：返回 true 视为1张，返回数字为抽取张数（蟒蛇条件抽1张、石像鬼0牌抽1张、阿努比斯0牌抽2张）
+        // 玩家可以抹除本次技能时，抽牌和夺取道具也须等防御选择完成。
+        const erasable = d > 0 && t === eng.s.player && eng._adventureEngine?.s?.consumables?.includes('Eraser');
+        const deferInventory = (method, amount) => {
+          (eng.s.pendingSkillStatuses ||= []).push({ target: attackerKey, method, args: [amount], timing: 'beforeDamage' });
+        };
         if (typeof mod.attackDrawSelf === 'function') {
           const drawSelfAmt = attackDrawCount(mod.attackDrawSelf(c, ctx));
-          if (drawSelfAmt > 0) {
+          if (erasable && drawSelfAmt > 0) deferInventory('drawAfterDefenseChoice', drawSelfAmt);
+          else if (drawSelfAmt > 0) {
             if (draw) draw(owner, drawSelfAmt, true);
             else eng.draw(owner, drawSelfAmt, true);
             eng.emit('desc', a.name + '抽取' + drawSelfAmt + '张牌');
@@ -563,7 +569,8 @@
         }
         if (typeof mod.attackStealItem === 'function' && mod.attackStealItem(c) && !(eng.s && eng.s.borrowedMonsterSkill)) {
           const advEng = eng._adventureEngine;
-          if (advEng && advEng.s && Array.isArray(advEng.s.consumables) && advEng.s.consumables.length > 0) {
+          if (erasable) deferInventory('stealAfterDefenseChoice', 1);
+          else if (advEng && advEng.s && Array.isArray(advEng.s.consumables) && advEng.s.consumables.length > 0) {
             const idx = Math.floor(random() * advEng.s.consumables.length);
             const stolen = advEng.s.consumables.splice(idx, 1)[0];
             const def = window.AdventureRegistry && window.AdventureRegistry.getItem(stolen);

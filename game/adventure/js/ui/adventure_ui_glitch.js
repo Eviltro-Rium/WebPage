@@ -36,8 +36,17 @@
       if (!event) {
         html += '<div class="adv-glitch-actions"><button class="adv-btn adv-btn-primary" id="adv-glitch-roll">投掷事件骰</button><button class="adv-btn" id="adv-glitch-leave">暂时离开</button></div>';
       } else if (rolled) {
-        if (!busy && this.eng.hasAccessory('Magician') && this.eng.canAdjustGlitchDice()) {
-          html += '<section class="magician-choice"><div class="magician-choice-head"><img src="../icons/items_icons/magician.webp" alt="" width="32" height="32"><div><h3>魔术师</h3><p>消耗 3 点生命 · 5秒内可调整</p></div></div>' +
+        const options = this.eng.glitchDiceOptions();
+        if (!busy && (options.length || event.secondFace)) {
+          html += '<div class="adv-glitch-actions">';
+          const choices = event.secondFace ? [['first', event.roll], ['second', event.secondFace]]
+            : options.map(id => [id, id === 'YinYangDie' ? '阴阳骰子 → ' + (13 - event.roll) : '双子骰子']);
+          for (const [id, label] of choices) html += '<button class="adv-btn" id="adv-glitch-item-' + id + '">' + label + '</button>';
+          if (!event.secondFace) html += '<button class="adv-btn" id="adv-glitch-keep">保留</button>';
+          html += '</div>';
+        }
+        if (!busy && !event.secondFace && this.eng.hasAccessory('Magician') && this.eng.canAdjustGlitchDice()) {
+          html += '<section class="magician-choice"><div class="magician-choice-head"><img src="../icons/items_icons/magician.webp" alt="" width="32" height="32"><div><h3>魔术师</h3><p>消耗 3 点生命</p></div></div>' +
             '<div class="dice-magician-actions" role="group" aria-label="调整骰面">' +
             '<button type="button" class="magician-option" id="adv-glitch-minus"' + (event.roll > 1 ? '' : ' disabled') + '><b>−1</b><small>' + (event.roll > 1 ? '改为 ' + (event.roll - 1) : '已到下限') + '</small></button>' +
             '<button type="button" class="magician-option magician-keep" id="adv-glitch-keep"><b>保留</b><small>不消耗生命</small></button>' +
@@ -106,6 +115,7 @@
       if (phase !== window.AdventurePhase.GLITCH) return;
       const event = this.eng.currentRoom() && this.eng.currentRoom().glitchEvent;
       if (!event || event.status !== 'rolled') return;
+      if (event.secondFace || this.eng.glitchDiceOptions().length) return;
       if (this.eng.canAdjustGlitchDice()) { this._startGlitchAdjustWindow(); return; }
       void this._finishGlitchRoll();
     },
@@ -131,8 +141,15 @@
           await new Promise(resolve => model.show(die, this.eng.currentRoom().glitchEvent.roll, null, 800, resolve));
         }
         this._glitchRolling = false;
+        if (this.eng.glitchDiceOptions().length) { this.render(); return; }
         if (this.eng.canAdjustGlitchDice()) { this._startGlitchAdjustWindow(); this.render(); return; }
         await this._finishGlitchRoll();
+        return;
+      }
+      if (id.startsWith('adv-glitch-item-')) {
+        if (!this.eng.useGlitchDie(id.slice('adv-glitch-item-'.length))) return;
+        if (this.eng.currentRoom().glitchEvent.secondFace) this.render();
+        else await this._finishGlitchRoll();
         return;
       }
       if (id === 'adv-glitch-minus' || id === 'adv-glitch-plus') {

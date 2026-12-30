@@ -99,7 +99,8 @@ test('loot sheet shows numeric conditions with card faces and becomes the reward
     const ui=new w.GameUI();
     const evt={monsterName:'CastleChameleon',roll:5,drops:['GuardTrophy'],rollIndex:2,rollCount:3};
     const overlay=ui._showTrophySettlement(evt);
-    assert.deepEqual([...overlay.querySelectorAll('.trophy-settle-condition')].map(el=>el.textContent),['1–4：','5–6：','7–8：','9：','10：','11：','12：']);
+    assert.deepEqual([...overlay.querySelectorAll('.trophy-settle-condition')].map(el=>el.textContent),Array.from({length:12},(_,i)=>String(i+1)));
+    assert.deepEqual([...overlay.querySelectorAll('td.trophy-settle-rule')].map(cell=>cell.colSpan),[4,2,2,1,1,1,1]);
     assert.equal(overlay.querySelectorAll('canvas').length,5);
     assert.equal(overlay.querySelectorAll('.trophy-loot-caption').length,0);
     assert.equal(overlay.querySelectorAll('.is-hit').length,0);
@@ -107,9 +108,14 @@ test('loot sheet shows numeric conditions with card faces and becomes the reward
     assert.match(overlay.querySelector('.trophy-settle-status').textContent,/第 2 \/ 3 次 · 获得白卡/);
     assert.equal(overlay.querySelector('.trophy-settle-die strong').textContent,'5');
     assert.equal(overlay.querySelector('.is-hit canvas').dataset.trophy,'GuardTrophy');
+    assert.equal(overlay.querySelector('th.is-rolled').textContent,'5');
+    assert.equal(overlay.querySelector('td.is-hit').colSpan,2);
+    ui._showTrophySettlement({monsterName:'DungeonGoblin',roll:7,drops:['SmallPotionTrophy','GuardTrophy']},true);
+    assert.equal(overlay.querySelector('td.is-hit').colSpan,3);
+    assert.equal(overlay.querySelectorAll('td.is-hit canvas').length,2);
     ui._showTrophySettlement({monsterName:'CastleBear',roll:5,tokens:{ben:1,cao:1},drops:[]},true);
     assert.match(overlay.querySelector('.trophy-settle-status').textContent,/获得兽元/);
-    assert.deepEqual([...overlay.querySelectorAll('.is-hit .trophy-settle-token')].map(el=>el.textContent),['本兽元×1','草兽元×1']);
+    assert.deepEqual([...overlay.querySelectorAll('.is-hit .trophy-settle-token')].map(el=>el.textContent),['×1','×1']);
     engine.s.phase=w.AdventurePhase.COMBAT_SETTLE;
     engine.s.pendingCombatReward={stage:'basic',basic:{kind:'gold',gold:3}};
     w.AdventureBattleController.resumeSettlement(engine);

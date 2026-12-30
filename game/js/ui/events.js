@@ -319,14 +319,21 @@ _showTrophySettlement(evt, landed = false) {
     rules.className = 'trophy-settle-rules';
     const outcomes = global.AdventureLoot && global.AdventureLoot.getDropTable
         ? global.AdventureLoot.getDropTable(evt.monsterName) : [];
-    const value = Number(evt.roll ?? evt.value);
-    const addRow = (label, drops, hit, tokens = {}) => {
-        const row = document.createElement('div');
-        row.className = 'trophy-settle-rule' + (hit ? ' is-hit' : '') + (landed && !hit ? ' is-muted' : '');
-        const condition = document.createElement('span');
-        condition.className = 'trophy-settle-condition';
-        condition.textContent = label + '：';
-        row.appendChild(condition);
+    // 在最靠近 6 点的奖励边界分段，窄屏换行时保持合并格完整。
+    const groups = [];
+    if (outcomes.length > 1) {
+        const boundary = outcomes.slice(0, -1).reduce((a, b) =>
+            Math.abs(b.last - 6) < Math.abs(a.last - 6) ? b : a);
+        const split = outcomes.indexOf(boundary) + 1;
+        groups.push(outcomes.slice(0, split), outcomes.slice(split));
+    } else if (outcomes.length) {
+        groups.push(outcomes);
+    } else {
+        // 旧存档及道具发牌可能没有怪物掉落表。
+        const label = Number.isFinite(face) ? face : '获得';
+        groups.push([{ first: label, last: label, drops: evt.drops || [], tokens: evt.tokens }]);
+    }
+    const addReward = (row, drops, tokens = {}) => {
         const cards = document.createElement('div');
         cards.className = 'trophy-settle-cards';
         for (const [type, count] of Object.entries(tokens)) {
@@ -340,7 +347,10 @@ _showTrophySettlement(evt, landed = false) {
                 icon.alt = '';
                 token.appendChild(icon);
             }
-            token.append((currency?.BEAST_LABEL[type] || type) + '×' + count);
+            const label = currency?.BEAST_LABEL[type] || type;
+            token.title = label + '×' + count;
+            token.append('×' + count);
+            token.setAttribute('aria-label', token.title);
             cards.appendChild(token);
         }
         for (const name of drops) {
@@ -354,14 +364,39 @@ _showTrophySettlement(evt, landed = false) {
         }
         if (!cards.childElementCount) cards.textContent = '无掉落';
         row.appendChild(cards);
-        rules.appendChild(row);
     };
-    for (const outcome of outcomes) {
-        const { first, last, drops } = outcome;
-        addRow(first === last ? String(first) : first + '–' + last, drops, landed && value >= first && value <= last, outcome.tokens);
+    const maxColumns = Math.max(...groups.map(group => group.reduce((sum, item) => sum + (item.last - item.first + 1 || 1), 0)));
+    for (const group of groups) {
+        const table = document.createElement('table');
+        table.className = 'trophy-settle-table';
+        table.setAttribute('aria-label', '战利品骰点数与奖励');
+        const numbers = document.createElement('tr');
+        const rewards = document.createElement('tr');
+        table.append(numbers, rewards);
+        for (const { first, last, drops, tokens } of group) {
+            const span = first === last ? 1 : last - first + 1;
+            const hit = landed && (typeof first !== 'number' || face >= first && face <= last);
+            for (let i = 0; i < span; i++) {
+                const th = document.createElement('th');
+                th.scope = 'col';
+                th.className = 'trophy-settle-condition';
+                th.textContent = String(i ? first + i : first);
+                if (hit && first + i === face) {
+                    th.classList.add('is-rolled');
+                    th.setAttribute('aria-current', 'true');
+                }
+                numbers.appendChild(th);
+            }
+            const cell = document.createElement('td');
+            rewards.appendChild(cell);
+            cell.colSpan = span;
+            cell.className = 'trophy-settle-rule' + (hit ? ' is-hit' : landed ? ' is-muted' : '');
+            addReward(cell, drops, tokens);
+        }
+        table.style.flexGrow = String(numbers.children.length);
+        table.style.width = (100 * numbers.children.length / maxColumns) + '%';
+        rules.appendChild(table);
     }
-    // Legacy events or item-granted cards may have no monster rule attached.
-    if (!outcomes.length) addRow(Number.isFinite(value) ? String(value) : '获得', evt.drops || [], landed, evt.tokens);
     sheet.appendChild(rules);
     const actions = document.createElement('div');
     actions.className = 'adv-settle-actions trophy-settle-actions';

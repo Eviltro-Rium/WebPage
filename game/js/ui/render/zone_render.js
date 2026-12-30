@@ -199,6 +199,29 @@
             const currentFace = Math.max(1, Math.min(12, Number(pending.value) || 1));
             let submitting = false;
 
+            if (mode === 'special' || mode === 'twin') {
+                const choices = mode === 'twin'
+                    ? [[String(currentFace), { second: false }], [String(pending.secondFace), { second: true }]]
+                    : [['不使用', { special: 'keep' }], ...pending.options.map(special => {
+                        const label = global.AdventureRegistry.getItem(special).displayName;
+                        return [label + (special === 'YinYangDie' ? ' → ' + (13 - currentFace) : special === 'TwinDice' ? ' · 二选一' : ' · 重投'), { special }];
+                    })];
+                panel.innerHTML = '<div class="' + boxClass + '"><h3>' + (mode === 'twin' ? '双子骰子 · 选择点数' : '当前 ' + currentFace + ' 点') + '</h3><div class="dice-magician-actions"></div></div>';
+                const actions = panel.querySelector('.dice-magician-actions');
+                for (const [title, payload] of choices) {
+                    const button = document.createElement('button');
+                    button.className = 'magician-option';
+                    button.textContent = title;
+                    button.onclick = async () => {
+                        if (submitting || this._isHandlingAction || this._isConsumingEvents) return;
+                        submitting = true;
+                        try { await this._apiAction('chooseDiceControl', payload); }
+                        finally { submitting = false; }
+                    };
+                    actions.appendChild(button);
+                }
+                return;
+            }
             if (mode === 'magician') {
                 const canPayHp = playerHp > 3;
                 const canMinus = currentFace > 1 && canPayHp;

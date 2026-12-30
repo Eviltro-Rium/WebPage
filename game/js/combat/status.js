@@ -88,6 +88,7 @@
         },
 
         freeze(engine, entity, opts) {
+            if (entity?.gasMask) return;
             if (engine.name(entity) === 'Serenity') return;
             const mod = typeof engine._getAdventureMod === 'function'
                 ? engine._getAdventureMod(engine.name(entity)) : null;
@@ -100,6 +101,7 @@
         },
 
         blind(engine, entity, opts) {
+            if (entity?.gasMask) return;
             if (!entity) return;
             if (service) setStatus(entity, 'blind', 1); else entity.blind = 1;
             if (!opts || opts.silent !== true) {
@@ -109,6 +111,7 @@
         },
 
         burn(engine, entity, amount, opts) {
+            if (entity?.gasMask) return;
             if (amount <= 0) return;
             if (service) addStatus(entity, 'burn', amount); else entity.burn = Math.min(5, entity.burn + amount);
             if (!opts || opts.silent !== true) {
@@ -118,6 +121,7 @@
         },
 
         bleed(engine, entity, amount, opts) {
+            if (entity?.gasMask) return;
             if (amount <= 0) return;
             if (service) addStatus(entity, 'bleed', amount); else entity.bleed = Math.min(3, entity.bleed + amount);
             if (!opts || opts.silent !== true) {

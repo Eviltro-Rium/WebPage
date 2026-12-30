@@ -82,6 +82,11 @@
       if (!this.start) return result;
       const queue = [this.start];
       result.add(this.start.r + ',' + this.start.c);
+      this.grid.forEach((row, r) => row.forEach((room, c) => {
+        if (!room.ladderEntry) return;
+        result.add(r + ',' + c);
+        queue.push({ r, c });
+      }));
       for (let i = 0; i < queue.length; i++) {
         const {r, c} = queue[i];
         const room = this.get(r, c);

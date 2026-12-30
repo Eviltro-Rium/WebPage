@@ -17,17 +17,37 @@
     rollGlitchEvent() {
       const room = this._currentGlitchRoom();
       if (!room || this.s.phase !== Phase.GLITCH || room.glitchEvent) return false;
-      const roll = 1 + Math.floor(random() * 12);
+      const roll = this.rollD12();
       room.glitchEvent = { status: 'rolled', roll, originalRoll: roll, adjusted: false };
       this._log('故障房：投出' + roll);
       this.emit('glitchRoll', '故障事件骰', { value: roll, sides: 12 });
+      return true;
+    },
+    glitchDiceOptions() {
+      const event = this._currentGlitchRoom()?.glitchEvent;
+      if (this.s.phase !== Phase.GLITCH || event?.status !== 'rolled' || event.adjusted || event.itemUsed || this.s.player.blind) return [];
+      return ['YinYangDie', 'TwinDice'].filter(id => this.s.consumables.includes(id));
+    },
+    useGlitchDie(id) {
+      const event = this._currentGlitchRoom()?.glitchEvent;
+      if (!event || event.status !== 'rolled') return false;
+      if (event.secondFace && ['first', 'second'].includes(id)) {
+        if (id === 'second') event.roll = event.secondFace;
+        delete event.secondFace;
+        return true;
+      }
+      if (!this.glitchDiceOptions().includes(id)) return false;
+      this.s.consumables.splice(this.s.consumables.indexOf(id), 1);
+      event.itemUsed = id;
+      if (id === 'YinYangDie') event.roll = 13 - event.roll;
+      else event.secondFace = this.rollD12();
       return true;
     },
     canAdjustGlitchDice() {
       const room = this._currentGlitchRoom();
       const event = room && room.glitchEvent;
       return !!(this.s.phase === Phase.GLITCH && event && event.status === 'rolled' &&
-        !event.adjusted && this.hasAccessory('Magician') && !this.s.player.blind && this.s.player.hp > 3);
+        !event.itemUsed && !event.adjusted && this.hasAccessory('Magician') && !this.s.player.blind && this.s.player.hp > 3);
     },
     adjustGlitchDice(delta) {
       if (!this.canAdjustGlitchDice() || ![-1, 1].includes(delta)) return false;
@@ -43,7 +63,7 @@
     resolveGlitchEvent() {
       const room = this._currentGlitchRoom();
       const event = room && room.glitchEvent;
-      if (this.s.phase !== Phase.GLITCH || !event || event.status !== 'rolled') return false;
+      if (this.s.phase !== Phase.GLITCH || !event || event.secondFace || event.status !== 'rolled') return false;
       // Commit before applying any resources or launching combat.
       event.status = 'done';
       room.cleared = true;

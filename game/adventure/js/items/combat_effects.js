@@ -30,6 +30,118 @@
     return value == null ? value : JSON.parse(JSON.stringify(value));
   }
 
+  const registry = window.FurryGame.StatusRegistry;
+  const statuses = window.FurryGame.StatusService;
+  const fail = message => ({ ok: false, message });
+  const success = message => ({ ok: true, message });
+
+  register('tiboResetButton', (eng, def, { choice }) => {
+    const index = choice?.index;
+    const card = eng.h.player[index];
+    if (!card || card.isBlack || card.isWhite || !['RED', 'GREEN', 'YELLOW', 'BLUE'].includes(card.color)) return fail('请选择彩色手牌');
+    eng.s.discardTop = null;
+    eng.s.discardTopOwner = eng.tableTopOwner = null;
+    eng.s.previousTableCard = null;
+    eng._shuffleDiscardIntoDeck('player');
+    eng._shuffleDiscardIntoDeck('ai');
+    return { ...success('弃牌已洗回'), playIndex: index };
+  });
+
+  register('scissors', eng => {
+    const owner = eng.tableTopOwner || eng.s.discardTopOwner;
+    const pile = eng._pile(owner);
+    const top = eng.s.discardTop;
+    if (!pile || !top) return fail('当前没有弃牌顶');
+    const find = (list, card, end) => {
+      for (let i = end - 1; i >= 0; i--) {
+        if (card.uid && list[i].uid ? card.uid === list[i].uid : eng._sameCard(list[i], card)) return i;
+      }
+      return -1;
+    };
+    const i = find(pile.discard, top, pile.discard.length);
+    if (i < 0) return fail('弃牌顶已洗回');
+    const previous = eng.s.previousTableCard;
+    const nextPile = previous ? eng._pile(previous.owner) : pile;
+    const j = previous ? find(nextPile.discard, previous.card, nextPile === pile ? i : nextPile.discard.length) : i - 1;
+    if (j < 0) return fail('没有可露出的上一张牌');
+    // 剪下的牌回所属牌库底，保留冒险牌库总数。
+    const [removed] = pile.discard.splice(i, 1);
+    delete removed.chosenColor;
+    pile.deck.unshift(removed);
+    const [revealed] = nextPile.discard.splice(j, 1);
+    nextPile.discard.push(revealed);
+    eng.s.discardTop = clone(revealed);
+    eng.s.discardTopOwner = eng.tableTopOwner = previous?.owner || owner;
+    eng.s.previousTableCard = null;
+    eng.s.selectedCard = -1;
+    return success('已露出上一张牌');
+  });
+
+  register('eraser', eng => {
+    eng.s.pendingSkillStatuses = [];
+    eng.s.pendingDamageFormula = null;
+    eng.s.pendingTransferDebuffsFrom = null;
+    eng.s.pendingBuffRestore = null;
+    eng.s.pendingDefenseDamage = 0;
+    eng.s.pendingGuardDamage = 0;
+    eng.s.pendingAttack = { damage: 0, effectsPrepared: true, erased: true };
+    eng.s.defenseSkipped = true;
+    eng.s.unblockDefend = false;
+    eng.s.selectedCard = -1;
+    return { ...success('本次技能无效'), dodgeResolved: true };
+  });
+
+  register('temporaryBarrier', eng => {
+    if (eng.s.pendingAttack.barrier) return fail('本次攻击已有壁垒');
+    eng.s.pendingAttack.barrier = true;
+    return success('本次伤害上限为2');
+  });
+
+  register('executionDagger', (eng, def, { choice, ai }) => {
+    const enemy = ['ai', 'ai2'].includes(choice?.target) ? eng.s[choice.target] : ai;
+    if (!enemy?.alive || enemy.hp > 8 || window.AdventureRegistry.getBoss(enemy.name) ||
+        eng._adventureEngine.s.combat?.kind === 'boss' || eng._adventureEngine.s.finalEnemyAwakened) return fail('目标须为生命不超过8的非Boss敌人');
+    eng.hurt(enemy, enemy.hp, 'execution');
+    return success('处决' + enemy.name);
+  });
+
+  register('chargedBattery', (eng, def, { advEngine, itemIndex }) => {
+    if (eng.s.hasPlayedThisTurn || eng.s.charged || !eng.h.player.length) return fail('须在未出牌且未蓄电时使用');
+    eng.s.batterySlot = itemIndex;
+    eng.enterDiscard();
+    eng.emit('desc', '蓄电池：确认直接弃牌后蓄电');
+    return { pending: true };
+  });
+
+  register('gasMask', (eng, def, { player }) => {
+    if (player.gasMask) return fail('防毒面具已生效');
+    player.gasMask = true;
+    return success('本房间免疫新增负面状态');
+  });
+
+  register('reversalPotion', (eng, def, { player }) => {
+    const count = registry.all.reduce((sum, d) => sum + (d.polarity === 'debuff' && !d.mark ? registry.amount(player, d.id) : 0), 0);
+    if (!count) return fail('没有可清除的负面状态');
+    statuses.clearGroup(player, 'debuff');
+    eng.heal(player, Math.min(5, count));
+    return success('清除' + count + '层负面状态');
+  });
+
+  register('strongInjection', (eng, def, { choice, player }) => {
+    const status = registry.get(choice?.status);
+    if (!status?.stack || status.polarity !== 'buff' || !registry.has(player, status.id) ||
+        registry.amount(player, status.id) >= status.max) return fail('请选择未满层的可叠加增益');
+    statuses.add(player, status.id, 2);
+    return success(status.label + '已强化');
+  });
+
+  register('soapBubble', eng => {
+    for (const actor of [eng.s.player, eng.s.ai, eng.s.ai2]) {
+      if (actor?.alive) statuses.clearAll(actor);
+    }
+    return success('已清除全场状态');
+  });
+
   register('chameleonPaint', (eng, def, ctx) => {
     const choice = ctx.choice;
     const target = choice && (choice.target || choice.owner);

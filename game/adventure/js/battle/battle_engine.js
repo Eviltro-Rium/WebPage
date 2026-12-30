@@ -765,6 +765,18 @@
       this._checkInvariants('discard');
     }
 
+    iceSeal(actor, options) {
+      if (!actor?.gasMask) return super.iceSeal(actor, options);
+    }
+
+    applyHypnosis(actor, options) {
+      if (!actor?.gasMask) return super.applyHypnosis(actor, options);
+    }
+
+    legal(card, defend = false) {
+      return (!!card && !defend && this._resetCard === card) || super.legal(card, defend);
+    }
+
     setDiscardTop(card, owner) {
       const nextOwner = card && card.borrowedFrom ? card.borrowedFrom : this._activeOwner(owner);
       if (this._skipNextDiscardTop) {
@@ -778,6 +790,9 @@
         this.s.diceRoll = null;
         this._checkInvariants('setDiscardTop');
         return;
+      }
+      if (this.s.discardTop) {
+        this.s.previousTableCard = { card: clone(this.s.discardTop), owner: this.tableTopOwner || this.s.discardTopOwner };
       }
       const pile = this._pile(nextOwner);
       if (card && pile) {
@@ -951,7 +966,7 @@
           this.s.adventureAccessories = adventureSnapshot.accessories || [];
           this.s.adventureConsumableSlots = adventureSnapshot.consumableSlots || 6;
           if (adventureSnapshot.currency) {
-            this.s.adventureGold = adventureSnapshot.currency.gold || this.s.adventureGold || 0;
+            this.s.adventureGold = adventureSnapshot.currency.gold ?? this.s.adventureGold ?? 0;
             this.s.adventureBeastTokens = Object.assign({}, adventureSnapshot.currency.tokens || this.s.adventureBeastTokens || {});
           }
         }
@@ -1041,6 +1056,7 @@
       if (is1v2) this.piles.ai2.hand.splice(0, this.piles.ai2.hand.length);
       this.piles.ai.discard.splice(0, this.piles.ai.discard.length);
 
+      delete this.s.player.gasMask;
       this._checkInvariants('finishAdventureBattle');
       return {
         defeatedMonsterNames: ['ai', 'ai2'].map(key => this.s[key])
@@ -1071,6 +1087,19 @@
     defend1v2(skip = false) {
       this._flameFistTriggeredForDefense = false;
       return super.defend1v2(skip);
+    }
+
+    settlePreparedHit(attacker, target, pending) {
+      const attack = this.s.pendingAttack;
+      if (target === this.s.player && attack && !attack.erased) {
+        if (attack.barrier) pending = { ...pending, damage: Math.min(2, pending.damage) };
+        if (attacker?.alive && this.s.atkCard?.isNumberCard && !attack.thornCounter && this._hasAccessory('ThornArmor')) {
+          attack.thornCounter = true;
+          this._flashAccessory('ThornArmor');
+          (this.s.queuedCounterHits ||= []).push({ attackerKey: 'player', targetKey: this._who(attacker), damage: 1 });
+        }
+      }
+      return super.settlePreparedHit(attacker, target, pending);
     }
 
     counterAttack(attacker, target, damage, opts) {
@@ -1467,6 +1496,15 @@
         this._flashAccessory('FreezeLaser');
         this.freeze(target);
       }
+      if (this.s.charged && damage > 0 && this.s.atkOwner === 'player') {
+        this.s.charged = false;
+        damage += 6;
+        if (attackOpts.aoeDamage > 0) {
+          attackOpts.aoeDamage += 6;
+          attackOpts.aoeFlatBonus = (attackOpts.aoeFlatBonus || 0) + 6;
+        }
+        this.emit('desc', '蓄电：伤害+6');
+      }
       if (this.s && this.s.isAdventure && damage > 0 && this._hasAccessory('JusticeHammer')) {
         const bonus = this._accessoryCount('JusticeHammer');
         damage += bonus;
@@ -1661,6 +1699,14 @@
       if (method === 'selectAdventureBattle') return this.startAdventure(params);
       if (method === 'selectAdventureBattle1v2') return this.startAdventure1v2(params);
       if (method === 'finishAdventureBattle') return this.finishAdventureBattle();
+      if (method === 'useActiveAccessory') return this.useActiveAccessory(params.name);
+      if (method === 'resolveAttackModChoice' && params.bloodWhetstone) {
+        if (!this._hasAccessory('BloodWhetstone') || this.s.player.hp <= 3 || this.s.phase !== 'ATTACK_MOD_CHOICE' ||
+            !this.s.pendingAttackMod || !(this.s.pendingAttack?.damage > 0) || this.s.pendingAttack.attackModifier) throw Error('无法使用血色磨刀石');
+        this.hurt(this.s.player, 3);
+        this._flashAccessory('BloodWhetstone');
+        return this.resolveAttackModChoice({ bonus: 5 });
+      }
       if (method === 'useAdventureCombatItem') {
         const choice = params.choices != null ? params.choices : (params.choice || null);
         return this.useAdventureCombatItem(params.itemIndex || 0, choice);

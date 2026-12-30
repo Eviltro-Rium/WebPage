@@ -121,6 +121,7 @@ node game/scripts/check.js --all
 - 验证入口为 `game/tests/entrypoint-smoke.test.js` 和 `game/tests/dialog-ui.test.js`。手工检查手机宽度、长判定、双目标切换、冒险道具折叠及牌面飞行动画。
 - 角色技能按钮使用原生 📖，与菜单按钮共用 44 × 44 像素的点击区域。冒险页在宽度不超过 1280 像素时为两个按钮预留标题栏空间，避免遮住地图。
 - 手牌选中音 `tick` 在 `hand_render.js` 确认选中后播放一次。取消选择、点击锁定牌和重绘手牌时不播放。
+- 战利品骰上排逐点显示，下排按 `AdventureLoot.getDropTable()` 的连续区间合并奖励格。窄屏在接近 6 点的区间边界换行，入手动画从命中的奖励格起飞。
 - D12 由 `game/js/ui/render/d12.js` 复用十二个固定编号的 SVG 骰面，逐帧更新投影和光照。改点或开启减少动态效果时直接显示最终朝向。落地回调用 `CombatRuntime.schedule` 调度，避免后台标签页暂停绘制时卡住事件播放。
 - 战斗飘字由 `game/js/ui/feedback.js` 挂在目标血条下，每个目标最多同时显示六条。多条反馈按内容高度排列，双对手分列显示。开启减少动态效果时保留文字，计时结束后再移除。
 - `resolveDefenseSkill` 按实际层数差补发状态提示。批量清除事件的 `removed` 已包含的状态不再逐项提示。回归检查见 `status-clear-float.test.js` 与 `ui-feedback.test.js`。

@@ -225,12 +225,12 @@
       this.emit('buy', '锻造战利白卡成功', { itemName, kind: 'trophyWhite', beastCost: need.slice(), payment: spend || null });
       return { ok: true };
     },
-    refreshBlacksmithTrophy(index = 0) {
+    refreshBlacksmithTrophy(index = 0, coupon) {
       if (this.s.phase !== Phase.BLACKSMITH) return { ok: false, message: '不在铁匠铺' };
       if (!Number.isInteger(index) || index < 0 || index > 2) return { ok: false, message: '无效槽位' };
       const room = this.currentRoom();
       this._ensureBlacksmithSlots(room);
-      const price = 2;
+      const price = coupon?.name === 'RefreshCoupon' ? 0 : 2;
       if (!this.s.currency.spendGold(price)) return { ok: false, message: '金币不足（需要2）' };
       room.blacksmithTrophySlots[index] = this._rollTrophyWhiteSlot();
       this.s.blacksmithSelectedSlot = index === 0 ? 'trophy' : 'trophy:' + index;
@@ -300,12 +300,12 @@
       for (const t of needed) map[t] = (map[t] || 0) + 1;
       return map;
     },
-    refreshBlacksmithSlot(index) {
+    refreshBlacksmithSlot(index, coupon) {
       if (this.s.phase !== Phase.BLACKSMITH) return { ok: false, message: '不在铁匠铺' };
       const room = this.currentRoom();
       this._ensureBlacksmithSlots(room);
       if (index < 0 || index > 2) return { ok: false, message: '无效槽位' };
-      const price = 2;
+      const price = coupon?.name === 'RefreshCoupon' ? 0 : 2;
       if (!this.s.currency.spendGold(price)) {
         this.emit('buyFail', '金币不足', { reason: 'refresh', price });
         return { ok: false, message: '金币不足（需要' + price + '）' };
@@ -482,6 +482,15 @@
       this.emit('shopSelect', '选中商店槽位', { index });
       return true;
     },
+    _attemptTheft(key) {
+      const room = this.currentRoom();
+      const attempts = room.theftAttempts ||= {};
+      if (!this.hasAccessory('BanditMask') || attempts[key]) return { ok: false, message: '无法再次尝试' };
+      const roll = attempts[key] = this.rollD12();
+      this._log('悍匪头套：投出' + roll);
+      return { ok: roll === 1 || roll === 12, message: '投出' + roll + '，未能顺走商品' };
+    },
+
     buyShopSlot(index, opts) {
       const force = !!(opts && opts.force);
       if (this.s.phase !== Phase.SHOP) return { ok: false, message: '不在商店' };
@@ -491,7 +500,13 @@
       const slot = room.shopSlots[index];
       if (!slot) return { ok: false, message: 'sold-out' };
 
-      const price = this._shopSlotPrice(index, slot);
+      if (opts?.steal) {
+        const check = slot.kind === 'beast' ? { ok: this.s.currency.canAdd(1), message: '兽元栏已满' } : this._canAddItem(slot);
+        if (!check.ok) return check;
+        const attempt = this._attemptTheft(index);
+        if (!attempt.ok) return attempt;
+      }
+      const price = opts?.steal ? 0 : this._shopSlotPrice(index, slot);
 
       if (slot.kind === 'beast') {
         const beastType = slot.beastType;
@@ -568,7 +583,7 @@
       this.emit('buy', '购买成功', { itemName, price, slot: index, gold: this.s.currency.gold });
       return { ok: true };
     },
-    refreshShopSlot(index) {
+    refreshShopSlot(index, coupon) {
       if (this.s.phase !== Phase.SHOP) return { ok: false, message: '不在商店' };
       const room = this.currentRoom();
       this._ensureShopSlots(room);
@@ -577,7 +592,7 @@
         return { ok: false, message: '兽元槽不可刷新' };
       }
 
-      const price = SHOP_REFRESH_COST;
+      const price = coupon?.name === 'RefreshCoupon' ? 0 : SHOP_REFRESH_COST;
       if (!this.s.currency.spendGold(price)) {
         this._log('金币不足，无法刷新');
         this.emit('buyFail', '金币不足', { action: 'refresh', price, gold: this.s.currency.gold });
@@ -588,6 +603,7 @@
         ? this._rollAccessoryDrop(used)
         : this._rollConsumableDrop(used);
       room.shopSlots[index] = itemName;
+      if (room.theftAttempts) delete room.theftAttempts[index];
       this.s.shopSelectedSlot = index;
       const def = itemName ? window.AdventureRegistry.getItem(itemName) : null;
       this._log('刷新商店槽位' + (index + 1) + '：' + (def ? def.displayName : '空') + '（-' + price + '金币）');

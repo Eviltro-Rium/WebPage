@@ -40,6 +40,9 @@
   function set(entity, id, value) {
     const definition = def(id);
     if (!definition || !entity) return 0;
+    if (entity.gasMask && definition.polarity === 'debuff' && Number(value) > registry.amount(entity, id)) {
+      return registry.amount(entity, id);
+    }
     entity[definition.property] = clamp(definition, value);
     return registry.amount(entity, id);
   }

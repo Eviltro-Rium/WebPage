@@ -3561,30 +3561,50 @@ body.combat-sheet-open::after {
     to { transform: translateY(28px); opacity: 0; }
 }
 .trophy-settle-status { margin: 0 0 14px; color: #c7d6df; font-size: .85rem; text-align: center; }
-.trophy-settle-rules { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-.trophy-settle-rule {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    min-width: 110px; padding: 10px 14px; border: 1px solid rgba(203,213,225,.14);
-    border-radius: 12px; background: rgba(255,255,255,.035);
-    transition: background .25s ease, border-color .25s ease, opacity .25s ease;
+.trophy-settle-rules {
+    display: flex; width: 100%; max-width: 1100px; margin: 0 auto; min-width: 0;
+    --loot-line: #50527a; --loot-card: 52px;
 }
-.trophy-settle-condition { color: #e8e2d1; font: 700 1rem var(--font-body, system-ui); white-space: nowrap; }
-.trophy-settle-cards { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; color: #91a5b3; font-size: .8rem; }
-.trophy-settle-token { display: inline-flex; gap: 4px; align-items: center; color: #ffdfa3; white-space: nowrap; }
-.trophy-settle-token img { width: 21px; height: 21px; image-rendering: pixelated; }
-.trophy-settle-card { width: 56px; height: 80px; flex-shrink: 0; }
+.trophy-settle-table {
+    table-layout: fixed; border-spacing: 0; width: 0; flex: 1 1 0; min-width: 0;
+    border-top: 1px solid var(--loot-line); border-left: 1px solid var(--loot-line);
+}
+.trophy-settle-table + .trophy-settle-table { border-left: 0; }
+.trophy-settle-table :is(th, td) {
+    padding: 3px 1px; border-right: 1px solid var(--loot-line); border-bottom: 1px solid var(--loot-line);
+    text-align: center; vertical-align: middle;
+}
+.trophy-settle-condition { height: 32px; background: #33365b; color: #e6e5ff; font-size: 16px; }
+.trophy-settle-condition.is-rolled { color: #28182c; background: #ffca67; }
+.trophy-settle-rule { height: 90px; background: #151831; }
+.trophy-settle-rule.is-hit { background: #393048; box-shadow: inset 0 0 0 2px #ffca67; }
+.trophy-settle-rule.is-muted .trophy-settle-cards { opacity: .63; }
+.trophy-settle-cards {
+    display: flex; justify-content: center; align-items: center; flex-wrap: wrap;
+    gap: 5px; font-size: 12px; color: #bcc3e1;
+}
+.trophy-settle-token { display: inline-flex; align-items: center; justify-content: center; color: #ffdfa3; white-space: nowrap; }
+.trophy-settle-token img { width: 24px; height: 24px; image-rendering: pixelated; }
+.trophy-settle-token:only-child { width: 100%; flex-wrap: wrap; }
+.trophy-settle-token:only-child img { margin: 0 calc(50% - 15px); width: 30px; height: 30px; }
+
+.trophy-settle-card { width: var(--loot-card); flex-shrink: 0; aspect-ratio: 7/10; }
 .trophy-settle-card canvas, .trophy-settle-card .card-canvas, .trophy-settle-card .trophy-fly-fallback {
-    display: block; width: 56px !important; height: 80px !important; border-radius: 6px;
+    display: block; width: var(--loot-card) !important; height: calc(var(--loot-card) * 10 / 7) !important; border-radius: 5px;
 }
-.trophy-settle-rule.is-hit { border-color: rgba(236,211,151,.8); background: rgba(236,211,151,.1); box-shadow: inset 0 0 18px rgba(236,211,151,.05); }
-.trophy-settle-rule.is-muted { opacity: .45; }
 .trophy-settle-actions { margin-top: 16px; justify-content: center; }
 .trophy-settle-confirm:disabled { opacity: .4; cursor: default; transform: none; }
+@media (max-width: 820px) {
+    .trophy-settle-rules { flex-direction: column; gap: 9px; --loot-card: clamp(32px, 12vw, 48px); }
+    .trophy-settle-table { flex: none; }
+    .trophy-settle-table + .trophy-settle-table { border-left: 1px solid var(--loot-line); }
+    .trophy-settle-condition { height: 28px; font-size: 14px; }
+    .trophy-settle-rule { height: 76px; }
+}
 @media (max-width: 520px) {
-    .trophy-settle-rules { gap: 6px; }
-    .trophy-settle-rule { min-width: 0; gap: 5px; padding: 8px; }
-    .trophy-settle-condition { font-size: .85rem; }
-    .trophy-settle-card, .trophy-settle-card canvas, .trophy-settle-card .card-canvas, .trophy-settle-card .trophy-fly-fallback { width: 44px !important; height: 63px !important; }
+    .trophy-settle-token:only-child img { margin: 0 calc(50% - 13px); width: 26px; height: 26px; }
+    .trophy-settle-token img { width: 20px; height: 20px; }
+    .trophy-settle-cards { gap: 3px; font-size: 11px; }
 }
 
 /* Combat bottom sheets: let pointer events reach the board (hover card skills,

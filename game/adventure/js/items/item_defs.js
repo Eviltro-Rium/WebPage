@@ -914,4 +914,147 @@
     trophyEffect: 'bomb',
     beastTradeCost: ['cao', 'huo']
   });
+  R.registerItem({
+    name: 'TiboResetButton', displayName: 'Tibo的重置按钮', kind: 'consumable',
+    description: '洗回弃牌，选一张彩色手牌打出并触发效果。', icon: ICON + 'tibo_reset_button.webp',
+    price: 4, useScene: 'combat', combatUse: 'tiboResetButton'
+  });
+
+  R.registerItem({
+    name: 'Scissors', displayName: '剪刀', kind: 'consumable',
+    description: '移除弃牌顶，露出上一张牌。', icon: ICON + 'scissors.webp',
+    price: 3, useScene: 'combat', combatUse: 'scissors'
+  });
+
+  R.registerItem({
+    name: 'Eraser', displayName: '橡皮', kind: 'consumable',
+    description: '防御时抹除本次敌方技能，跳过防御出牌。', icon: ICON + 'eraser.webp',
+    price: 6, useScene: 'combat', combatUse: 'eraser', defendOnly: true
+  });
+
+  R.registerItem({
+    name: 'TemporaryBarrier', displayName: '临时壁垒', kind: 'consumable',
+    description: '防御时，本次攻击最多造成2点伤害。', icon: ICON + 'temporary_barrier.webp',
+    price: 4, useScene: 'combat', combatUse: 'temporaryBarrier', defendOnly: true
+  });
+
+  R.registerItem({
+    name: 'ExecutionDagger', displayName: '处决匕首', kind: 'consumable',
+    description: '处决生命不超过8的非Boss敌人。', icon: ICON + 'execution_dagger.webp',
+    price: 4, useScene: 'combat', combatUse: 'executionDagger'
+  });
+
+  R.registerItem({
+    name: 'ChargedBattery', displayName: '蓄电池', kind: 'consumable',
+    description: '本回合直接弃牌时蓄电，下次进攻伤害+6。蓄电不可净化。', icon: ICON + 'charged_battery.webp',
+    price: 5, useScene: 'combat', combatUse: 'chargedBattery'
+  });
+
+  R.registerItem({
+    name: 'GasMask', displayName: '防毒面具', kind: 'consumable',
+    description: '本房间内免疫新施加的负面状态。', icon: ICON + 'gas_mask.webp',
+    price: 4, useScene: 'combat', combatUse: 'gasMask'
+  });
+
+  R.registerItem({
+    name: 'ReversalPotion', displayName: '逆转药剂', kind: 'consumable',
+    description: '清除自身负面状态，每层恢复1点生命，最多5点。', icon: ICON + 'reversal_potion.webp',
+    price: 5, useScene: 'combat', combatUse: 'reversalPotion'
+  });
+
+  R.registerItem({
+    name: 'StrongInjection', displayName: '强效针剂', kind: 'consumable',
+    description: '选择自身一种可叠加的增益，增加2层。', icon: ICON + 'strong_injection.webp',
+    price: 3, useScene: 'combat', combatUse: 'strongInjection'
+  });
+
+  R.registerItem({
+    name: 'SoapBubble', displayName: '肥皂泡', kind: 'consumable',
+    description: '清除双方所有状态。', icon: ICON + 'soap_bubble.webp',
+    price: 3, useScene: 'combat', combatUse: 'soapBubble'
+  });
+
+  R.registerItem({
+    name: 'YinYangDie', displayName: '阴阳骰子', kind: 'consumable',
+    description: '将骰面翻转为13减去当前点数。', icon: ICON + 'yin_yang_die.webp',
+    price: 3, useScene: 'combat', combatUse: 'yinYangDie', diceOnly: true
+  });
+
+  R.registerItem({
+    name: 'TwinDice', displayName: '双子骰子', kind: 'consumable',
+    description: '投两枚D12，任选其一。', icon: ICON + 'twin_dice.webp',
+    price: 3, useScene: 'combat', combatUse: 'twinDice', diceOnly: true
+  });
+
+  R.registerItem({
+    name: 'CursedDie', displayName: '诅咒骰子', kind: 'consumable',
+    description: '令敌方重投一次，必须接受新结果。', icon: ICON + 'cursed_die.webp',
+    price: 2, useScene: 'combat', combatUse: 'cursedDie', diceOnly: true
+  });
+
+  R.registerItem({
+    name: 'MasterKey', displayName: '万能钥匙', kind: 'consumable',
+    description: '免费打开当前选中的奖励房或铁匠铺。', icon: ICON + 'master_key.webp',
+    price: 3, useScene: 'map', mapUse: 'masterKey'
+  });
+
+  R.registerItem({
+    name: 'FoldingLadder', displayName: '折叠梯', kind: 'consumable',
+    description: '点击未探索的房间直接进入，照常支付门费。', icon: ICON + 'folding_ladder.webp',
+    price: 3, useScene: 'map', mapUse: 'foldingLadder'
+  });
+
+  R.registerItem({
+    name: 'TreasureMap', displayName: '寻宝地图', kind: 'consumable',
+    description: '重置本层已领取的奖励房，保留开门状态。', icon: ICON + 'treasure_map.webp',
+    price: 3, useScene: 'map', mapUse: 'treasureMap'
+  });
+
+  R.registerItem({
+    name: 'Portal', displayName: '传送门', kind: 'consumable',
+    description: '跳过本层，进入下一层。第4层不可用。', icon: ICON + 'portal.webp',
+    price: 8, useScene: 'map', mapUse: 'portal'
+  });
+
+  R.registerItem({
+    name: 'RefreshCoupon', displayName: '刷新券', kind: 'consumable',
+    description: '在商店或铁匠铺选择一个摊位免费刷新。', icon: ICON + 'refresh_coupon.webp',
+    price: 2, useScene: 'map', mapUse: 'refreshCoupon'
+  });
+
+  R.registerItem({
+    name: 'LuckyDie', displayName: '幸运骰子', kind: 'accessory',
+    description: '每次战利品骰可重投一次，必须接受新结果。', icon: ICON + 'lucky_die.webp',
+    price: 15, maxStacks: 1, beastTradeCost: ['wuneng', 'shui', 'shui', 'huo']
+  });
+
+  R.registerItem({
+    name: 'MoneyPower', displayName: '钞能力', kind: 'accessory',
+    description: '花费1金币恢复1点生命。', icon: ICON + 'money_power.webp',
+    price: 15, maxStacks: 1, beastTradeCost: ['wuneng', 'ben', 'huo', 'shui']
+  });
+
+  R.registerItem({
+    name: 'BloodWhetstone', displayName: '血色磨刀石', kind: 'accessory',
+    description: '攻击修正时消耗3点生命，本次伤害+5。', icon: ICON + 'blood_whetstone.webp',
+    price: 15, maxStacks: 1, beastTradeCost: ['cao', 'cao', 'huo', 'huo', 'ben']
+  });
+
+  R.registerItem({
+    name: 'Arsonist', displayName: '纵火狂', kind: 'accessory',
+    description: '每场战斗一次，对全场角色各造成5点伤害。', icon: ICON + 'arsonist.webp',
+    price: 15, maxStacks: 1, beastTradeCost: ['huo', 'huo', 'huo', 'wuneng']
+  });
+
+  R.registerItem({
+    name: 'ThornArmor', displayName: '反伤刺甲', kind: 'accessory',
+    description: '受到技能攻击时自动反击1点伤害。', icon: ICON + 'thorn_armor.webp',
+    price: 15, maxStacks: 1, beastTradeCost: ['cao', 'cao', 'cao', 'huo', 'ben']
+  });
+
+  R.registerItem({
+    name: 'BanditMask', displayName: '悍匪头套', kind: 'accessory',
+    description: '对商品投D12，1或12时免费拿走，每件商品限试一次。', icon: ICON + 'bandit_mask.webp',
+    price: 15, maxStacks: 1, beastTradeCost: ['cao', 'cao', 'huo', 'shui', 'ben']
+  });
 })();

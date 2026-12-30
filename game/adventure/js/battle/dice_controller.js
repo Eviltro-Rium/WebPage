@@ -30,7 +30,17 @@
   // Fallback if both somehow present: still allow remote then magician in rollD12.
   const canControlLoose = e => adventureReady(e) && hasRemote(e);
   const canMagicianLoose = e => adventureReady(e) && hasMagician(e);
-  const needsDiceGate = e => canControlLoose(e) || canMagicianLoose(e);
+  function diceOptions(e, extra) {
+    if (!e.s?.isAdventure || !e.s.player?.alive) return [];
+    const ids = adventureReady(e) ? inventory(e).map(itemName) : [];
+    const options = ['YinYangDie', 'TwinDice'];
+    if (['ai', 'ai2'].includes(extra.who)) options.push('CursedDie');
+    const available = options.filter(id => ids.includes(id));
+    if (extra.purpose === 'trophyDrop' && accessories(e).includes('LuckyDie')) available.push('LuckyDie');
+    return available;
+  }
+  const needsDiceGate = e => canControlLoose(e) || canMagicianLoose(e) ||
+    diceOptions(e, { who: 'ai' }).length || accessories(e).includes('LuckyDie');
   const methods = new Map();
   const WAIT = Symbol('wait-for-dice-controller');
 
@@ -113,6 +123,38 @@
     let decision = tx.decisions[index] || null;
     if (!decision) decision = tx.decisions[index] = {};
 
+    // 一个骰面只能选一种改骰方式。重投通过原始入口取随机数，不再递归弹窗。
+    const options = diceOptions(this, extra);
+    if (options.length && !decision.special) {
+      tx.options = options;
+      openWait(tx, this, value, desc, extra, index, 'special');
+    }
+    const special = decision.special;
+    if (special && special !== 'keep') {
+      if (!options.includes(special)) throw Error('骰子道具不可用');
+      if (special !== 'LuckyDie') {
+        const list = inventory(this);
+        list.splice(list.findIndex(item => itemName(item) === special), 1);
+      }
+      const label = global.AdventureRegistry.getItem(special).displayName;
+      let chosen = 13 - value;
+      if (special !== 'YinYangDie') {
+        chosen = originalRoll.call(this, label, { ...extra, replayed: decision.twin != null });
+        // 双子骰选回第一枚时，战利品表也必须高亮最终选中的点数。
+        const secondEvent = this.events[this.events.length - 1];
+        if (special === 'TwinDice') {
+          if (decision.twin == null) {
+            tx.secondFace = chosen;
+            openWait(tx, this, value, desc, extra, index, 'twin');
+          }
+          if (!decision.twin) chosen = value;
+          if (secondEvent?.type === 'diceRoll') secondEvent.value = chosen;
+        }
+      }
+      this.emit('desc', label + '：' + value + ' → ' + chosen);
+      return applyFace(this, diceEvent, desc, extra, value, chosen, label);
+    }
+
     // --- remote stage (DiceController); Magician-only skips ---
     if (!decision.remoteResolved) {
       if (canControlLoose(this)) {
@@ -162,7 +204,13 @@
     if (!tx.decisions[tx.diceIndex]) tx.decisions[tx.diceIndex] = {};
     const slot = tx.decisions[tx.diceIndex];
 
-    if (mode === 'magician') {
+    if (mode === 'special') {
+      if (params.special !== 'keep' && !pending.options.includes(params.special)) return e.state();
+      slot.special = params.special;
+    } else if (mode === 'twin') {
+      if (typeof params.second !== 'boolean') return e.state();
+      slot.twin = params.second;
+    } else if (mode === 'magician') {
       let adjust = Number(params.adjust);
       if (params.use === false || params.keep === true) adjust = 0;
       if (!Number.isInteger(adjust) || adjust < -1 || adjust > 1) {

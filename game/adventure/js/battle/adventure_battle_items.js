@@ -3,6 +3,37 @@
   const Engine = global.AdventureBattleEngine;
   if (!Engine) throw new Error('adventure_battle_items.js requires battle_engine.js');
   const extension = {
+    drawAfterDefenseChoice(actor, count) {
+      this.draw(this._who(actor), count, true);
+    },
+
+    stealAfterDefenseChoice() {
+      const items = this._adventureEngine.s.consumables;
+      if (!items.length) return;
+      const [name] = items.splice(window.FurryGame.CombatRuntime.randomInt(items.length), 1);
+      this.emit('desc', '玩家被夺走道具：' + window.AdventureRegistry.getItem(name).displayName);
+    },
+
+    useActiveAccessory(name) {
+      const s = this.s;
+      if (!this._hasAccessory(name) || !s.player.alive || s.busy || s.pendingDiceControl || s.gameOver) return this.state();
+      if (name === 'MoneyPower') {
+        const currency = this._adventureEngine.s.currency;
+        if (s.player.hp >= s.player.maxHp || !currency.spendGold(1)) {
+          this.emit('desc', '生命已满或金币不足');
+          return this.state();
+        }
+        this.heal(s.player, 1);
+      } else if (name === 'Arsonist' && !s.arsonistUsed) {
+        s.arsonistUsed = true;
+        for (const actor of [s.player, s.ai, s.ai2]) {
+          if (actor?.alive) this.hurt(actor, 5, 'arsonist');
+        }
+      } else return this.state();
+      this._flashAccessory(name);
+      return this.check();
+    },
+
     useAdventureCombatItem(itemIndex, choice) {
       const advEngine = this._adventureEngine;
       if (!advEngine) return this.state();
@@ -29,6 +60,13 @@
         return this.state();
       }
 
+      if (def.combatUse === 'tiboResetButton' && choice?.index == null) {
+        const legalIndices = this.h.player.map((card, i) => !card.isBlack && !card.isWhite &&
+          ['RED','GREEN','BLUE','YELLOW'].includes(card.color) ? i : -1).filter(i => i >= 0);
+        if (!legalIndices.length) { this.emit('desc', '手中没有彩色牌'); return this.state(); }
+        return this.beginHandDiscard({ kind: def.combatUse, itemIndex, itemName: def.name, count: 1,
+          legalIndices, cancelable: true, resumePhase: this.s.phase, hint: '重置按钮：选择一张彩色手牌打出' });
+      }
       if (def.combatUse === 'obsidian' && !(choice && choice.index != null)) {
         const legalIndices = (this.h.player || []).map((card, i) => card && card.trophyWhite && card.isWhite && !card.isBlack && !card.borrowedMonster ? i : -1).filter(i => i >= 0);
         if (!legalIndices.length) { this.emit('desc', '手牌中没有可升级的战利白卡'); return this.state(); }
@@ -102,7 +140,7 @@
 
       const effects = window.AdventureCombatEffects;
       const result = effects && typeof effects.apply === 'function'
-        ? effects.apply(this, def, { choice, purifyChoices, player, ai, advEngine, targetKey })
+        ? effects.apply(this, def, { choice, itemIndex, purifyChoices, player, ai, advEngine, targetKey })
         : { ok: true, message: '使用' + def.displayName };
 
       if (result && result.pending) return this.state();
@@ -115,6 +153,12 @@
       advEngine.s.consumables.splice(itemIndex, 1);
       if (window.AdventureSave && typeof window.AdventureSave.save === 'function') {
         window.AdventureSave.save(advEngine);
+      }
+      if (result.playIndex != null) {
+        this.s.selectedCard = result.playIndex;
+        this._resetCard = this.h.player[result.playIndex];
+        try { return this.dispatch('doPlay'); }
+        finally { this._resetCard = null; }
       }
       if (result.rewindRoom) {
         const controller = window.AdventureBattleController;
@@ -134,6 +178,8 @@
 
     _canUseAdventureCombatItemNow(def) {
       if (!this.s || !this.s.isAdventure) return false;
+      if (def?.useScene === 'map') return false;
+      if (['chargedBattery', 'tiboResetButton'].includes(def?.combatUse) && this.s.phase !== 'PLAYER_PLAY') return false;
       if (def && def.diceOnly) return false; // Only the judgment area's decision can consume this item.
       if (this.s.busy) return false;
       if (this.s.needColorChoice) return false;
@@ -461,7 +507,8 @@
     }
 
     if (kind === 'obsidian' && (!this._adventureEngine || this._adventureEngine.s.consumables[itemIndex] !== pending.itemName)) throw Error('黑曜石已不在原道具槽');
-    if ((kind === 'discardTalisman' || kind === 'furnace' || kind === 'obsidian') && itemIndex != null) {
+    if (kind === 'tiboResetButton' && this._adventureEngine.s.consumables[itemIndex] !== pending.itemName) throw Error('重置按钮已失效');
+    if ((kind === 'tiboResetButton' || kind === 'discardTalisman' || kind === 'furnace' || kind === 'obsidian') && itemIndex != null) {
       // Re-enter item use with the chosen hand index; consumes on success.
       return this.useAdventureCombatItem(itemIndex, { index: selected[0] });
     }
@@ -480,6 +527,14 @@
     if (this.s && this.s.pendingHandDiscard) {
       return this._confirmPendingHandDiscard();
     }
+    if (this.s.batterySlot != null && this.s.phase === 'PLAYER_DISCARD' && this.s.selectedCards.some(i => this.h.player[i])) {
+      const items = this._adventureEngine.s.consumables;
+      if (items[this.s.batterySlot] !== 'ChargedBattery') throw Error('蓄电池已失效');
+      items.splice(this.s.batterySlot, 1);
+      this.s.batterySlot = null;
+      this.s.charged = true;
+      this.emit('desc', '蓄电完成，下次进攻伤害+6');
+    }
     return prevConfirmDiscard.call(this);
   };
 
@@ -496,6 +551,7 @@
       this.emit('desc', '已取消弃牌');
       return this.state();
     }
+    this.s.batterySlot = null;
     return prevCancelDiscard.call(this);
   };
 

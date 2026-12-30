@@ -60,7 +60,7 @@
       return this._applyShopDiscount(SHOP_ACCESSORY_PRICE);
     },
     /** 流浪商人：基础奖励阶段购买待售配饰（价=商店配饰价，优惠券减半） */
-    buyMerchantAccessory() {
+    buyMerchantAccessory(steal = false) {
       const pending = this.s && this.s.pendingCombatReward;
       const room = this.currentRoom();
       let offer = null;
@@ -74,11 +74,15 @@
       if (!offer || offer.kind !== 'merchant') return { ok: false, message: '当前没有流浪商人' };
       if (offer.sold) return { ok: false, reason: 'sold', message: '已购买' };
       const itemName = offer.accessory;
-      const price = this._merchantPrice();
+      const price = steal ? 0 : this._merchantPrice();
       const check = this._canAddItem(itemName);
       if (!check.ok) {
         this.emit('buyFail', check.message, { itemName, reason: check.reason, source: 'merchant' });
         return { ok: false, reason: check.reason, message: check.message };
+      }
+      if (steal) {
+        const attempt = this._attemptTheft('merchant');
+        if (!attempt.ok) return attempt;
       }
       if (!this.s.currency.spendGold(price)) {
         this.emit('buyFail', '金币不足', { itemName, price, gold: this.s.currency.gold, source: 'merchant' });

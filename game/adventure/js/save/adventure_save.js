@@ -121,6 +121,8 @@
           blacksmithSlots: Array.isArray(room.blacksmithSlots) ? CLONE(room.blacksmithSlots) : null,
           shopItems: CLONE(room.shopItems) || null,
           shopSold: CLONE(room.shopSold) || {},
+          ladderEntry: !!room.ladderEntry,
+          theftAttempts: CLONE(room.theftAttempts) || {},
           doorUnlocked: !!room.doorUnlocked
         };
         if (room.blacksmithTrophySlot !== undefined) entry.blacksmithTrophySlot = CLONE(room.blacksmithTrophySlot);

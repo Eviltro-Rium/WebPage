@@ -494,6 +494,13 @@
     }
 
     _onCellClick(r, c) {
+      if (this._ladderIndex != null) {
+        const index = this._ladderIndex;
+        this._ladderIndex = null;
+        if (this.eng.s.consumables[index] !== 'FoldingLadder') return;
+        this._finishRoomEntry(this.eng.useConsumable(index, { r, c }));
+        return;
+      }
       if (this.eng.canMoveTo(r, c)) {
         this.eng.move(r, c);
         this._patchMapPosition();
@@ -506,6 +513,7 @@
     }
 
     _onCellDoubleClick(r, c) {
+      if (this._ladderIndex != null) return this._onCellClick(r, c);
       if (this.eng.canMoveTo(r, c)) {
         if (this.eng.move(r, c)) {
           this._patchMapPosition();
@@ -533,6 +541,16 @@
         this._onCellDoubleClick(Number(cell.dataset.r), Number(cell.dataset.c));
       });
       this.container.addEventListener('click', (e) => {
+        const special = e.target.closest('[data-coupon], [data-steal], [data-money-power]');
+        if (special) {
+          const { coupon, slot, steal } = special.dataset;
+          const result = coupon ? this.eng.useConsumable(this.eng.s.consumables.indexOf('RefreshCoupon'), { slotType: coupon, slot: Number(slot) })
+            : steal === 'merchant' ? this.eng.buyMerchantAccessory(true)
+            : steal != null ? this.eng.buyShopSlot(Number(steal), { steal: true }) : this.eng.useMoneyPower();
+          this.render();
+          this._toast(result.message || '顺走成功');
+          return;
+        }
         const inventoryToggle = e.target.closest('.adv-inventory-toggle');
         if (inventoryToggle) {
           this._inventoryExpanded = inventoryToggle.getAttribute('aria-expanded') !== 'true';
@@ -823,6 +841,16 @@
         else if (useIndex >= 0) {
           const item = (this.eng.snapshot().consumables || [])[useIndex];
           const def = item && window.AdventureRegistry.getItem(item.name);
+          if (def?.name === 'Portal') {
+            this._showConfirmDialog('传送门', '离开本层，直接进入下一层？', () => this._advanceStage(useIndex));
+            return;
+          }
+          if (def?.name === 'FoldingLadder') {
+            const result = this.eng.useConsumable(useIndex);
+            this._ladderIndex = result.pending && this._ladderIndex == null ? useIndex : null;
+            this._toast(this._ladderIndex == null && result.pending ? '已取消' : result.message);
+            return;
+          }
           if (def && def.combatUse === 'cardMaster') {
             this._showCardMasterChoice(choice => {
               const result = this.eng.useConsumable(useIndex, { cardMasterChoice: choice });
@@ -888,7 +916,11 @@
       const now = Date.now();
       if (now - this._lastEnterRoomAt < 450) return;
       this._lastEnterRoomAt = now;
-      const result = this.eng.enterCurrent();
+      this._ladderIndex = null;
+      this._finishRoomEntry(this.eng.enterCurrent());
+    }
+
+    _finishRoomEntry(result) {
       if (result && result.needBeastChoice) {
         this.render();
         return;
@@ -1361,10 +1393,12 @@
       this.container.appendChild(box);
     }
 
-    async _advanceStage() {
+    async _advanceStage(portalIndex = null) {
       if (this._advancingStage) return;
       const room = this.eng.currentRoom();
-      if (!room || room.type !== T.BOSS || !room.cleared) return;
+      if (portalIndex != null) {
+        if (this.eng.s.stage >= 4 || this.eng.s.phase !== window.AdventurePhase.MAP) return this._toast('只能在前3层地图使用');
+      } else if (!room || room.type !== T.BOSS || !room.cleared) return;
       this._advancingStage = true;
       try {
         if ((this.eng.s.stage || 1) >= 4) {
@@ -1384,8 +1418,15 @@
         } else {
           map = await window.AdventureMap.fromCsvUrl(mapUrl);
         }
-        this.eng.enterNextStage();
-        this.eng.continueTo(map, { stage: stage, scene: scene, mapName });
+        const stageOptions = { stage, scene, mapName };
+        if (portalIndex != null) {
+          if (this.eng.s.consumables[portalIndex] !== 'Portal') return;
+          const result = this.eng.useConsumable(portalIndex, { nextMap: map, stageOptions });
+          if (!result.ok) return this._toast(result.message);
+        } else {
+          this.eng.enterNextStage();
+          this.eng.continueTo(map, stageOptions);
+        }
         if (window.AdventureBattleController && window.AdventureBattleController.clearCombatSession) {
           window.AdventureBattleController.clearCombatSession();
         }

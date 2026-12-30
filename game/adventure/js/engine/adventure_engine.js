@@ -338,6 +338,8 @@
           room.shopItems = d.shopItems ? clone(d.shopItems) : null;
           room.shopSold = clone(d.shopSold) || {};
           room.doorUnlocked = !!d.doorUnlocked;
+          room.ladderEntry = !!d.ladderEntry;
+          room.theftAttempts = d.theftAttempts || {};
           if (!save.explorationVersion) {
             // Old builds marked a single click as visited. Retain evidence of
             // an actual entry/completion, but remove selection-only marks.
@@ -347,6 +349,8 @@
         }
       }
 
+      // 旧存档可能把地图手牌选择带进献祭房。
+      if (this.s.phase === Phase.SACRIFICE && this.s.pendingHandDiscard) this.cancelHandDiscard();
       this._syncBeastCap();
       this._syncHandLimit();
       if (this.s.phase === Phase.BLACKSMITH && this.currentRoom() && this.currentRoom().type === window.RoomType.BLACKSMITH) {
@@ -366,6 +370,10 @@
       if (!this.s.activeCombat && this.s.phase === Phase.MAP) this._finishReward();
       this.emit('restore', '已恢复冒险进度', { character: save.characterName });
       return this.s;
+    }
+
+    rollD12() {
+      return new window.D12().roll();
     }
 
     _doorCostText(cost) {
@@ -508,6 +516,7 @@
     }
 
     enterCurrent(opts) {
+      if (this.s.pendingHandDiscard || this.s.pendingCrystalBall) return { ok: false, message: '请先确认或取消道具选择' };
       if ([Phase.GLITCH, Phase.SACRIFICE].includes(this.s.phase)) return { ok: false, message: '请先离开当前房间' };
       const room = this.currentRoom();
       if (!room || !room.isEnterable()) return {ok:false, message:'无法进入此房间'};
@@ -994,6 +1003,11 @@
       };
       if (pending.kind === 'door') {
         const room = this.currentRoom();
+        const ladder = pending.context?.ladder;
+        if (ladder && (!this.s.consumables.includes('FoldingLadder') || this.s.pos.r !== ladder.r || this.s.pos.c !== ladder.c)) {
+          this.cancelBeastPayment();
+          return { ok: false, message: '折叠梯选择已失效' };
+        }
         if (room?.type !== window.RoomType.ITEM || room.doorUnlocked) {
           this.s.pendingBeastPayment = null;
           return { ok: false, message: '当前房间无需开门' };
@@ -1006,7 +1020,13 @@
       if (!this.s.currency.payBeastCost(need, spend)) {
         return { ok: false, message: '兽元支付方案无效' };
       }
-      if (kind === 'door') return this._completeDoorPay(spend);
+      if (kind === 'door') {
+        if (context.ladder) {
+          this.currentRoom().ladderEntry = true;
+          this.s.consumables.splice(this.s.consumables.indexOf('FoldingLadder'), 1);
+        }
+        return this._completeDoorPay(spend);
+      }
       if (kind === 'blacksmithTrophy') {
         return this._completeBlacksmithTrophyBuy(context.itemName, need, spend, context.index == null ? 0 : context.index);
       }
@@ -1017,6 +1037,8 @@
     }
 
     cancelBeastPayment() {
+      const ladder = this.s.pendingBeastPayment?.context?.ladder;
+      if (ladder) this.s.pos = ladder.previous;
       if (!this.s.pendingBeastPayment) return { ok: false, message: '没有待确认的兽元支付' };
       this.s.pendingBeastPayment = null;
       this.emit('beastPaymentCancel', '取消兽元支付', {});

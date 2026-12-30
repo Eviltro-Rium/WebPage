@@ -355,8 +355,23 @@
       const bonus = this.getAccessoryStatBonuses();
       this.s.playerPile.handLimit = base + (bonus.handLimitBonus || 0);
     },
+    useMoneyPower() {
+      const p = this.s.player;
+      if (!this.hasAccessory('MoneyPower') || this.s.activeCombat || p.hp <= 0 || p.hp >= p.maxHp) return { ok: false, message: '当前无法恢复生命' };
+      if (!this.s.currency.spendGold(1)) return { ok: false, message: '金币不足' };
+      p.hp++;
+      this._log('钞能力：花费1金币，恢复1点生命');
+      return { ok: true, message: '生命+1' };
+    },
+
     useConsumable(index, ctx = {}) {
+      if (this.s.pendingBeastPayment) return { ok: false, message: '请先完成兽元支付' };
       if (this.s.phase === Phase.GLITCH) return { ok: false, message: '请先完成故障房事件' };
+      const pending = this.s.pendingHandDiscard;
+      if (pending && (pending.itemIndex !== index || pending.itemName !== this.s.consumables[index] ||
+          (ctx?.discardIndex == null && ctx?.choice?.index == null))) {
+        return { ok: false, message: '请先确认或取消手牌选择' };
+      }
       ctx = ctx || {};
       // Crystal ball confirm/cancel after consumeNow: item already removed.
       if (this.s.pendingCrystalBall && (Array.isArray(ctx.reorderOrder) || ctx.cancel)) {

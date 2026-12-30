@@ -191,5 +191,63 @@
     };
   });
 
+  register('masterKey', eng => {
+    const room = eng.currentRoom();
+    if (eng.s.phase !== window.AdventurePhase.MAP || !room || room.doorUnlocked ||
+        ![window.RoomType.ITEM, window.RoomType.BLACKSMITH].includes(room.type)) {
+      return { ok: false, message: '请先选中未开门的奖励房或铁匠铺' };
+    }
+    room.doorUnlocked = true;
+    return { ok: true, message: '已免费开门' };
+  });
+
+  register('treasureMap', eng => {
+    const rooms = eng.s.map.grid.flat().filter(room => room.type === window.RoomType.ITEM && room.rewardClaimed);
+    if (!rooms.length) return { ok: false, message: '本层没有已领取的奖励房' };
+    for (const room of rooms) {
+      room.rewardClaimed = false;
+      room.cleared = false;
+      room.stashedLoot = null;
+    }
+    return { ok: true, message: '已重置奖励房' };
+  });
+
+  register('portal', (eng, def, ctx) => {
+    if (eng.s.phase !== window.AdventurePhase.MAP || eng.s.stage >= 4) return { ok: false, message: '只能在前3层地图使用' };
+    if (!ctx.nextMap) return { pending: true, message: '等待下一层地图' };
+    eng.continueTo(ctx.nextMap, ctx.stageOptions);
+    return { ok: true, message: '进入下一层' };
+  });
+
+  register('refreshCoupon', (eng, def, ctx) => {
+    const methods = { shop: 'refreshShopSlot', forge: 'refreshBlacksmithSlot', trophy: 'refreshBlacksmithTrophy' };
+    if (!Object.hasOwn(methods, ctx.slotType) || !Number.isInteger(ctx.slot)) {
+      return { pending: true, message: '请在商店或铁匠铺点击「用券」' };
+    }
+    const result = eng[methods[ctx.slotType]](ctx.slot, def);
+    if (result.ok) result.message = '已免费刷新';
+    return result;
+  });
+
+  register('foldingLadder', (eng, def, { r, c }) => {
+    const s = eng.s;
+    if (s.phase !== window.AdventurePhase.MAP || s.activeCombat) return { ok: false, message: '请回到地图使用' };
+    if (!Number.isInteger(r) || !Number.isInteger(c)) return { pending: true, message: '点击未探索的房间使用折叠梯，再点道具取消' };
+    const room = s.map.get(r, c);
+    if (!room?.isEnterable() || room.visited || room.cleared || room.ladderEntry || room.type === window.RoomType.START) {
+      return { ok: false, message: '请选择未探索的房间' };
+    }
+    const previous = s.pos;
+    s.pos = { r, c };
+    room.ladderEntry = true;
+    const result = eng.enterCurrent() || { ok: true };
+    if (result.ok === false) {
+      room.ladderEntry = false;
+      if (result.needBeastChoice) s.pendingBeastPayment.context.ladder = { previous, r, c };
+      else s.pos = previous;
+    }
+    return result;
+  });
+
   window.AdventureMapEffects = Object.freeze({ register, apply, handlers });
 })();

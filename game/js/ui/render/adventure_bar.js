@@ -28,6 +28,7 @@
         _canUseAdventureCombatItem(s, def) {
             if (!s || !s.isAdventure || !def) return false;
             if (def.diceOnly) return false;
+            if (['chargedBattery', 'tiboResetButton'].includes(def.combatUse) && s.phase !== 'PLAYER_PLAY') return false;
             if (s.busy) return false;
             if (s.needColorChoice) return false;
             if (s.player && (s.player.blind || 0) > 0 && def.kind === 'consumable') return false;
@@ -299,6 +300,10 @@
             }
             html += '</div>';
 
+            if (s.charged || s.player?.gasMask) {
+                html += '<div class="adv-item-bar-title">' +
+                    [s.charged && '蓄电 +6', s.player?.gasMask && '防毒'].filter(Boolean).join(' · ') + '</div>';
+            }
             const accessories = snap.accessories || [];
             const prevAccs = this._prevAccNames || (this._prevAccNames = []);
             const currentAccNames = accessories.map(a => a.name);
@@ -373,6 +378,30 @@
         },
 
         _bindItemBarEvents(bar, consumables, s, inAttackMod) {
+            bar.querySelectorAll('[data-acc-name]').forEach(btn => {
+                const name = btn.dataset.accName;
+                const whetstone = name === 'BloodWhetstone' && inAttackMod && this._isAttackModSelectableIndex(-1, s);
+                const active = whetstone || name === 'MoneyPower' || (name === 'Arsonist' && !s.arsonistUsed);
+                btn.classList.toggle('active-accessory', active);
+                btn.classList.toggle('selected', whetstone && this._attackModSelectedItem === -1);
+                btn.tabIndex = active ? 0 : -1;
+                if (active) btn.setAttribute('role', 'button');
+                else btn.removeAttribute('role');
+                btn.onclick = !active ? null : () => {
+                    if (this._isHandlingAction || this._isConsumingEvents) return;
+                    if (whetstone) {
+                        this._attackModSelectedItem = this._attackModSelectedItem === -1 ? null : -1;
+                        this._renderAdventureItemBar(this.state);
+                        const confirm = document.getElementById('btn-attack-mod-confirm');
+                        if (confirm) confirm.disabled = this._attackModSelectedItem == null;
+                    } else if (name === 'Arsonist') {
+                        this._chooseItemEffect([['全场各受5点伤害', name]], () => this._apiAction('useActiveAccessory', { name }));
+                    } else void this._apiAction('useActiveAccessory', { name });
+                };
+                btn.onkeydown = event => {
+                    if (active && ['Enter', ' '].includes(event.key)) { event.preventDefault(); btn.click(); }
+                };
+            });
             bar.querySelectorAll('[data-item-index]').forEach(btn => {
                 if (btn._renderRetirement) return;
                 const entry = consumables[btn.dataset.itemIndex];
@@ -435,6 +464,21 @@
             btn.textContent = item ? '使用[' + item.displayName + ']' : '使用道具';
         },
 
+        _chooseItemEffect(options, submit) {
+            const overlay = document.createElement('div');
+            overlay.className = 'dialog-overlay';
+            overlay.innerHTML = '<div class="dialog-box"><div class="dialog-buttons"></div></div>';
+            const buttons = overlay.querySelector('.dialog-buttons');
+            for (const [label, choice] of [...options, ['取消', null]]) {
+                const button = document.createElement('button');
+                button.textContent = label;
+                button.className = 'ctrl-btn';
+                button.onclick = () => { overlay.remove(); if (choice != null) void submit(choice); };
+                buttons.appendChild(button);
+            }
+            document.body.appendChild(overlay);
+        },
+
         async _useSelectedCombatItem() {
             if (this._isHandlingAction || this._isConsumingEvents) return;
             const idx = this._selectedCombatItem;
@@ -475,6 +519,16 @@
             this._selectedCombatItem = null;
             this._renderAdventureItemBar(s);
             this._updateUseItemButton();
+            if (def.combatUse === 'strongInjection') {
+                const registry = window.FurryGame.StatusRegistry;
+                const options = registry.all.filter(d => d.polarity === 'buff' && d.stack &&
+                    registry.has(s.player, d.id) && registry.amount(s.player, d.id) < d.max);
+                if (options.length) return this._chooseItemEffect(options.map(d => [d.label, { status: d.id }]), run);
+            }
+            if (def.combatUse === 'executionDagger' && s.is1v2) {
+                const targets = ['ai', 'ai2'].filter(k => s[k]?.alive && s[k].hp <= 8 && !window.AdventureRegistry.getBoss(s[k].name));
+                if (targets.length) return this._chooseItemEffect(targets.map(target => [s[target].name + ' · ' + s[target].hp, { target }]), run);
+            }
             if (def.combatUse === 'cardMaster') {
                 this._showCardMasterChoice(choice => { void run(choice); });
                 return;

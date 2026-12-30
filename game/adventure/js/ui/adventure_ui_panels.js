@@ -1,4 +1,5 @@
 (function (global) {
+  const canSteal = (eng, key) => eng?.hasAccessory?.('BanditMask') && !eng.currentRoom()?.theftAttempts?.[key];
   const AC = global.AdventureCurrency;
   const REFRESH_COST = global.AdventureEngineConstants?.SHOP_REFRESH_COST ?? 2;
   const BUFF_ICON_DIR = '../icons/buff_icons/';
@@ -106,6 +107,7 @@
         (def ? '<div class="adv-merchant-product"><img src="' + def.icon + '" alt=""><div><h3>' + def.displayName + '</h3><p>' + def.description + '</p><strong class="adv-merchant-price">' + this._goldPriceHtml(price) + '</strong></div></div>' : '') +
         '<p class="adv-merchant-hint" role="status">' + hint + '</p>' +
         '<div class="adv-shop-page-actions"><button class="adv-btn adv-btn-primary" id="adv-merchant-buy"' + (canBuy ? '' : ' disabled') + '>购买</button>' +
+        (canSteal(this.eng, 'merchant') && !offer.sold ? '<button class="adv-btn" data-steal="merchant">顺走</button>' : '') +
         '<button class="adv-btn" id="adv-merchant-leave">稍后再来</button></div>';
       return page;
     }
@@ -154,6 +156,7 @@
         '<div class="adv-hp-bar"><div class="adv-hp-fill" style="width:' + hpPct + '%"></div><span class="adv-hp-text">' + p.hp + '/' + p.maxHp + '</span></div>' +
         this._buildBuffBar(snap) +
         '<div class="adv-currency"><img src="' + AC.GOLD_ICON + '" class="adv-gold-icon" alt="金币"><b>' + snap.currency.gold + '</b></div>' +
+        (snap.accessories?.some(a => a.name === 'MoneyPower') ? '<button class="adv-btn" data-money-power>钞能力 · 1金币恢复1生命</button>' : '') +
         this._buildBeastTokenDisplay(snap) +
         '<button type="button" class="adv-inventory-toggle" aria-expanded="' + !!this._inventoryExpanded + '" aria-controls="adv-inventory-content">背包 · 道具 / 配饰 / 战利卡 <span aria-hidden="true">⌄</span></button>' +
         '<div class="adv-inventory-content" id="adv-inventory-content">' +
@@ -444,6 +447,7 @@
       const buyInner = item ? ('购买' + this._goldPriceHtml(price)) : '购买';
       let html = '<div class="adv-slot-actions">' +
         '<button type="button" class="adv-btn adv-slot-buy" data-shop-buy="' + index + '"' + (canBuy ? '' : ' disabled') + '>' + buyInner + '</button>';
+      if (item && canSteal(this.eng, index)) html += '<button class="adv-btn" data-steal="' + index + '">顺走</button>';
       if (!isBeastSlot) {
         html += this._offerRefreshButton('data-shop-refresh', index, gold);
       }
@@ -451,8 +455,11 @@
     }
 
     _offerRefreshButton(attr, index, gold) {
+      const type = attr === 'data-shop-refresh' ? 'shop' : attr.includes('trophy') ? 'trophy' : 'forge';
+      const coupon = this.eng?.s?.consumables?.includes('RefreshCoupon')
+        ? '<button class="adv-btn" data-coupon="' + type + '" data-slot="' + index + '">用券</button>' : '';
       const label = '刷新此商品，消耗' + REFRESH_COST + '金币';
-      return '<button type="button" class="adv-btn adv-slot-refresh" ' + attr + '="' + index +
+      return coupon + '<button type="button" class="adv-btn adv-slot-refresh" ' + attr + '="' + index +
         '" title="' + label + '" aria-label="' + label + '"' + (gold >= REFRESH_COST ? '' : ' disabled') + '>刷新</button>';
     }
 

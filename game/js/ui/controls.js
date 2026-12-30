@@ -171,7 +171,7 @@ _renderControls() {
     } else if (phase === 'ATTACK_MOD_CHOICE' && canAct) {
         const dmg = s.pendingAttack && s.pendingAttack.damage != null ? s.pendingAttack.damage : 0;
         const hasSelection = this._attackModSelectedItem != null;
-        html += `<span class="ctrl-hint">已确认 ${dmg} 点伤害，请点击道具栏中的攻击修正道具选择</span>`;
+        html += `<span class="ctrl-hint">已确认 ${dmg} 点伤害，请选择攻击修正${s.adventureAccessories?.some(a => (a.name || a) === 'BloodWhetstone') && s.player.hp > 3 ? ' · 可点磨刀石，生命−3，伤害+5' : ''}</span>`;
         html += `<button class="ctrl-btn btn-play" id="btn-attack-mod-confirm" ${!hasSelection ? 'disabled' : ''}>确认修正</button>`;
         html += `<button class="ctrl-btn btn-skip" id="btn-attack-mod-skip">不修正</button>`;
     } else if ((phase === 'CRIT_CHOICE' || phase === 'ATTACK_BUFF_CHOICE') && canAct) {
@@ -508,6 +508,9 @@ _getAvailableAttackMods(s) {
         if (def.attackModUnblock && !defensible) return;
         attackMods.push({ index: i, item, def });
     });
+    if (dmg > 0 && state.player.hp > 3 && advEngine.hasAccessory?.('BloodWhetstone')) {
+        attackMods.push({ index: -1, def: window.AdventureRegistry.getItem('BloodWhetstone') });
+    }
     return attackMods;
 },
 
@@ -549,11 +552,12 @@ _confirmAttackMod() {
     (async () => {
         let removed = null;
         try {
-            if (advEngine && advEngine.s && Array.isArray(advEngine.s.consumables)) {
+            if (idx >= 0 && advEngine && advEngine.s && Array.isArray(advEngine.s.consumables)) {
                 removed = advEngine.s.consumables.splice(idx, 1)[0];
             }
             this._attackModSelectedItem = null;
             const accepted = await this._apiAction('resolveAttackModChoice', {
+                bloodWhetstone: idx === -1,
                 bonus: am.def.attackModBonus || 0,
                 unblock: !!am.def.attackModUnblock,
                 evilRoulette: !!am.def.attackModEvilRoulette,
