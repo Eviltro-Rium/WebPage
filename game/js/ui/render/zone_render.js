@@ -136,7 +136,9 @@
             const cards = this.state.revealCards || [];
             const pendingLoot = this.state.pendingDiceControl && this.state.pendingDiceControl.purpose === 'trophyDrop';
             // 牌面仍在场时，快照中的旧骰子结果不应使判定牌和说明重新渲染。
-            const dice = !cards.length && !pendingLoot && this.state.diceRoll && this.state.diceRoll.purpose !== 'trophyDrop' ? this.state.diceRoll : null;
+            // 结算后的快照可能还留着上轮骰值，空桌时不重新画回。
+            const active = this.state.pendingDiceControl || this._clearedDiceKey !== JSON.stringify(this.state.diceRoll);
+            const dice = active && !cards.length && !pendingLoot && this.state.diceRoll && this.state.diceRoll.purpose !== 'trophyDrop' ? this.state.diceRoll : null;
             this._judgmentCards=cards;
             const key = JSON.stringify({ cards, dice });
             if (box.dataset.cardKey === key) return;
@@ -146,6 +148,7 @@
             if (dice && Number.isFinite(Number(dice.value))) {
                 const outcome = dice.outcome || this._inferD12Outcome(dice.desc, dice.value);
                 this._paintD12(box, dice.value, { outcome });
+                if (!this.state.pendingDiceControl) this._showZoneDesc('reveal-desc', this._diceCaption(dice.desc, dice.value, outcome));
             } else {
 
                 const cw = cards.length > 1 ? 52 : 60;
@@ -155,6 +158,7 @@
                     cv.dataset.cardId=cardId(card);
                     cv.classList.add('revealed-card'); box.appendChild(cv);
                 }
+                if (cards.length) this._showZoneDesc('reveal-desc', cards.length > 1 ? '双方亮牌判定' : '翻牌判定');
             }
             box.dataset.cardKey = key;
         },

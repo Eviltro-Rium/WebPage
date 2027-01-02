@@ -21,10 +21,12 @@
     };
     const scorchKeep = (evt) => !!(evt && (evt.scorch || /炙热\]?不消退/.test(String(evt.desc || ''))));
     // 判定说明需和牌面一起读，加速播放时也保留独立的阅读时间。
-    const judgmentReadTime = (text, fast) => {
+    const judgmentReadTime = (text) => {
         const length = Array.from(String(text).replace(/[\s\uFE0F]/g, '')).length;
         const extra = Math.max(0, length - 8);
-        return fast ? Math.min(3800, 1350 + extra * 85) : Math.min(5500, 1600 + extra * 120);
+        const normal = Math.min(5500, 1600 + extra * 120);
+        const fast = Math.min(3800, 1350 + extra * 85);
+        return global.FurryGame?.CombatPlayback?.reading(normal, fast) ?? normal;
     };
 
     Object.assign(GameUI.prototype, {
@@ -154,7 +156,7 @@ _prepareHandAnimation(events) {
         if (opponentHand) opponentHand.classList.add('hand-swap-active');
     }
 },
-async _consumeEvents(events, options = {}) {
+async _consumeEvents(events) {
     // State-diff animations are only a legacy fallback for bridge snapshots
     // that contain no playable events. Once an event batch is played, the
     // event handlers are the single source of floating feedback; the next
@@ -187,7 +189,7 @@ async _consumeEvents(events, options = {}) {
                     this._renderAdventureItemBar(this.state);
                 }
                 this._prepareHandAnimation(batch);
-                await this._playEvents(batch, !!options.fastFirstBatch && batches === 1);
+                await this._playEvents(batch);
             } catch (error) {
                 console.error('[Events] batch animation failed', error);
                 this.showError('动画异常已跳过，游戏继续');
@@ -203,6 +205,10 @@ async _consumeEvents(events, options = {}) {
             this.state = freshState;
             pending = freshState.events || [];
         }
+        // 纯骰子、无伤害等路径可能没有 judgmentEnd。等结算反馈播完再收桌。
+        const s = this.state;
+        if (!this._disposed && s && !s.atkCard && !s.defCard && !s.pendingDiceControl &&
+            !s.revealCards?.length && !s.pendingAttack && this._hasTableCards()) this._clearZones();
         if (batches >= 40 && pending.length) {
             console.error('[Events] safety limit reached', pending);
             this.showError('事件过多，已切换为安全模式继续游戏');
@@ -220,6 +226,10 @@ async _consumeEvents(events, options = {}) {
     }
 },
 
+
+_hasTableCards() {
+    return !!document.querySelector('#atk-cards .zone-card, #def-cards .zone-card, #reveal-cards .revealed-card, #reveal-cards .d12-die');
+},
 
 _feedbackEntity(evt, side) {
     const entity = this.state && this.state[side];
@@ -576,8 +586,8 @@ async _playTrophyDropAnimation(names, onArrive) {
             };
             if (reduce || !node.animate) { setTimeout(done, 160); return; }
             try {
-                const duration = 1180;
-                const delay = i * 110;
+                const duration = global.FurryGame?.CombatPlayback?.motion(1180) ?? 1180;
+                const delay = global.FurryGame?.CombatPlayback?.motion(i * 110) ?? i * 110;
                 const anim = node.animate([
                     { transform: 'scale(' + (preview ? '0.8' : '0.4') + ')', opacity: 0, filter: 'brightness(1.35)' },
                     { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1.12) rotate(-3deg)', opacity: 1, filter: 'brightness(1.1)', offset: 0.28 },
@@ -610,11 +620,11 @@ async _playTrophyDropAnimation(names, onArrive) {
     }
 },
 
-async _playEvents(events, fast = false) {
+async _playEvents(events) {
     this._renderCardPreview?.(null);
     const runtime = global.FurryGame && global.FurryGame.CombatRuntime;
     const pause = ms => runtime ? runtime.wait(ms) : new Promise(resolve => setTimeout(resolve, ms));
-    const wait = ms => pause((fast || this._onlineAnimationFast) ? Math.max(60, Math.round(ms * 0.22)) : ms);
+    const wait = ms => pause(global.FurryGame?.CombatPlayback?.pause(ms) ?? ms);
     const orderedEvents = [];
     for (const evt of this._animationOrder(events)) {
         const previous = orderedEvents[orderedEvents.length - 1];
@@ -647,11 +657,6 @@ async _playEvents(events, fast = false) {
     for (const event of orderedEvents) {
         for (const owner of ['player', 'ai', 'ai2']) drawRemaining[owner] += this._handAdditionCount(event, owner);
     }
-    const previousOnlineFast = this._onlineAnimationFast;
-    // Online batches that already contain many authoritative events are in a
-    // catch-up path. Keep the important order, but shorten decorative flight
-    // and pause timings so animation backlog cannot grow without bound.
-    this._onlineAnimationFast = !!(this.state && this.state.isOnline && (fast || orderedEvents.length >= 6));
     if (orderedEvents.some(evt => this._isDefenseJudgmentEvent(evt))) {
         // Clear a judgment card that may have been painted from the final
         // state snapshot before the defense animation begins.
@@ -660,6 +665,7 @@ async _playEvents(events, fast = false) {
     this._eventPlaybackDepth = (this._eventPlaybackDepth || 0) + 1;
     try { for (const evt of orderedEvents) {
         try {
+          if ((evt.type === 'aiPlay' || evt.type === 'playerPlay') && this._hasTableCards()) this._clearZones();
           if (evt.type !== 'reveal') this._recordCombatEvent(evt);
           if (evt.type === 'aiPlay') {
             this._lastAnimatedAIDefenseKey = null;
@@ -795,7 +801,7 @@ async _playEvents(events, fast = false) {
             const revealCards = (evt.cards && evt.cards.length) ? evt.cards : [evt.card];
             await this._playRevealAnimation(revealCards, evt.fromOwner || evt.who, evt.from, evt.handIndex);
             sound('reveal');
-            const desc = evt.desc || '判定';
+            const desc = evt.shortDesc || evt.desc || '翻牌判定';
             this._showZoneDesc('reveal-desc', desc);
             this._recordCombatEvent(evt);
             // The judged card already left (or joined) the hand in state; keep
@@ -804,14 +810,17 @@ async _playEvents(events, fast = false) {
                 const revealMask = typeof this._pendingDrawMask === 'function' ? this._pendingDrawMask('player') : 0;
                 this._renderPlayerHand({ hideTrailing: revealMask });
             }
-            await pause(judgmentReadTime(desc, fast || this._onlineAnimationFast));
+            await pause(judgmentReadTime(desc));
         } else if (evt.type === 'diceRoll' && Number.isFinite(Number(evt.value))) {
             const value = Number(evt.value);
             const isLoot = evt.purpose === 'trophyDrop';
             // 骰子临时占用牌面时保留原判定说明，避免恢复牌面后丢失分句和颜色。
             const heldCards = !isLoot && this._judgmentCards?.length ? this._judgmentCards : null;
             const heldDesc = heldCards && document.getElementById('reveal-desc')?.firstElementChild;
-            if (!isLoot) this._hideZoneDesc('reveal-desc');
+            if (!isLoot) {
+                this._clearedDiceKey = null;
+                this._hideZoneDesc('reveal-desc');
+            }
             const rollCount = Math.max(0, Number(evt.rollCount) || 0);
             const rollIndex = Math.max(0, Number(evt.rollIndex) || 0);
             const rollLabel = rollCount > 1 && rollIndex > 0 ? ' · 第' + rollIndex + '/' + rollCount + '次' : '';
@@ -837,10 +846,17 @@ async _playEvents(events, fast = false) {
             } else {
                 await wait(pendingControl ? 80 : 450);
             }
+            if (!isLoot && !pendingControl && document.querySelector('#reveal-cards .d12-die')) {
+                const caption = this._diceCaption(desc, value, evt.outcome);
+                this._showZoneDesc('reveal-desc', caption);
+                await pause(judgmentReadTime(caption));
+            }
             // Fly can fail and lead to another guard choice. Restore the
             // skill's card reference after the transient die animation.
             if (heldCards && heldCards === this._judgmentCards) {
+                this._clearedDiceKey = JSON.stringify(this.state?.diceRoll);
                 this._paintJudgmentCards(heldCards);
+                this._hideZoneDesc('reveal-desc');
                 if (heldDesc) document.getElementById('reveal-desc')?.replaceChildren(heldDesc);
             }
             // A controllable loot die has no final reward yet. Its dice-choice
@@ -1109,7 +1125,6 @@ async _playEvents(events, fast = false) {
         // Mid-battle drops (challenge rooms and items) must release the board.
         const pendingLoot = this.state && this.state.pendingDiceControl && this.state.pendingDiceControl.purpose === 'trophyDrop';
         if ((!this.state || this.state.phase !== 'GAME_OVER') && !pendingLoot) this._clearTrophySettlement();
-        this._onlineAnimationFast = previousOnlineFast;
         this._eventPlaybackDepth = Math.max(0, (this._eventPlaybackDepth || 1) - 1);
     }
 }

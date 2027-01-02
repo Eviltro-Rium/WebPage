@@ -92,7 +92,9 @@ node game/scripts/check.js --all
 - 怪物角兽、掉落宝箱和锻造锤的像素图案集中在 `card_style.js` 的 `BADGES`。图鉴图例通过 `CardStyle.renderBadge` 复用牌面图案。图鉴中黑白双牌的显示宽度由样式决定，避免固定绘图宽度挤占说明文字。
 - 地图的纸面、木桌和图例在 `game/adventure/css/adventure.css` 中维护。红色标签表示当前位置，金色表示可前往，绿色表示已探索。战斗房需要清除才算探索完成。虚线只表示相邻关系。地图移动时复用房间按钮、图像和路线。
 - 运行 `node game/scripts/draw-map.js` 将十种体素模型投影为透明 PNG，同时生成木纹与纸纹，输出至 `game/adventure/map-art/`。空白处使用同目录的手绘 `ink.svg`，不占用房间点击区域。预览时检查六列地图的开门费用与流浪商人标识。
-- 判定牌翻开后，`game/js/ui/events.js` 的 `judgmentReadTime` 单独计算说明停留时间。前 8 个非空白字符使用基础时长，普通播放为 1.6～5.5 秒，快速播放（含联机批量加速）为 1.35～3.8 秒。说明随牌面自动换行，换牌时清空上次说明，判定结束仍由 `judgmentEnd` 收牌。调整布局时用熔岩蛞蝓的双牌判定检查窄屏显示。
+- 菜单的“动画速度”有慢、较慢、标准、较快、快五档，默认标准。ui_core.js 的 CombatPlayback 在本机保存选择，统一控制各模式的卡牌飞行、战斗掷骰、飘字与事件间隔。进入选择阶段或联机批次较长时不再自动加速。快档保留原快速间隔（22%，至少 60 毫秒）。
+- 战斗骰落定后显示判定名称、点数和已知结果。收牌时一起清空进攻、防御与判定区。改点期间等待选择，战利品仍由玩家确认。
+- 判定牌翻开后，`game/js/ui/events.js` 的 `judgmentReadTime` 单独计算说明停留时间。前 8 个非空白字符使用基础时长，普通播放为 1.6～5.5 秒，快档为 1.35～3.8 秒。说明随牌面自动换行，换牌时清空上次说明，判定结束仍由 `judgmentEnd` 收牌。调整布局时用熔岩蛞蝓的双牌判定检查窄屏显示。
 - 标题和按钮使用本地 Silkscreen 与 Fusion Pixel 中文字体，长段说明使用系统字体。字体及其 OFL 许可放在 `game/css/fonts/`。中文字体来自 `@fontsource/fusion-pixel-12px-proportional-sc@5.3.1`。
 - 标题背景直接读取 `game/backgrounds/Trail.png`。调整构图时修改 `game/scripts/draw-title.js`，从仓库根目录运行 `node game/scripts/draw-title.js` 重新生成 480 × 270 像素的图片。页面运行时无需构建或联网。
 - 冒险场景与标题共用 `game/scripts/pixel-art.js` 的绘制工具。在根目录运行 `node game/scripts/draw-adventure.js` 可重新生成 `game/backgrounds/` 下的 Castle、Forest、Desert、Frozen_Ocean、Volcano 五张 PNG。调整共用绘制工具后应同时复核标题与场景。

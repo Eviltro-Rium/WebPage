@@ -45,7 +45,30 @@
             ${body}
         </div>`;
             document.body.appendChild(overlay);
-            if (panel === 'menu') global.FurryGame?.Sound?.mount(overlay.querySelector('.game-menu-box'));
+            if (panel === 'menu') {
+                const host = overlay.querySelector('.game-menu-box');
+                global.FurryGame?.Sound?.mount(host);
+                const playback = global.FurryGame?.CombatPlayback;
+                if (playback) {
+                    const row = document.createElement('label');
+                    row.className = 'playback-controls';
+                    row.innerHTML = '<span>动画速度</span><input type="range" min="0" step="1" aria-label="动画速度"><output></output>';
+                    const slider = row.querySelector('input');
+                    slider.max = playback.labels.length - 1;
+                    slider.value = playback.level;
+                    const sync = () => {
+                        const label = playback.labels[playback.level];
+                        slider.setAttribute('aria-valuetext', label);
+                        row.querySelector('output').textContent = label;
+                    };
+                    slider.addEventListener('input', () => {
+                        playback.setLevel(Number(slider.value));
+                        sync();
+                    });
+                    sync();
+                    host.insertBefore(row, host.querySelector('.game-menu-btn'));
+                }
+            }
             const doClose = (after) => this.close(overlay, after);
             overlay.addEventListener('click', (e) => { if (e.target === overlay) doClose(); });
             const escHandler = (e) => {
@@ -591,7 +614,6 @@ async _apiAction(method, params) {
     this._isHandlingAction = true;
     let shouldPollAI = false;
     let ok = false;
-    const quickDecision = this._isDecisionAction(method);
     this._showActionPending(method);
     try {
         // In an online match selection is local UI state.  Collapse the old
@@ -618,7 +640,6 @@ async _apiAction(method, params) {
         if (result && !result.error) {
             this.state = result;
             const hasEvents = result.events && result.events.length > 0;
-            const entersDecision = this._isInteractiveDecisionPhase(result.phase);
             this._showAcceptedControls(hasEvents);
             ok = true;
             if (typeof this._onlineResultSink === 'function' && this.state.isOnline) {
@@ -626,11 +647,11 @@ async _apiAction(method, params) {
                 // application and event playback. This prevents a local
                 // action and a remote push from racing two independent
                 // _consumeEvents() calls.
-                const presented = await this._onlineResultSink(result, quickDecision || entersDecision);
+                const presented = await this._onlineResultSink(result);
                 if (presented) this.state = presented;
             } else {
                 if (hasEvents) {
-                    await this._consumeEvents(result.events, { fastFirstBatch: quickDecision || entersDecision });
+                    await this._consumeEvents(result.events);
                 }
                 this.updateDisplay();
             }
@@ -648,27 +669,6 @@ async _apiAction(method, params) {
     }
     if (shouldPollAI) this._pollAI();
     return ok;
-},
-
-_isDecisionAction(method) {
-    return new Set([
-        'doDefend', 'doSkipDefend', 'doConfirmDiscard', 'doCancelDiscard', 'chooseRedFlagRedraw',
-        'doFiveHeal', 'doFiveDamage',
-        'doChanSevenKeep', 'doChanSevenDiscard', 'doSaikiThreeKeep',
-        'doSaikiThreeDiscard', 'doChanFourDiscard', 'doChanFourSwap',
-        'doSaikiSixConfirm', 'resolveAttackModChoice', 'resolveCritChoice', 'resolveAttackBuffChoice', 'chooseTarget', 'chooseColor', 'cancelColorChoice', 'choosePurify',
-        'chooseSuperPurifyTarget', 'chooseGuard', 'resolveForesee', 'chanFiveReorder', 'choosePurifyCrystal', 'chooseMozeSeven',
-        'chooseAICard', 'doOpponentCardConfirm', 'chooseTrophyDisarm', 'chooseTrophyPurify', 'chooseDiceControl', 'chooseLeonZeroDiscard'
-    ]).has(method);
-},
-
-_isInteractiveDecisionPhase(phase) {
-    return new Set([
-        'PLAYER_FIVE_CHOICE', 'PLAYER_SEVEN_CHOICE',
-        'SAIKI_THREE_CHOICE', 'SAIKI_SIX_JUDGE', 'ATTACK_MOD_CHOICE', 'CRIT_CHOICE', 'ATTACK_BUFF_CHOICE', 'PLAYER_DISCARD',
-        'CHAN_FIVE_REORDER', 'GUARD_CHOICE', 'TARGET_CHOICE', 'PURIFY_CRYSTAL_CHOICE', 'OPPONENT_CARD_CHOICE',
-        'TROPHY_DISARM_CHOICE', 'TROPHY_PURIFY_CHOICE', 'DICE_CHOICE', 'LEON_ZERO_DISCARD', 'REDFLAG_REDRAW_CHOICE'
-    ]).has(phase);
 },
 
 _showAcceptedControls(settling) {

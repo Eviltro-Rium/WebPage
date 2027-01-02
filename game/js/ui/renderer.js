@@ -8,13 +8,12 @@
     const wait = ms => global.FurryGame && global.FurryGame.CombatRuntime
         ? global.FurryGame.CombatRuntime.wait(ms)
         : new Promise(resolve => setTimeout(resolve, ms));
-    const animDuration = (ui, ms) => ui && ui.state && ui.state.isOnline && ui._onlineAnimationFast
-        ? Math.max(100, Math.round(ms * 0.55)) : ms;
+    const motion = ms => global.FurryGame?.CombatPlayback?.motion(ms) ?? ms;
     Object.assign(GameUI.prototype, {
 _showZoneDesc(id, desc) {
     const el = document.getElementById(id);
     if (!el) return;
-    if (id === 'reveal-desc' && !document.getElementById('reveal-cards')?.querySelector('.revealed-card')) {
+    if (id === 'reveal-desc' && !document.getElementById('reveal-cards')?.querySelector('.revealed-card, .d12-die')) {
         this._hideZoneDesc(id);
         return;
     }
@@ -110,7 +109,10 @@ _drawDeckIcon(count) {
 },
 
 _clearZones() {
-    if (this.state) { this.state.atkCard = null; this.state.defCard = null; }
+    this._clearedDiceKey = JSON.stringify(this.state?.diceRoll);
+    // 只清理表现层，不能改写同批次中下一次进攻的快照。
+    this._paintJudgmentCards([]);
+    this._hideZoneDesc('reveal-desc');
     this._lastAnimatedAIDefenseKey = null;
     const atkContainer = document.getElementById('atk-cards');
     const defContainer = document.getElementById('def-cards');
@@ -186,8 +188,7 @@ async _finishJudgmentAnimation(evt) {
             else await this._playDiscardAnimation(move);
         }
     } finally {
-        this._paintJudgmentCards([]);
-        this._hideZoneDesc('reveal-desc');
+        this._clearZones();
     }
 },
 
@@ -298,7 +299,7 @@ async _playBorrowedCardAnimation(evt, remaining = 0) {
     this._renderPlayerHand({ hideTrailing: remaining + 1 });
     if (sourceCard) sourceCard.style.visibility = 'hidden';
     try {
-        await this.anim.flyCard(evt.card, origin, playerHand, animDuration(this, 500), 56, owner);
+        await this.anim.flyCard(evt.card, origin, playerHand, 500, 56, owner);
     } finally {
         if (sourceCard) sourceCard.remove();
         this._repaintOwnerHand(owner);
@@ -311,19 +312,19 @@ async _playAttackRecycleAnimation(evt, remaining = 0) {
     const discard = document.getElementById('discard-top');
     const hand = document.getElementById('player-hand');
     if (!card || !discard || !hand) {
-        await wait(120);
+        await wait(motion(120));
         return;
     }
     this._renderPlayerHand({ hideTrailing: remaining + 1 });
     this._renderDiscardTop();
-    await wait(30);
+    await wait(motion(30));
     try {
-        await this.anim.flyCard(card, discard, hand, animDuration(this, 440), 52);
+        await this.anim.flyCard(card, discard, hand, 440, 52);
     } finally {
         this._renderPlayerHand({ hideTrailing: remaining });
         this._renderDiscardTop();
     }
-    await wait(80);
+    await wait(motion(80));
 },
 
 async _playHandSwapAnimation(evt) {
@@ -378,16 +379,16 @@ _prevAiHandFor(who = 'ai') {
 async _playAICardAnimation(card, who = 'ai') {
     const aiHand = document.getElementById(who === 'ai2' ? 'ai2-hand' : 'ai-hand');
     const atkZone = document.getElementById('atk-cards');
-    if (!aiHand || !atkZone) { await wait(500); return; }
+    if (!aiHand || !atkZone) { await wait(motion(500)); return; }
     const revealFace = !!(this.state && (this.state.revealAIHand || this.state.isAdventure));
     let sourceCard = this._findHandCardElement(aiHand, card);
     if (!sourceCard && !revealFace) sourceCard = aiHand.lastElementChild;
     if (sourceCard) sourceCard.style.visibility = 'hidden';
     try {
         if (revealFace && card) {
-            await this.anim.flyCard(card, sourceCard || aiHand, atkZone, animDuration(this, 440), 54, who);
+            await this.anim.flyCard(card, sourceCard || aiHand, atkZone, 440, 54, who);
         } else {
-            await this.anim.flyCardBack(sourceCard || aiHand, atkZone, animDuration(this, 440), 54);
+            await this.anim.flyCardBack(sourceCard || aiHand, atkZone, 440, 54);
         }
     }
     finally { if (sourceCard) sourceCard.remove(); this._repaintOwnerHand(who); }
@@ -404,9 +405,9 @@ async _playAIDefendAnimation(card, who = 'ai') {
     if (sourceCard) sourceCard.style.visibility = 'hidden';
     try {
         if (revealFace && card) {
-            await this.anim.flyCard(card, sourceCard || aiHand, defZone, animDuration(this, 440), 42, who);
+            await this.anim.flyCard(card, sourceCard || aiHand, defZone, 440, 42, who);
         } else {
-            await this.anim.flyCardBack(sourceCard || aiHand, defZone, animDuration(this, 440), 42);
+            await this.anim.flyCardBack(sourceCard || aiHand, defZone, 440, 42);
         }
     }
     finally { if (sourceCard) sourceCard.remove(); this._repaintOwnerHand(who); }
@@ -424,7 +425,7 @@ _settleZoneCard(zone, card, owner = 'player') {
 async _playPlayerCardAnimation(card) {
     const playerHand = document.getElementById('player-hand');
     const atkZone = document.getElementById('atk-cards');
-    if (!playerHand || !atkZone) { await wait(500); return; }
+    if (!playerHand || !atkZone) { await wait(motion(500)); return; }
     const animationKey = cardMatchKey(card);
     this._animatingPlayerCardKey = animationKey;
     // Match by stable card identity first. Online snapshots can reorder a
@@ -436,7 +437,7 @@ async _playPlayerCardAnimation(card) {
         ? playerHand.children[selectedIndex]
         : playerHand);
     if (source !== playerHand) source.style.visibility = 'hidden';
-    try { await this.anim.flyCard(card, source, atkZone, animDuration(this, 430), 66); }
+    try { await this.anim.flyCard(card, source, atkZone, 430, 66); }
     finally {
         if (source !== playerHand) source.remove();
         if (this._animatingPlayerCardKey === animationKey) {
@@ -452,7 +453,7 @@ async _playPlayerCardAnimation(card) {
 async _playPlayerDefendAnimation(card) {
     const playerHand = document.getElementById('player-hand');
     const defZone = document.getElementById('def-cards');
-    if (!playerHand || !defZone) { await wait(400); return; }
+    if (!playerHand || !defZone) { await wait(motion(400)); return; }
     const animationKey = cardMatchKey(card);
     this._animatingPlayerCardKey = animationKey;
     const selectedIndex = this._prevState ? this._prevState.selectedCard : -1;
@@ -460,7 +461,7 @@ async _playPlayerDefendAnimation(card) {
         ? playerHand.children[selectedIndex]
         : playerHand);
     if (source !== playerHand) source.style.visibility = 'hidden';
-    try { await this.anim.flyCard(card, source, defZone, animDuration(this, 420), 48); }
+    try { await this.anim.flyCard(card, source, defZone, 420, 48); }
     finally {
         if (source !== playerHand) source.remove();
         if (this._animatingPlayerCardKey === animationKey) {
@@ -541,15 +542,16 @@ async _playRevealAnimation(cardOrCards, fromOwner, fromSource, handIndex = -1) {
         flying.style.position = 'fixed';
         flying.style.zIndex = '9999';
         flying.style.pointerEvents = 'none';
-        flying.style.transition = 'left .42s ease-out, top .42s ease-out, transform .42s ease-out';
+        const flight = motion(multi ? 320 : 430);
+        flying.style.transition = ['left', 'top', 'transform'].map(prop => prop + ' ' + flight + 'ms ease-out').join(', ');
         flying.style.left = (from.left + from.width / 2 - cw / 2) + 'px';
         flying.style.top = (from.top + from.height / 2 - ch / 2) + 'px';
         document.body.appendChild(flying);
-        await wait(30);
+        await wait(motion(30));
         flying.style.left = (startX + i * (cw + gap)) + 'px';
         flying.style.top = (to.top + to.height / 2 - ch / 2) + 'px';
         flying.style.transform = fromHand && fromOwner === 'player' ? 'scale(.9)' : 'rotateY(90deg) scale(.9)';
-        await wait(multi ? 320 : 430);
+        await wait(flight);
         flying.remove();
         const shown = renderCard(card, cw, ch, false);
         shown.dataset.cardId=cardId(card);

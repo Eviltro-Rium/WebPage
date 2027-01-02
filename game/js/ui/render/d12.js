@@ -116,6 +116,7 @@
       onLand?.();
       return;
     }
+    duration = game.CombatPlayback?.motion(duration) ?? duration;
     const start = global.performance.now();
     let frame;
     function animate(now) {

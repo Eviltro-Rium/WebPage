@@ -13,6 +13,7 @@
         return;
     }
     const runtime = global.FurryGame && global.FurryGame.CombatRuntime;
+    const motion = ms => global.FurryGame?.CombatPlayback?.motion(ms) ?? ms;
     const schedule = (fn, ms) => runtime ? runtime.schedule(null, fn, ms) : setTimeout(fn, ms);
     const random = () => runtime ? runtime.random() : Math.random();
     const hitPortraits = new Map();
@@ -150,12 +151,14 @@
         if (active.length >= 6) active.shift().remove();
         stack.appendChild(el);
         active.push(el);
+        const lifetime = motion(1800);
+        el.style.animationDuration = lifetime + 'ms';
         schedule(() => {
             el.remove();
             const index = active.indexOf(el);
             if (index !== -1) active.splice(index, 1);
             if (!stack.childElementCount) stack.remove();
-        }, 1850);
+        }, lifetime + 50);
     };
 
     proto.shakeScreen = function (intensity, duration) {
@@ -164,7 +167,7 @@
         if (!container) return;
         if (this._shakeTimer) uiCancelFrame(this._shakeTimer);
         const start = performance.now();
-        const dur = duration || 300;
+        const dur = motion(duration || 300);
         const int = intensity || 5;
         const tick = (now) => {
             const elapsed = now - start;
@@ -187,6 +190,13 @@
         if (/成功/.test(text)) return 'success';
         if (/失败/.test(text)) return 'fail';
         return null;
+    };
+
+    proto._diceCaption = function (desc, value, outcome) {
+        const label = String(desc || '骰子判定').replace(/[：:]\s*\d+(?:（[^）]*）)?\s*$/, '');
+        const result = outcome || this._inferD12Outcome(desc, value);
+        const suffix = result === 'success' ? '成功' : result === 'fail' ? '失败' : '';
+        return label + ' · ' + value + '点' + (suffix && !label.includes(suffix) ? ' ' + suffix : '');
     };
 
     proto._paintD12 = function (box, value, { rolling = false, outcome } = {}) {
@@ -227,7 +237,7 @@
                 face.textContent = String(finalValue);
                 die.setAttribute('aria-label', '12面骰结果 ' + finalValue);
                 box.dataset.cardKey = 'd12-landed:' + finalValue;
-                schedule(resolve, options.fast ? 80 : 480);
+                schedule(resolve, options.fast ? 80 : motion(480));
             };
             const model = global.FurryGame?.D12Model;
             if (model) model.show(die, finalValue, outcome, options.fast ? 230 : 930, land);
@@ -265,10 +275,11 @@
             particles.push({ el, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, life: 1 });
         }
         const start = performance.now();
-        const dur = subtle ? 280 : 600;
+        const baseDuration = subtle ? 280 : 600;
+        const dur = motion(baseDuration);
         const tick = (now) => {
             const dt = Math.min(1,(now - start) / dur);
-            const seconds = dt * dur / 1000;
+            const seconds = dt * baseDuration / 1000;
             if (dt >= 1) { particles.forEach(p => p.el.remove()); return; }
             for (const p of particles) {
                 const px=p.vx*seconds,py=p.vy*seconds+(subtle ? 0 : 60)*seconds*seconds;p.life=1-dt;
@@ -284,15 +295,15 @@
     proto._flashAccessorySlot = function (itemName) {
         const wait = ms => runtime ? runtime.wait(ms) : new Promise(resolve => setTimeout(resolve, ms));
         const bar = document.getElementById('adventure-item-bar');
-        if (!bar || !itemName) return wait(280);
+        if (!bar || !itemName) return wait(motion(280));
         const slots = bar.querySelectorAll('.adv-combat-acc-slot[data-acc-name="' + itemName + '"]');
-        if (!slots.length) return wait(280);
+        if (!slots.length) return wait(motion(280));
         slots.forEach(el => {
             el.classList.remove('acc-trigger-flash');
             void el.offsetWidth;
             el.classList.add('acc-trigger-flash');
         });
-        return wait(480).then(() => {
+        return wait(motion(480)).then(() => {
             slots.forEach(el => el.classList.remove('acc-trigger-flash'));
         });
     };

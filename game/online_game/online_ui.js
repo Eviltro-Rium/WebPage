@@ -950,7 +950,7 @@
                 const guestReady = this.match.project('guest');
                 this.state = hostReady;
                 if (this.battleSession) this.battleSession.state = clone(hostReady);
-                void this._queueSharedBattleResult({ ok: true, state: hostReady, events: [] }, true);
+                void this._queueSharedBattleResult({ ok: true, state: hostReady, events: [] });
                 this._matchReadyPayload = {
                     kind: 'matchReady', protocolVersion: this.match.protocolVersion,
                     matchId: this.match.matchId, stateVersion: this.match.stateVersion,
@@ -1072,8 +1072,8 @@
             // Both local actions and remote snapshots use the same presenter
             // queue. GameUI remains responsible for controls/rendering, while
             // OnlineUI owns version ordering and event de-duplication.
-            this.battleUI._onlineResultSink = async (result, fast) => {
-                await this._queueSharedBattleResult(result, fast);
+            this.battleUI._onlineResultSink = async (result) => {
+                await this._queueSharedBattleResult(result);
                 return this.battleUI && this.battleUI.state;
             };
             if (!document.getElementById('particles-canvas') && typeof this.battleUI._initParticles === 'function') {
@@ -1098,11 +1098,11 @@
             const opponentDraws = drawCount('ai');
             if (playerDraws) this.battleUI._renderPlayerHand({ hideTrailing: playerDraws });
             if (opponentDraws) this.battleUI._renderAIHand({ hideTrailing: opponentDraws });
-            if (events && events.length) this._queueSharedBattleResult({ ok: true, state: clone(state), events }, true);
+            if (events && events.length) this._queueSharedBattleResult({ ok: true, state: clone(state), events });
             this._persistRoomSession();
         }
 
-        _queueSharedBattleResult(result, fast = false) {
+        _queueSharedBattleResult(result) {
             if (!this.battleUI || !result) return Promise.resolve();
             if (!Number.isFinite(this._battleQueuedVersion)) this._battleQueuedVersion = 0;
             if (!Number.isFinite(this._battleDisplayVersion)) this._battleDisplayVersion = 0;
@@ -1133,7 +1133,7 @@
                     if (this._battleSeenEvents.size > 512) this._battleSeenEvents.delete(this._battleSeenEvents.values().next().value);
                     return true;
                 });
-                if (batch.length) await this.battleUI._consumeEvents(batch, { fastFirstBatch: fast });
+                if (batch.length) await this.battleUI._consumeEvents(batch);
                 if (generation !== this._battleGeneration) return;
                 if (Number.isFinite(version)) this._battleDisplayVersion = Math.max(this._battleDisplayVersion, version);
                 this.battleUI.updateDisplay();

@@ -140,7 +140,7 @@ test('judgment text appears only on a card reveal and clears when the card leave
  try {
   ui._showZoneDesc('reveal-desc','无牌提示');
   assert.equal(desc.textContent,'');
-  await ui._playEvents([{type:'reveal',card:c,from:'deck',desc:'翻牌判定'},{type:'desc',desc:'其他行动'}]);
+  await ui._playEvents([{type:'reveal',card:c,from:'deck',desc:'完整说明',shortDesc:'翻牌判定'},{type:'desc',desc:'其他行动'}]);
   assert.equal(desc.textContent,'翻牌判定');
   await ui._finishJudgmentAnimation({cards:[c],moves:[]});
   assert.equal(desc.textContent,'');
@@ -168,7 +168,9 @@ test('judgment reading time scales with visible text even during fast and online
   assert.ok(holds[1][1]>holds[0][1] && holds[1][1]<5500);
   assert.deepEqual(holds[2],[long.repeat(3),5500]);
   holds.length=0;
-  await ui._playEvents([reveal(short),reveal(long)],true);
+  w.eval(fs.readFileSync(path.join(__dirname,'../js/ui/ui_core.js'),'utf8'));
+  w.FurryGame.CombatPlayback.setLevel(4);
+  await ui._playEvents([reveal(short),reveal(long)]);
   assert.deepEqual(holds[0],[short,1350]);
   assert.ok(holds[1][1]>holds[0][1] && holds[1][1]<=3800);
   ui.state.isOnline=true;
@@ -228,4 +230,58 @@ for(const mode of ['1v1','1v2','lord'])test(mode+': declining further avoidance 
  assert.equal(e.s.pendingDialog,null);assert.notEqual(e.s.phase,'GUARD_CHOICE');
  assert.equal(e.s.player.fly,2);assert.equal(e.s.player.guard,3);assert.equal(rolls,0);
  assert.equal(e.pendingSettlement.damage,4);
+});
+
+test('冒险骰子判定保留攻防牌和说明，结算后同时收起，旧快照不重绘骰子',async t=>{
+ const {ui,w,dom,desc}=judgmentTextHarness();
+ t.after(()=>dom.window.close());
+ w.document.body.insertAdjacentHTML('beforeend','<div id="atk-cards"><i class="zone-card"></i></div><div id="def-cards"><i class="zone-card"></i></div>');
+ ui.state.isAdventure=true;
+ ui.state.diceRoll={value:2,desc:'飞翔判定'};
+ ui._playD12Animation=async value=>ui._paintD12(w.document.getElementById('reveal-cards'),value);
+ const holds=[];
+ w.FurryGame.CombatRuntime.wait=async ms=>{
+  if(ms<1000)return;
+  assert.equal(w.document.querySelectorAll('.zone-card').length,2);
+  assert.ok(w.document.querySelector('.d12-die'));
+  holds.push(desc.textContent);
+ };
+ ui._prepareHandAnimation=()=>{};
+ ui._ackEvents=async()=>{};
+ ui._sessionGetState=async()=>ui.state;
+ await ui._consumeEvents([{id:1,type:'diceRoll',value:2,desc:'飞翔判定：2'}]);
+ assert.deepEqual(holds,['飞翔判定 · 2点 成功']);
+ assert.equal(ui._diceCaption('飞翔判定：2（遥控骰子）',2),'飞翔判定 · 2点 成功');
+ ui._renderReveal();
+ assert.equal(desc.textContent,'');
+ assert.equal(w.document.querySelector('.zone-card, .d12-die'),null);
+});
+
+test('菜单速度持久化，冒险、单机和联机批量播放使用相同间隔',async t=>{
+ const {JSDOM}=require('jsdom');
+ const dom=new JSDOM('<body></body>',{url:'https://game.test/',runScripts:'outside-only'});
+ t.after(()=>dom.window.close());
+ const w=dom.window, waits=[];
+ w.FurryGame={CombatRuntime:{wait:async ms=>waits.push(ms)}};
+ const load=file=>w.eval(fs.readFileSync(path.join(__dirname,'../js/ui/'+file+'.js'),'utf8'));
+ for(const file of ['ui_core','events','controls'])load(file);
+ const ui=Object.create(w.GameUI.prototype);
+ ui.playFloatingText=()=>{};
+ const batch=Array.from({length:6},()=>({type:'float',desc:'测试'}));
+ const menu=w.GameSideMenu.open({});
+ const slider=menu.querySelector('[aria-label="动画速度"]');
+ assert.equal(slider.getAttribute('aria-valuetext'),'标准');
+ for(const state of [{},{isAdventure:true},{isOnline:true}]){
+  ui.state=state;
+  await ui._playEvents(batch);
+ }
+ assert.deepEqual(waits,Array(18).fill(400));
+ slider.value='4';
+ slider.dispatchEvent(new w.Event('input'));
+ assert.equal(slider.getAttribute('aria-valuetext'),'快');
+ load('ui_core');
+ assert.equal(w.FurryGame.CombatPlayback.level,4);
+ await ui._playEvents(batch);
+ assert.equal(waits.at(-1),88);
+ assert.ok(w.FurryGame.CombatPlayback.motion(440)<440);
 });

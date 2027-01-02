@@ -8,6 +8,31 @@ const uiSchedule = (fn, ms, owner = null, channel = 'ui') => {
     const runtime = window.FurryGame && window.FurryGame.CombatRuntime;
     return runtime ? runtime.schedule(owner, fn, ms, channel) : setTimeout(fn, ms);
 };
+// 仅调整本机表现，战斗结算、决策和网络计时不受影响。
+const combatPlayback = (() => {
+    const key = 'furryTrial.combatPlayback';
+    const labels = ['慢', '较慢', '标准', '较快', '快'];
+    let level = 2;
+    const valid = n => Number.isInteger(n) && n >= 0 && n < labels.length;
+    try {
+        const saved = Number(window.localStorage.getItem(key) ?? NaN);
+        if (valid(saved)) level = saved;
+    } catch (_) {}
+    return {
+        labels,
+        get level() { return level; },
+        setLevel(n) {
+            if (!valid(n)) return;
+            level = n;
+            try { window.localStorage.setItem(key, String(n)); } catch (_) {}
+        },
+        motion: ms => Math.round(ms * [1.5, 1.25, 1, 0.8, 0.6][level]),
+        pause: ms => Math.max(60, Math.round(ms * [1.6, 1.3, 1, 0.6, 0.22][level])),
+        reading: (normal, fast) => Math.round([normal * 1.5, normal * 1.25, normal, (normal + fast) / 2, fast][level])
+    };
+})();
+(window.FurryGame ||= {}).CombatPlayback = combatPlayback;
+
 const CARD_W_MOBILE = 52, CARD_H_MOBILE = 74;
 const CARD_ZONE_W_MOBILE = 52, CARD_ZONE_H_MOBILE = 74;
 function isMobileLayout() {
@@ -261,7 +286,7 @@ class AnimLayer {
             const sy = fromRect.top + fromRect.height / 2 - CARD_H / 2;
             const ex = toRect.left + toRect.width / 2 - CARD_W / 2;
             const ey = toRect.top + toRect.height / 2 - CARD_H / 2;
-            const dur = duration || 400;
+            const dur = combatPlayback.motion(duration || 400);
             const arc = arcHeight || 60;
             const start = performance.now();
 
@@ -296,7 +321,7 @@ class AnimLayer {
             const sy = fromRect.top + fromRect.height / 2 - CARD_H / 2;
             const ex = toRect.left + toRect.width / 2 - CARD_W / 2 + endOffsetX;
             const ey = toRect.top + toRect.height / 2 - CARD_H / 2 + endOffsetY;
-            const dur = duration || 400;
+            const dur = combatPlayback.motion(duration || 400);
             const arc = arcHeight || 60;
             const start = performance.now();
 
@@ -321,7 +346,7 @@ class AnimLayer {
         const promises = Array.from({ length: Math.max(0, count) }, (_, i) => new Promise(resolve => {
             const spread = Math.min(24, 72 / Math.max(1, count - 1));
             const offsetX = (i - (count - 1) / 2) * spread;
-            uiSchedule(() => resolve(this.flyCardBack(srcEl, targetEl, 440, isPlayer ? 58 : 44, offsetX, isPlayer ? 2 : -2)), i * 82, timerOwner, `draw-card-${i}`);
+            uiSchedule(() => resolve(this.flyCardBack(srcEl, targetEl, 440, isPlayer ? 58 : 44, offsetX, isPlayer ? 2 : -2)), combatPlayback.motion(i * 82), timerOwner, `draw-card-${i}`);
         }));
         await Promise.all(promises);
     }
@@ -338,7 +363,7 @@ class AnimLayer {
 
             const cx = rect.left + rect.width / 2 - CARD_W / 2;
             const cy = rect.top + rect.height / 2 - CARD_H / 2;
-            const dur = 300;
+            const dur = combatPlayback.motion(300);
             const start = performance.now();
             const tick = (now) => {
                 const t = Math.min(1, (now - start) / dur);
@@ -391,7 +416,7 @@ class AnimLayer {
             const distance = Math.hypot(ex - sx, ey - sy);
             const arc = Math.max(40, Math.min(100, distance * 0.22));
             const turn = ex >= sx ? 1 : -1;
-            const duration = landsOnTop ? 560 : 500;
+            const duration = combatPlayback.motion(landsOnTop ? 560 : 500);
             const start = performance.now();
 
             if (fromEl.classList && fromEl.classList.contains('card-canvas')) {
@@ -459,7 +484,7 @@ class AnimLayer {
                     start: pointFor(fromRect, index, total),
                     end: pointFor(toRect, index, total),
                     direction,
-                    delay: index * 34
+                    delay: combatPlayback.motion(index * 34)
                 });
             };
 
@@ -477,13 +502,14 @@ class AnimLayer {
             const normalX = -dy / distance;
             const normalY = dx / distance;
             const arc = Math.max(42, Math.min(104, distance * 0.18));
-            const duration = 650 + Math.max(...ghosts.map(ghost => ghost.delay));
+            const flight = combatPlayback.motion(650);
+            const duration = flight + Math.max(...ghosts.map(ghost => ghost.delay));
             const start = performance.now();
 
             const tick = now => {
                 let done = true;
                 for (const ghost of ghosts) {
-                    const t = Math.max(0, Math.min(1, (now - start - ghost.delay) / 650));
+                    const t = Math.max(0, Math.min(1, (now - start - ghost.delay) / flight));
                     if (t < 1) done = false;
                     const ease = 0.5 - Math.cos(t * Math.PI) / 2;
                     const curve = Math.sin(ease * Math.PI) * arc * ghost.direction;

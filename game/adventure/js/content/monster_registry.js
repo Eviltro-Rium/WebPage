@@ -238,7 +238,7 @@
             if (typeof eng._refillPile === 'function') eng._refillPile(attackerKey);
             if (pile.deck.length) {
               const drawn = pile.deck.pop();
-              eng.emit('reveal', a.name + '从牌堆抽出' + eng.cardText(drawn) + '展示', drawn, { who: attackerKey, from: 'deck' });
+              eng.emit('reveal', a.name + '从牌堆抽出' + eng.cardText(drawn) + '展示', drawn, { who: attackerKey, from: 'deck', shortDesc: drawn.isItemCard ? '道具入手 · 无伤害' : '按翻牌点数计算伤害' });
               if (drawn.isItemCard) {
                 pile.hand.push(drawn);
                 d = 0;
@@ -259,10 +259,10 @@
             if (typeof eng._refillPile === 'function') eng._refillPile('player');
             if (pp.deck.length) {
               const drawn = pp.deck.pop();
-              eng.emit('reveal', a.name + '抽取玩家牌库' + eng.cardText(drawn) + '判定', drawn, { who: 'player', from: 'deck' });
               const isBW = !!(drawn.isBlack || drawn.isWhite || drawn.trophyWhite || !drawn.isNumberCard);
               if (typeof mod.attackOctopusJudgeDamage === 'function') d = mod.attackOctopusJudgeDamage(isBW);
               else d = isBW ? 5 : 3;
+              eng.emit('reveal', a.name + '抽取玩家牌库' + eng.cardText(drawn) + '判定', drawn, { who: 'player', from: 'deck', shortDesc: '判定伤害 ' + d + (isBW ? ' · 弃牌' : ' · 放回库底') });
               if (isBW) {
                 pp.discard.push(drawn);
                 eng.emit('desc', eng.cardText(drawn) + '为黑/白牌，造成' + d + '点伤害并置入玩家弃牌堆');
@@ -280,9 +280,9 @@
             if (typeof eng._refillPile === 'function') eng._refillPile('player');
             if (pp.deck.length) {
               const drawn = pp.deck.pop();
-              eng.emit('reveal', a.name + '抽取玩家牌库' + eng.cardText(drawn) + '判定', drawn, { who: 'player', from: 'deck' });
               const isColorNumber = !!(drawn.isNumberCard && !drawn.isBlack && !drawn.isWhite && !drawn.trophyWhite);
               const judgeDmg = isColorNumber ? Math.max(0, Number(drawn.value) || 0) : 0;
+              eng.emit('reveal', a.name + '抽取玩家牌库' + eng.cardText(drawn) + '判定', drawn, { who: 'player', from: 'deck', shortDesc: judgeDmg ? '判定伤害 ' + judgeDmg + ' · 放回库底' : '无伤害 · 跳过防御' });
               if (judgeDmg === 0) {
                 d = 0;
                 unblock = true;
@@ -319,9 +319,9 @@
             if (typeof eng._refillPile === 'function') eng._refillPile('player');
             if (pp.deck.length) {
               const drawn = pp.deck.pop();
-              eng.emit('reveal', a.name + '翻开玩家牌库' + eng.cardText(drawn) + '判定', drawn, { who: 'player', from: 'deck' });
               pp.discard.push(drawn);
               const numVal = (drawn.isNumberCard && !drawn.isItemCard) ? Math.max(0, Number(drawn.value) || 0) : 0;
+              eng.emit('reveal', a.name + '翻开玩家牌库' + eng.cardText(drawn) + '判定', drawn, { who: 'player', from: 'deck', shortDesc: numVal ? '点数翻倍 · 判定伤害 ' + numVal * 2 : '流血 2 · 荆棘 · 抽 1 张' });
               if (drawn.isNumberCard && !drawn.isItemCard && numVal > 0) {
                 d = numVal * 2;
                 eng.emit('desc', eng.cardText(drawn) + '为数字牌，造成' + d + '点伤害并置入玩家弃牌堆');
@@ -879,7 +879,8 @@
             eng.emit('reveal',
               '熔岩蛞蝓牌库判定：怪物 ' + label(npcCard) + '（' + npcValue + '） / 玩家 ' + label(playerCard) + '（' + playerValue + '）；牌留在各自牌库顶',
               npcCard || playerCard,
-              { who: npcOwner, from: 'deck', cards: [npcCard, playerCard].filter(Boolean), revealOwners: [npcOwner, 'player'] });
+              { who: npcOwner, from: 'deck', cards: [npcCard, playerCard].filter(Boolean), revealOwners: [npcOwner, 'player'],
+                shortDesc: '怪物 ' + npcValue + ' / 玩家 ' + playerValue + (succeeds ? ' · 免疫伤害' : ' · 不减伤') });
           }
           const operation = deckCompare.operator === '>=' ? '≥' : '>';
           return {
