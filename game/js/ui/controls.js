@@ -157,6 +157,8 @@ _renderControls() {
             }
         }
     } else if (phase === 'PLAYER_DISCARD' && canAct) {
+        // 选牌器独占操作栏，单独刷新按钮时保留已绑定的确认和取消操作。
+        if (s.pendingHandDiscard && container.querySelector('#hand-discard-picker-bar')) return;
         const handPending = s.pendingHandDiscard;
         const redFlagDiscard = s.pendingRedFlagDiscard?.owner === 'player' ? s.pendingRedFlagDiscard : null;
         const discardHint = redFlagDiscard

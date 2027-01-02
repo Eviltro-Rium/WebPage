@@ -3625,6 +3625,8 @@ body.combat-sheet-open #controls .ctrl-btn { cursor: not-allowed; }
   border-top: 1px solid rgba(167, 139, 250, 0.35);
   z-index: 40;
 }
+/* 战斗选牌沿用出牌栏的间距和换行，地图选牌保留独立底栏。 */
+#controls > .hand-discard-picker-bar { display: contents; }
 .hand-discard-picker-hint {
   color: #e9d5ff;
   font-size: 0.85rem;

@@ -86,7 +86,7 @@
     bar.id = 'hand-discard-picker-bar';
     bar.className = 'hand-discard-picker-bar';
     const controls = this._active?.handSelector === '#adv-hand-zone' ? null : document.getElementById('controls');
-    if (controls && controls.parentNode) controls.parentNode.insertBefore(bar, controls.nextSibling);
+    if (controls) controls.replaceChildren(bar);
     else {
       const adv = document.getElementById('adv-hand-zone');
       if (adv && adv.parentNode) adv.parentNode.insertBefore(bar, adv.nextSibling);
@@ -100,7 +100,7 @@
     const a = this._active;
     const n = a.selected.length;
     this._bar.innerHTML =
-      '<span class="hand-discard-picker-hint">' + a.title +
+      '<span class="ctrl-hint hand-discard-picker-hint">' + a.title +
       (a.max > 1 ? '（' + n + '/' + a.max + '）' : '') + '</span>' +
       '<button type="button" class="ctrl-btn btn-discard" id="hand-discard-confirm"' +
       (n < 1 || n > a.max ? ' disabled' : '') + '>' + (a.title.includes('重置按钮') ? '确认打出' : a.title.indexOf('黑曜石') >= 0 ? '确认升级' : a.title.indexOf('弹夹') >= 0 ? '确认储备' : '确认弃牌') +

@@ -314,7 +314,7 @@ ${online ? '            <button id="btn-online-room-overlay">返回房间</butto
             catch (_) { /* Retain the selection for retry. */ }
             finally {
                 submitting = false;
-                if (overlay.isConnected) { overlay.hidden = false; update(); confirm.focus(); }
+                if (overlay.isConnected) { overlay.hidden = false; update(); confirm.focus({ preventScroll: true }); }
             }
         };
         if (cancelable) {
@@ -323,7 +323,7 @@ ${online ? '            <button id="btn-online-room-overlay">返回房间</butto
             cancel.onclick = () => {
                 if (submitting) return;
                 overlay.remove();
-                if (previousFocus?.isConnected) previousFocus.focus();
+                if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
             };
             overlay.addEventListener('keydown', event => { if (event.key === 'Escape') cancel.click(); });
             actions.appendChild(cancel);
@@ -336,12 +336,12 @@ ${online ? '            <button id="btn-online-room-overlay">返回房间</butto
             const index = enabled.indexOf(document.activeElement);
             if (!enabled.length || index === -1 || index === (event.shiftKey ? 0 : enabled.length - 1)) {
                 event.preventDefault();
-                (enabled[event.shiftKey ? enabled.length - 1 : 0] || box).focus();
+                (enabled[event.shiftKey ? enabled.length - 1 : 0] || box).focus({ preventScroll: true });
             }
         });
         update(); box.append(heading, summary, list, actions); overlay.appendChild(box); document.body.appendChild(overlay);
         prepareDialogCard(box);
-        (buttons[0]?.button || box).focus();
+        (buttons[0]?.button || box).focus({ preventScroll: true });
     }
 
     collectPurifyChoices(ch, maxCount, onDone, extra) {
@@ -756,7 +756,8 @@ function prepareDialogCards(node) {
             const wasOpen = document.body.classList.contains('combat-sheet-open');
             document.documentElement.style.setProperty('--combat-sheet-height', height + 'px');
             document.body.classList.toggle('combat-sheet-open', sheets.length > 0);
-            if (battle && sheets.length && !wasOpen) {
+            // 冒险战斗仅预留手动滚动空间，保持玩家正在查看的区域。
+            if (battle && !battle.classList.contains('adventure-combat-layout') && sheets.length && !wasOpen) {
                 const viewportHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
                 const covered = Math.max(0, battle.getBoundingClientRect().bottom - (viewportHeight - height));
                 const scroller = document.scrollingElement || document.documentElement;

@@ -344,3 +344,58 @@ test('foresee bottom sheet submits chosen positions and permits retry', async ()
   assert.equal(w.document.querySelector('#foresee-choice-dialog'), null);
  } finally { dom.window.close(); }
 });
+
+test('冒险战斗底部弹窗保留手动滚动空间且不移动战场', async () => {
+  const {dom, w, dialogs} = setup();
+  try {
+    const doc = w.document;
+    doc.body.innerHTML = '<div id="game-screen" class="active adventure-combat-layout"></div>';
+    doc.getElementById('game-screen').getBoundingClientRect = () => ({bottom: w.innerHeight + 180});
+    doc.documentElement.scrollTop = 73;
+    dialogs.showGuardOrFlyChoice({guard: 2}, 5, () => {});
+    Object.defineProperty(doc.querySelector('.dialog-box'), 'offsetHeight', {value: 240});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.ok(doc.body.classList.contains('combat-sheet-open'));
+    assert.equal(doc.documentElement.style.getPropertyValue('--combat-sheet-height'), '240px');
+    assert.equal(doc.documentElement.scrollTop, 73);
+    doc.querySelector('.choice-secondary').click();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(doc.documentElement.scrollTop, 73);
+    assert.ok(!doc.body.classList.contains('combat-sheet-open'));
+  } finally { dom.window.close(); }
+});
+
+test('冒险道具选牌在出牌栏内确认，刷新库存后保持位置且不重复提示', () => {
+  const {dom, w} = setup();
+  try {
+    const doc = w.document;
+    doc.body.innerHTML = '<div id="game-screen"><div class="player-hand-zone"><div id="player-hand"></div></div><div id="controls"></div><div id="adventure-item-bar"></div></div>';
+    w.eval('window.GameUI=class {};');
+    for (const file of ['controls', 'hand_discard_picker', 'render/adventure_bar']) {
+      w.eval(fs.readFileSync(path.join(__dirname, '../js/ui/' + file + '.js'), 'utf8'));
+    }
+    const ui = new w.GameUI();
+    const actions = [];
+    ui._apiAction = method => actions.push(method);
+    ui.state = {isAdventure:true, phase:'PLAYER_DISCARD', playerHand:[{}], pendingHandDiscard:{hint:'弹夹',count:1}};
+    const render = () => {
+      ui._renderControls();
+      ui._syncPendingHandDiscard();
+      ui._syncAdventureActionLayout(ui.state);
+    };
+    render();
+    const controls = doc.getElementById('controls');
+    assert.ok(controls.querySelector('#hand-discard-confirm').disabled);
+    ui.state.selectedCards = [0];
+    render();
+    assert.ok(controls.nextElementSibling.matches('.adventure-inventory-panel'));
+    assert.equal(controls.querySelectorAll('.ctrl-hint').length, 1);
+    assert.ok(controls.querySelector('#hand-discard-cancel'));
+    controls.querySelector('#hand-discard-confirm').click();
+    assert.deepEqual(actions, ['doConfirmDiscard']);
+    ui.state = {isAdventure:true, phase:'PLAYER_PLAY'};
+    render();
+    assert.ok(controls.querySelector('#btn-play'));
+    assert.equal(doc.querySelector('#hand-discard-picker-bar'), null);
+  } finally { dom.window.close(); }
+});
