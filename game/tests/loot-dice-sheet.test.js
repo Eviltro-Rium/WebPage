@@ -23,6 +23,18 @@ function setup(t, mode = 'remote') {
   return {ui,w,tasks,calls};
 }
 
+test('悍匪头套显示已结算骰面并等待玩家确认', async t => {
+  const {w} = setup(t);
+  const done = w.FurryGame.D12Model.showTheftResult(12, true);
+  const overlay = w.document.querySelector('.dialog-overlay');
+  assert.ok(overlay.querySelector('.d12-model'));
+  assert.match(overlay.querySelector('.theft-result').textContent, /12.*成功/);
+  assert.equal(overlay.querySelector('button').disabled, false);
+  overlay.querySelector('button').click();
+  await done;
+  assert.equal(w.document.querySelector('.dialog-overlay'), null);
+});
+
 test('restored pending loot shows one settlement with its numeric result and remote controls, even without a judgment zone', async t => {
   const {ui,w,calls}=setup(t);
   w.document.querySelector('.reveal-zone').remove();

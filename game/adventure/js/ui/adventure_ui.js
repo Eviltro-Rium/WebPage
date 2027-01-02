@@ -540,14 +540,22 @@
         this._clearMapClickTimer();
         this._onCellDoubleClick(Number(cell.dataset.r), Number(cell.dataset.c));
       });
-      this.container.addEventListener('click', (e) => {
+      this.container.addEventListener('click', async (e) => {
         const special = e.target.closest('[data-coupon], [data-steal], [data-money-power]');
         if (special) {
+          if (this._theftAnimating) return;
           const { coupon, slot, steal } = special.dataset;
+          const before = steal != null ? this.eng.currentRoom()?.theftAttempts?.[steal === 'merchant' ? 'merchant' : 'shop'] : null;
           const result = coupon ? this.eng.useConsumable(this.eng.s.consumables.indexOf('RefreshCoupon'), { slotType: coupon, slot: Number(slot) })
             : steal === 'merchant' ? this.eng.buyMerchantAccessory(true)
             : steal != null ? this.eng.buyShopSlot(Number(steal), { steal: true }) : this.eng.useMoneyPower();
+          const roll = steal != null ? this.eng.currentRoom()?.theftAttempts?.[steal === 'merchant' ? 'merchant' : 'shop'] : null;
           this.render();
+          if (!before && roll) {
+            this._theftAnimating = true;
+            try { await window.FurryGame?.D12Model?.showTheftResult(roll, result.ok); }
+            finally { this._theftAnimating = false; }
+          }
           this._toast(result.message || '顺走成功');
           return;
         }

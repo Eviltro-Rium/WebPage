@@ -68,6 +68,7 @@
 
     _handleShop(room) {
       this._ensureShopSlots(room, true);
+      (room.theftAttempts ||= {}).shop = null;
       this.s.phase = Phase.SHOP;
       this.s.shopSelectedSlot = null;
       this.emit('shopEnter', '进入商店', { slots: room.shopSlots.slice(), currency: this.s.currency });
@@ -485,8 +486,9 @@
     _attemptTheft(key) {
       const room = this.currentRoom();
       const attempts = room.theftAttempts ||= {};
-      if (!this.hasAccessory('BanditMask') || attempts[key]) return { ok: false, message: '无法再次尝试' };
-      const roll = attempts[key] = this.rollD12();
+      const attemptKey = this.s.phase === Phase.SHOP ? 'shop' : key;
+      if (!this.hasAccessory('BanditMask') || attempts[attemptKey]) return { ok: false, message: '本次交易已尝试过' };
+      const roll = attempts[attemptKey] = this.rollD12();
       this._log('悍匪头套：投出' + roll);
       return { ok: roll === 1 || roll === 12, message: '投出' + roll + '，未能顺走商品' };
     },
@@ -603,7 +605,6 @@
         ? this._rollAccessoryDrop(used)
         : this._rollConsumableDrop(used);
       room.shopSlots[index] = itemName;
-      if (room.theftAttempts) delete room.theftAttempts[index];
       this.s.shopSelectedSlot = index;
       const def = itemName ? window.AdventureRegistry.getItem(itemName) : null;
       this._log('刷新商店槽位' + (index + 1) + '：' + (def ? def.displayName : '空') + '（-' + price + '金币）');

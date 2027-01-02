@@ -133,5 +133,20 @@
     }, duration);
   }
 
-  game.D12Model = { pose, show };
+  function showTheftResult(value, success) {
+    return new Promise(resolve => {
+      const overlay = document.createElement('div');
+      overlay.className = 'dialog-overlay';
+      overlay.innerHTML = '<div class="dialog-box"><div class="dialog-title">悍匪头套</div><div class="adv-glitch-die d12-die"></div><p class="theft-result" role="status">投掷中…</p><div class="dialog-buttons"><button class="ctrl-btn btn-play" disabled>确定</button></div></div>';
+      document.body.appendChild(overlay);
+      const button = overlay.querySelector('button');
+      button.onclick = () => { overlay.remove(); resolve(); };
+      game.Sound?.play('dice');
+      show(overlay.querySelector('.d12-die'), value, success ? 'success' : 'fail', 800, () => {
+        overlay.querySelector('.theft-result').textContent = '投出 ' + value + (success ? '，顺走成功' : '，未能顺走');
+        button.disabled = false;
+      });
+    });
+  }
+  game.D12Model = { pose, show, showTheftResult };
 })(window);

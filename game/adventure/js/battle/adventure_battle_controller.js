@@ -327,7 +327,16 @@
         eng.discardConsumable(Number(button.getAttribute('data-item-discard')));
         refresh();
       } else if (button.id === 'adv-settle-merchant-buy' || button.id === 'adv-settle-steal') {
+        if (overlay._theftAnimating) return;
+        const previousRoll = eng.currentRoom()?.theftAttempts?.merchant;
         const buy = typeof eng.buyMerchantAccessory === 'function' ? eng.buyMerchantAccessory(button.id === 'adv-settle-steal') : { ok: false, message: '流浪商人暂不可用' };
+        const roll = button.id === 'adv-settle-steal' && eng.currentRoom()?.theftAttempts?.merchant;
+        if (!previousRoll && roll) {
+          saveAdventureProgress(eng);
+          overlay._theftAnimating = true;
+          try { await window.FurryGame?.D12Model?.showTheftResult(roll, !!buy?.ok); }
+          finally { overlay._theftAnimating = false; }
+        }
         if (buy?.ok) window.FurryGame?.Sound?.play('coin');
         if (!buy || !buy.ok) {
           saveAdventureProgress(eng);

@@ -1054,7 +1054,7 @@
 
   R.registerItem({
     name: 'BanditMask', displayName: '悍匪头套', kind: 'accessory',
-    description: '对商品投D12，1或12时免费拿走，每件商品限试一次。', icon: ICON + 'bandit_mask.webp',
+    description: '每次进入商店可选一件商品投D12，1或12时免费拿走。', icon: ICON + 'bandit_mask.webp',
     price: 15, maxStacks: 1, beastTradeCost: ['cao', 'cao', 'huo', 'shui', 'ben']
   });
 })();

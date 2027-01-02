@@ -1,5 +1,5 @@
 (function (global) {
-  const canSteal = (eng, key) => eng?.hasAccessory?.('BanditMask') && !eng.currentRoom()?.theftAttempts?.[key];
+  const canSteal = (eng, key) => eng?.hasAccessory?.('BanditMask') && !eng.currentRoom()?.theftAttempts?.[eng.s.phase === global.AdventurePhase.SHOP ? 'shop' : key];
   const AC = global.AdventureCurrency;
   const REFRESH_COST = global.AdventureEngineConstants?.SHOP_REFRESH_COST ?? 2;
   const BUFF_ICON_DIR = '../icons/buff_icons/';

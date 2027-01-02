@@ -423,7 +423,7 @@ test('Boss 改骰后读档，专属兽元与白卡各结算一次', () => {
     e.s.ai.hp = 0;
     e.check();
     choose(e,true,7);
-    assert.equal(e.s.lootTokenBalance.cao,6);
+    assert.equal(e.s.lootTokenBalance.cao,4);
     assert.equal(adv.s.currency.tokens.cao,2);
     const saved = JSON.parse(JSON.stringify({s:e.s,piles:e.piles,events:e.events,ver:e.ver}));
     e = new context.AdventureBattleEngine();
@@ -432,8 +432,8 @@ test('Boss 改骰后读档，专属兽元与白卡各结算一次', () => {
     choose(e,true,10);
     e.check();
     const result = e.finishAdventureBattle();
-    assert.deepEqual({...result.lootTokenBalance},{cao:10,ben:3});
+    assert.deepEqual({...result.lootTokenBalance},{cao:6,ben:3});
     assert.deepEqual(Array.from(result.trophyDrops),['DrawTwoTrophy']);
-    assert.deepEqual(Array.from(result.trophyRolls,r=>r.tokens.cao||0),[4,4,0]);
+    assert.deepEqual(Array.from(result.trophyRolls,r=>r.tokens.cao||0),[2,2,0]);
   } finally { runtime.resetRandomSource(); }
 });

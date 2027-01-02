@@ -242,15 +242,24 @@ test('血色磨刀石扣生命并提高本次攻击伤害', () => {
   assert.equal(e.s.pendingAttack.damage, 8);
 });
 
-test('悍匪头套不能重复掷骰，成功后不扣金币', () => {
+test('悍匪头套每次进入商店只能尝试一件商品，离开后可重新尝试', () => {
   const e = adventure([], ['BanditMask'], [[0, 4]]);
   e.move(0, 1);
   e.enterCurrent();
   e.s.currency.gold = 0;
   e.rollD12 = () => 3;
   assert.equal(e.buyShopSlot(0, { steal: true }).ok, false);
+  const restored = reload(e);
+  restored.rollD12 = () => 12;
+  assert.equal(restored.buyShopSlot(1, { steal: true }).ok, false, '刷新页面后不能再试');
   e.rollD12 = () => 12;
   assert.equal(e.buyShopSlot(0, { steal: true }).ok, false);
+  assert.equal(e.buyShopSlot(1, { steal: true }).ok, false);
+  e.s.currency.gold = 2;
+  e.refreshShopSlot(1);
+  assert.equal(e.buyShopSlot(1, { steal: true }).ok, false);
+  e.leaveShop();
+  e.enterCurrent();
   assert.ok(e.buyShopSlot(1, { steal: true }).ok);
   assert.equal(e.s.currency.gold, 0);
   assert.equal(e.s.consumables.length, 1);
