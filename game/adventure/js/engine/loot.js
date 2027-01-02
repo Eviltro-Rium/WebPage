@@ -27,7 +27,6 @@
     return faces;
   }
 
-  const twoOrigin = reward({ ben: 4 });
   const fly = cards('FlyTrophy');
   const bleed = cards('PiercingTrophy');
   const guard = cards('GuardTrophy');
@@ -42,8 +41,6 @@
   const grassWater = reward({ cao: 2, shui: 2 });
   const waterFire = reward({ shui: 2, huo: 2 });
   const fireGrass = reward({ huo: 2, cao: 2 });
-  const twoWater = reward({ shui: 4 });
-  const twoFire = reward({ huo: 4 });
   const lush = cards('LushTrophy');
   const parasite = cards('ParasiteTrophy');
   const freeze = cards('FreezeTrophy');
@@ -54,7 +51,6 @@
   const scorch = cards('ScorchTrophy');
   const magma = cards('MagmaVeinTrophy');
   const zero = cards('ZeroTrophy');
-  const twoGrass = reward({ cao: 4 });
   // Boss 专属骰面的普通兽元至多三个，三个时保留两种类型。
   const bossGrass = reward({ cao: 2 });
   const bossOrigin = reward({ ben: 2 });
@@ -75,8 +71,8 @@
       CastleBear: normal({ 5: originGrass, ...range(6, 7, guard), ...range(8, 9, bleed) }),
       CastleTiger: normal({ 5: waterFire, ...range(6, 9, bleed) }),
       CastleCrow: normal({ 5: originWater, ...range(7, 9, fly) }),
-      CastleBat: elite({ 5: twoOrigin, 7: bleed, 8: fly }),
-      CastleGhost: elite({ 5: twoOrigin, ...range(6, 8, fly) }),
+      CastleBat: elite({ 5: originGrass, 7: bleed, 8: fly }),
+      CastleGhost: elite({ 5: originGrass, ...range(6, 8, fly) }),
       DungeonGoblin: elite(range(6, 8, cards('SmallPotionTrophy', 'GuardTrophy'))),
       CastleChameleon: boss({
         ...range(1, 4, cards('PoisonTrophy')), ...range(5, 6, guard),
@@ -123,8 +119,8 @@
       FrozenPolarBear: normal({ 5: grassWater, ...range(6, 7, bleed), ...range(8, 9, cold) }),
       FrozenOceanSnowyOwl: normal({ 5: originWater, ...range(6, 9, fly) }),
       FrozenOceanSamoyed: normal({ 5: grassWater, ...range(6, 7, freeze), ...range(8, 9, seal) }),
-      FrozenOceanOctopus: elite({ 5: twoWater, 6: dive, ...range(7, 8, seal) }),
-      FrozenOceanShark: elite({ 5: twoWater, ...range(6, 8, bleed) }),
+      FrozenOceanOctopus: elite({ 5: originWater, 6: dive, ...range(7, 8, seal) }),
+      FrozenOceanShark: elite({ 5: originWater, ...range(6, 8, bleed) }),
       FrozenOceanTubeWorm: elite({ 5: waterFire, ...range(6, 7, burn), 8: dive }),
       FrozenOrca: boss({ ...range(1, 3, cold), ...range(4, 5, bleed), 6: dive, ...range(7, 8, bossWater), 9: exclusiveWild }),
       FrozenMammoth: boss({ ...range(1, 3, cold), ...range(4, 5, guard), 6: bleed, ...range(7, 9, bossOriginWater) }),
@@ -139,7 +135,7 @@
       VolcanoMagmaSlug: normal({ 5: fireGrass, ...range(6, 7, guard), ...range(8, 9, sandblind) }),
       VolcanoBasaltCentipede: elite({ 5: fireGrass, 6: burn, ...range(7, 8, poison) }),
       VolcanoObsidianArmadillo: elite({ 5: originFire, 6: guard, ...range(7, 8, scorch) }),
-      VolcanoSulfurWeasel: elite({ 5: twoFire, ...range(6, 8, burn) }),
+      VolcanoSulfurWeasel: elite({ 5: originFire, ...range(6, 8, burn) }),
       VolcanoFlameLion: boss({ ...range(1, 2, burn), ...range(3, 4, magma), ...range(5, 6, scorch), ...range(7, 8, bossFire), 9: exclusiveWild }),
       VolcanoMagmaRhino: boss({ ...range(1, 3, magma), ...range(4, 5, bleed), 6: guard, ...range(7, 9, bossOriginFire) }),
       VolcanoCinderPhoenix: boss({ ...range(1, 3, fly), ...range(4, 5, scorch), 6: burn, ...range(7, 9, exclusiveWild) })
